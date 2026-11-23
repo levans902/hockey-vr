@@ -38,7 +38,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const BUILD = 'tweaks-12';   // shown on the start screen and panel so you can tell which copy is loaded
+const BUILD = 'tweaks-14';   // shown on the start screen and panel so you can tell which copy is loaded
 document.getElementById('build').textContent = 'build ' + BUILD;
 
 /* ============================== CONFIG ============================== */
@@ -82,8 +82,8 @@ const CONFIG = {
   insanity: {
     laneWidth: 1.65,           // metres: ONE lane as wide as the treadmill's 3 lanes (3 x laneSpacing)
     chunkLength: 0.8,          // metres of clutter generated at a time
-    targetMin: 0.7, targetMax: 5.0,   // objects per metre of lane at density 1 / density 10
-    gapMax: 0.95, gapMin: 0.2,        // clear floor between neighbouring objects at density 1 / 10
+    targetMin: 1.3, targetMax: 6.0,   // objects per metre of lane the generator ASKS for at density 1 / density 10 (it can place fewer when the lane is full)
+    gapMax: 0.65, gapMin: 0.08,       // clear floor between neighbouring objects at density 1 / 10. Tuned so density 10 packs about 50% more objects than before (about 4 per metre; it was about 2.6) and every level scales with it
     pathSlope: 0.9,            // steepest sideways slope of the guaranteed open route (sideways m per forward m), at slow speeds
     pathSlopeMin: 0.4,         // ... and the gentlest it is allowed to become at high speeds
     pathLatMax: 2.0,           // most sideways speed (m/s) the route asks of you: the slope shrinks as speed grows
@@ -93,6 +93,7 @@ const CONFIG = {
     openMaxLow: 4.0, openMaxHigh: 1.5,   // no puck-wide strip of the lane may stay clear of objects longer than this (m), at density 1 / 10
     guardGap: 0.4,                       // objects that close an open strip may sit this fraction of the normal gap from their neighbours
     stripW: 0.35, stripStep: 0.1,        // how wide a strip counts as a "lane", and how finely the lane is checked
+    maxTries: 800,             // placement attempts per chunk (more = can pack denser when there is room)
     pathExtra: 0.05,           // extra clear room beside the route (m); keeps it narrow so there is no wide open lane
     startDensity: 4, startLevel: 2
   },
@@ -201,6 +202,16 @@ const CONFIG = {
     spawnDist: 5.0, firstRow: 1.0,            // sticks appear this far in front of you; the nearest one on loading
     startLevel: 2
   },
+  bricks: {                    // BRICK WALLS: one lane, a low brick wall across 75% of it every so often
+    laneWidth: 1.8288,         // 6 ft, in metres
+    wallFrac: 0.75,            // the wall covers this share of the lane width, hugging one side, so you must deke wide around the gap
+    wallHeight: 0.35, wallDepth: 0.2,
+    intervalScale: 1.0,        // time between walls = the Treadmill's row interval x this (bigger = walls further apart)
+    intervalJitter: [0.85, 1.15],
+    firstWall: 1.8,            // metres in front of you where the first wall sits when the mode loads
+    maxSameSide: 3,            // RANDOM never puts more than this many walls in a row on the same side
+    startLevel: 2
+  },
   toeDrag: {                   // TOE DRAG: flat L shapes slide toward you
     legLength: 1.2, footLength: 0.5,           // metres: the long leg (along the lane) and the foot (across it)
     legWidth: 0.06, footWidth: 0.09, thickness: 0.035,
@@ -269,6 +280,8 @@ const state = {
   densityDA: 4,                // Dog Attack: how many animals, 1 to 10
   animal: 'dog',               // Dog Attack: dog | shark | trex
   levelSS: CONFIG.sticks.startLevel,   // Stick Traffic speed level
+  levelBW: CONFIG.bricks.startLevel,    // Brick Walls speed level
+  bwGap: 'random',             // Brick Walls: which side the opening is on: random | left | right
   levelTD: CONFIG.toeDrag.startLevel,   // Toe Drag speed level
   tdMode: 'backward',          // Toe Drag: backward (backwards L) | regular (L) | mixed
   tdSize: 'large',             // Toe Drag: large | medium | small
@@ -324,20 +337,22 @@ const GAMES = [
   { id: 'goaway',    name: 'DUCK!' },
   { id: 'storm',     name: 'PUCK STORM' },
   { id: 'sticks',    name: 'STICK TRAFFIC' },
-  { id: 'toedrag',   name: 'TOE DRAG' }
+  { id: 'toedrag',   name: 'TOE DRAG' },
+  { id: 'bricks',    name: 'BRICK WALLS' }
 ];
 const IC = CONFIG.insanity;
 const HC = CONFIG.headsUp;
 const curLevel = () => (state.game === 'keepaway' ? state.levelKA : state.game === 'insanity' ? state.levelIN
   : state.game === 'headsup' ? state.levelHU : state.game === 'lava' ? state.levelLV
   : state.game === 'dogattack' ? state.levelDA : state.game === 'goaway' ? state.levelGO
-  : state.game === 'storm' ? state.levelST : state.game === 'sticks' ? state.levelSS : state.game === 'toedrag' ? state.levelTD : state.level);
+  : state.game === 'storm' ? state.levelST : state.game === 'sticks' ? state.levelSS : state.game === 'toedrag' ? state.levelTD : state.game === 'bricks' ? state.levelBW : state.level);
 const shownSpeed = () => (state.game === 'keepaway' ? attackSpeedFor(state.levelKA)
   : state.game === 'dogattack' ? daSpeed(state.levelDA)
   : state.game === 'goaway' ? goSpeed()
   : state.game === 'storm' ? stSpeed()
   : state.game === 'sticks' ? skSpeed(state.levelSS)
   : state.game === 'toedrag' ? tdSpeed(state.levelTD)
+  : state.game === 'bricks' ? speedFor(state.levelBW)         // same speeds as the Treadmill
   : state.game === 'insanity' ? speedFor(state.levelIN) * SS.insanity
   : state.game === 'headsup' ? speedFor(state.levelHU) * SS.headsup
   : state.game === 'lava' ? speedFor(state.levelLV) * SS.lava
@@ -358,6 +373,8 @@ const SAVE_KEY = 'stickMR.v2';
     if (Number.isInteger(s.shots)) state.shots = clamp(s.shots, 1, 10);
     if (Number.isInteger(s.levelLV)) state.levelLV = clamp(s.levelLV, CONFIG.minLevel, CONFIG.maxLevel);
     if (Number.isInteger(s.levelSS)) state.levelSS = clamp(s.levelSS, CONFIG.minLevel, CONFIG.maxLevel);
+    if (Number.isInteger(s.levelBW)) state.levelBW = clamp(s.levelBW, CONFIG.minLevel, CONFIG.maxLevel);
+    if (['random', 'left', 'right'].includes(s.bwGap)) state.bwGap = s.bwGap;
     if (Number.isInteger(s.levelTD)) state.levelTD = clamp(s.levelTD, CONFIG.minLevel, CONFIG.maxLevel);
     if (['backward', 'regular', 'mixed'].includes(s.tdMode)) state.tdMode = s.tdMode;
     if (['large', 'medium', 'small'].includes(s.tdSize)) state.tdSize = s.tdSize;
@@ -390,7 +407,7 @@ function saveSettings() {
       levelKA: state.levelKA, levelIN: state.levelIN, density: state.density,
       levelHU: state.levelHU, shots: state.shots, levelLV: state.levelLV,
       levelDA: state.levelDA, scaleDA: state.scaleDA, scaleLV: state.scaleLV,
-      levelTD: state.levelTD, tdMode: state.tdMode, tdSize: state.tdSize, tdSpacing: state.tdSpacing, levelSS: state.levelSS, stickMode: state.stickMode, levelGO: state.levelGO, levelST: state.levelST, shooters: state.shooters, densityST: state.densityST, widthST: state.widthST,
+      levelBW: state.levelBW, bwGap: state.bwGap, levelTD: state.levelTD, tdMode: state.tdMode, tdSize: state.tdSize, tdSpacing: state.tdSpacing, levelSS: state.levelSS, stickMode: state.stickMode, levelGO: state.levelGO, levelST: state.levelST, shooters: state.shooters, densityST: state.densityST, widthST: state.widthST,
       kaDist: state.kaDist, kaShift: state.kaShift, shiftDA: state.shiftDA, shiftLV: state.shiftLV, densityDA: state.densityDA, animal: state.animal, game: state.game, panel: state.panelPose })); } catch (e) {}
 }
 
@@ -442,6 +459,13 @@ function rebuildLanes() {
     m.rotation.x = -Math.PI / 2;
     m.position.set(0, 0.002, -(CONFIG.storm.spawnDist - CONFIG.despawnZ) / 2);
     laneGroup.add(m);
+    return;
+  }
+  if (state.game === 'bricks') {                   // one 6 ft lane for the walls
+    const W = CONFIG.bricks.laneWidth, Lz = CONFIG.spawnDistance + CONFIG.despawnZ, cz = -(CONFIG.spawnDistance - CONFIG.despawnZ) / 2;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, Lz), guideMat);
+    m.rotation.x = -Math.PI / 2; m.position.set(0, 0.002, cz); laneGroup.add(m);
+    [-1, 1].forEach(sg => { const e = new THREE.Mesh(new THREE.PlaneGeometry(0.03, Lz), guideMat); e.rotation.x = -Math.PI / 2; e.position.set(sg * W / 2, 0.003, cz); laneGroup.add(e); });
     return;
   }
   if (state.game === 'toedrag') {                  // one lane for the Ls
@@ -742,15 +766,30 @@ function makeBucket() {                                       // bucket of pucks
   }
   return g;
 }
-function makeHelmet() {
+const helmetSkirtMat = new THREE.MeshStandardMaterial({ color: im.helmet.color, roughness: 0.35, side: THREE.DoubleSide });
+const helmetHoleMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+const helmetVisorMat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.1, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+function makeHelmet() {                                      // hockey helmet: smooth egg-shaped shell, ear holes, vents, clear visor, chin strap. Front faces +Z
   const g = new THREE.Group();
-  g.add(mesh(new THREE.SphereGeometry(0.14, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), im.helmet, 0, 0.02, 0));
-  g.add(cyl(0.142, 0.142, 0.03, im.helmet, 0, 0.035, 0, 20));                   // lower rim
-  [-1, 1].forEach(s => g.add(box(0.04, 0.09, 0.1, im.strap, s * 0.135, 0.07, 0))); // ear guards
-  for (let i = 0; i < 3; i++) {                                // cage bars at the front
-    const t = mesh(new THREE.TorusGeometry(0.12 - i * 0.003, 0.005, 6, 16, Math.PI), im.cage, 0, 0.04 + i * 0.03, 0.06);
-    t.rotation.x = Math.PI / 2; g.add(t);
+  const SX = 0.115, SY = 0.125, SZ = 0.15, BASE = 0.045;           // shell half-width, dome height, half-length, and where the dome starts
+  const shell = mesh(new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), im.helmet, 0, BASE, 0);
+  shell.scale.set(SX, SY, SZ); g.add(shell);
+  const skirt = mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), helmetSkirtMat, 0, BASE / 2, 0);   // the lower band of the shell
+  skirt.scale.set(SX, BASE, SZ); g.add(skirt);
+  const rim = mesh(new THREE.TorusGeometry(1, 0.007, 6, 32), im.strap, 0, 0.004, 0);                     // dark edge round the bottom
+  rim.scale.set(SX, SZ, 1); rim.rotation.x = Math.PI / 2; g.add(rim);
+  for (const sx of [-1, 1]) {
+    const hole = mesh(new THREE.CircleGeometry(0.028, 16), helmetHoleMat, sx * (SX - 0.0005), 0.075, 0.005);   // ear hole
+    hole.rotation.y = sx * Math.PI / 2; g.add(hole);
+    g.add(box(0.012, 0.05, 0.075, im.strap, sx * (SX + 0.002), 0.048, 0.005));                              // ear pad
+    g.add(box(0.012, 0.004, 0.09, im.strap, sx * 0.095, 0.004, 0.105));                                     // chin strap lying on the floor
+    g.add(mesh(new THREE.SphereGeometry(0.008, 8, 6), im.cage, sx * 0.1, 0.082, 0.092));                      // visor screw
   }
+  g.add(box(0.075, 0.01, 0.03, im.strap, 0, 0.006, 0.175));                                                  // chin cup
+  for (const vx of [-0.035, 0, 0.035]) g.add(box(0.012, 0.004, 0.05, im.strap, vx, BASE + SY * Math.sqrt(1 - Math.pow(vx / SX, 2) - 0.0044) + 0.001, -0.01));   // top vents
+  g.add(box(0.05, 0.03, 0.012, im.strap, 0, 0.075, -SZ + 0.002));                                           // adjustment tab at the back
+  const visor = mesh(new THREE.CylinderGeometry(1, 1, 0.07, 20, 1, true, -0.95, 1.9), helmetVisorMat, 0, 0.082, 0);   // clear visor over the face
+  visor.scale.set(SX + 0.006, 1, SZ + 0.006); g.add(visor);
   return g;
 }
 function buildNet(w, H, bh, D, r) {                           // goal net, opening toward +Z, centred on the origin
@@ -1355,7 +1394,7 @@ function generateInsanityChunk(g) {
   }
   IN.zamSlots = IN.zamSlots.filter(z => z.s > g - 2);
   let placed = 0, tries = 0;
-  while (placed < count && tries < 300) { tries++; if (tryPlaceInsanity(g, gap, half)) placed++; }
+  while (placed < count && tries < IC.maxTries) { tries++; if (tryPlaceInsanity(g, gap, half)) placed++; }
   // no strip of the lane may stay clear for long: if one has, put something across it
   const openMax = lerp(IC.openMaxLow, IC.openMaxHigh, (state.density - 1) / 9);
   for (const c of IN_STRIPS) {
@@ -2551,6 +2590,66 @@ function resetPuckModes() {
 }
 resetPuckModes();
 
+/* ============================== BRICK WALLS ============================== */
+/* One lane 6 ft wide. A low brick wall covering 75% of the lane slides toward you every so often, hugging the
+   left or right side, so the only way past is the 25% gap on the other side: you have to deke wide. Speeds and
+   timing follow the Treadmill (same speed levels, same row interval). The OPEN SIDE buttons pick where the gap is:
+   RANDOM, always LEFT, or always RIGHT. */
+const BWC = CONFIG.bricks;
+const BW = { items: [], passed: 0, spawnTimer: 0, nextInterval: 1, lastSide: 0, run: 0 };
+function brickTex(w, h, cols, rows) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.fillStyle = '#b9b2a6'; g.fillRect(0, 0, w, h);                                            // mortar
+  const bw = w / cols, bh = h / rows, m = Math.max(2, Math.round(h / 60));
+  for (let r = 0; r < rows; r++) for (let k = -1; k <= cols; k++) {
+    const x = k * bw + (r % 2 ? bw / 2 : 0), y = r * bh;
+    g.fillStyle = 'hsl(' + (6 + Math.random() * 10) + ',' + (42 + Math.random() * 18) + '%,' + (28 + Math.random() * 14) + '%)';
+    g.fillRect(x + m / 2, y + m / 2, bw - m, bh - m);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const bwMats = (() => {
+  const front = brickTex(960, 240, 6, 5), end = brickTex(140, 240, 1, 5), top = brickTex(960, 140, 6, 2);
+  return [end, end, top, top, front, front].map(t => new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }));
+})();
+const bwGeo = new THREE.BoxGeometry(BWC.laneWidth * BWC.wallFrac, BWC.wallHeight, BWC.wallDepth);
+function pickBwSide() {                                       // -1: wall on the left (gap on the right), +1: wall on the right
+  if (state.bwGap === 'left') return 1;
+  if (state.bwGap === 'right') return -1;
+  let sd = Math.random() < 0.5 ? -1 : 1;
+  if (sd === BW.lastSide && BW.run >= BWC.maxSameSide) sd = -sd;
+  BW.run = sd === BW.lastSide ? BW.run + 1 : 1; BW.lastSide = sd;
+  return sd;
+}
+function spawnWall(z, instant) {
+  const sd = pickBwSide(), w = BWC.laneWidth * BWC.wallFrac, g = new THREE.Group();
+  const m = new THREE.Mesh(bwGeo, bwMats); m.position.y = BWC.wallHeight / 2; g.add(m);
+  g.position.set(sd * (BWC.laneWidth / 2 - w / 2), 0, z);
+  g.userData = { side: sd, age: instant ? 1 : 0, done: false };
+  g.scale.setScalar(instant ? 1 : 0.01);
+  world.add(g); BW.items.push(g);
+}
+const bwInterval = () => intervalFor(state.levelBW) * BWC.intervalScale * (BWC.intervalJitter[0] + Math.random() * (BWC.intervalJitter[1] - BWC.intervalJitter[0]));
+function resetBricks() {
+  BW.items.forEach(o => world.remove(o)); BW.items.length = 0;
+  BW.passed = 0; BW.spawnTimer = 0; BW.lastSide = 0; BW.run = 0; BW.nextInterval = bwInterval();
+  if (state.game !== 'bricks') return;
+  const gap = speedFor(state.levelBW) * intervalFor(state.levelBW) * BWC.intervalScale;
+  for (let z = -BWC.firstWall; z > -CONFIG.spawnDistance; z -= gap) spawnWall(z, true);
+}
+function updateBricks(dt) {
+  const sp = speedFor(state.levelBW) * dt;
+  BW.spawnTimer += dt;
+  if (BW.spawnTimer >= BW.nextInterval) { BW.spawnTimer = 0; BW.nextInterval = bwInterval(); spawnWall(-CONFIG.spawnDistance, false); }
+  for (let i = BW.items.length - 1; i >= 0; i--) {
+    const o = BW.items[i]; o.position.z += sp; o.userData.age += dt;
+    o.scale.setScalar(Math.min(1, 0.01 + o.userData.age / 0.35));
+    if (!o.userData.done && o.position.z > 0.3) { o.userData.done = true; BW.passed++; }
+    if (o.position.z > CONFIG.despawnZ) { world.remove(o); BW.items.splice(i, 1); }
+  }
+}
+resetBricks();
+
 /* ============================== TOE DRAG ============================== */
 /* Flat L shapes lying on the floor slide toward you one at a time. Seen from where you stand, the long leg runs
    up the lane and the foot sits at the end nearest you. Your puck line crosses the foot, so as the L arrives you
@@ -2702,6 +2801,7 @@ const areaGame = () => state.game === 'lava' || state.game === 'dogattack';
 const keepOnly = () => state.game === 'keepaway';
 const dogOnly = () => state.game === 'dogattack';
 const goOnly = () => state.game === 'goaway';
+const bwOnly = () => state.game === 'bricks';
 const toeOnly = () => state.game === 'toedrag';
 const sticksOnly = () => state.game === 'sticks';
 const stormOnly = () => state.game === 'storm';
@@ -2734,6 +2834,8 @@ const buttons = [
       label: m.toUpperCase(), sel: () => state.stickMode === m, show: sticksOnly })),
   ...[['backward', 'BACKWARD L'], ['regular', 'L'], ['mixed', 'MIXED']].map(([m, lab], i) => ({ id: 'td' + m, x: 215 + i * 262, y: 372, w: 247, h: 66,
       label: lab, sel: () => state.tdMode === m, show: toeOnly })),
+  ...[['random', 'RANDOM'], ['left', 'GAP LEFT'], ['right', 'GAP RIGHT']].map(([m, lab], i) => ({ id: 'bw' + m, x: 215 + i * 262, y: 372, w: 247, h: 66,
+      label: lab, sel: () => state.bwGap === m, show: bwOnly })),
   { id: 'tdspdown', x: 40,  y: 454, w: 80, h: 66, label: '−', show: toeOnly },
   { id: 'tdspup',   x: 420, y: 454, w: 80, h: 66, label: '+', show: toeOnly },
   { id: 'tdsizel',  x: 524, y: 454, w: 80, h: 66, label: '◀', show: toeOnly },
@@ -2771,7 +2873,7 @@ const fmtTime = t => {
 let lastTimerText = '';
 function drawPanel() {
   ctx.setTransform(UI_SCALE, 0, 0, UI_SCALE, 0, 0);
-  const sk = state.game === 'sticks', go = state.game === 'goaway', st = state.game === 'storm', ka = state.game === 'keepaway', td = state.game === 'toedrag', ins = state.game === 'insanity', hu = state.game === 'headsup', lv = state.game === 'lava', da = state.game === 'dogattack';
+  const sk = state.game === 'sticks', go = state.game === 'goaway', st = state.game === 'storm', ka = state.game === 'keepaway', td = state.game === 'toedrag', bw = state.game === 'bricks', ins = state.game === 'insanity', hu = state.game === 'headsup', lv = state.game === 'lava', da = state.game === 'dogattack';
   const grp = (gx, y, title, sub) => {                         // the box between a pair of − / + (or ◀ ▶) buttons
     ctx.fillStyle = '#1a2740'; rr(gx + 88, y, 284, 66, 20); ctx.fill();
     ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.font = '700 26px system-ui, sans-serif';
@@ -2820,6 +2922,7 @@ function drawPanel() {
     : da ? ANIMALS[state.animal].plural.replace(/^./, c => c.toUpperCase()) + ' ' + daDogCount()
     : sk ? 'Sticks ' + SK.rows
     : td ? 'Ls ' + TD.passed
+    : bw ? 'Walls ' + BW.passed
     : go ? 'Dodged ' + state.dodged + '  ·  Hit ' + state.hits
     : st ? 'Stars ' + state.stars + (PK.slowT > 0 ? '  ·  SLOW ' + Math.ceil(PK.slowT) + 's' : '')
     : 'Passed ' + state.passed;
@@ -2855,6 +2958,14 @@ function drawPanel() {
     areaRows(ft(2 * DA.halfWidth * k) + ' × ' + ft(DA.depth * k) + ' ft  ·  ' + ft(DA.startDist * k) + ' ft out');
     grp(40, 454, 'DENSITY  ' + state.densityDA + ' / 10', daDogCount() + ' ' + ANIMALS[state.animal].plural);
     grp(524, 454, ANIMALS[state.animal].name, 'ANIMAL  ' + (ANIMAL_IDS.indexOf(state.animal) + 1) + ' / ' + ANIMAL_IDS.length);
+  } else if (bw) {
+    ctx.font = '700 25px system-ui, sans-serif';
+    ctx.fillText('OPEN SIDE', 40, 405);
+    ctx.fillStyle = '#1a2740'; rr(40, 454, 944, 66, 20); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.font = '700 27px system-ui, sans-serif';
+    ctx.fillText('LANE ' + (BWC.laneWidth / 0.3048).toFixed(0) + ' FT   ·   WALL ' + Math.round(BWC.wallFrac * 100) + '%   ·   GAP ' + (BWC.laneWidth * (1 - BWC.wallFrac) / 0.3048 * 12).toFixed(0) + ' IN', 512, 479);
+    ctx.fillStyle = '#9fb3d1'; ctx.font = '600 18px system-ui, sans-serif';
+    ctx.fillText('the wall hugs one side: deke wide around the gap', 512, 504);
   } else if (td) {
     ctx.font = '700 25px system-ui, sans-serif';
     ctx.fillText('SHAPE', 40, 405);
@@ -2966,6 +3077,7 @@ function resetRun() {
   resetPuckModes();
   resetSticks();
   resetToeDrag();
+  resetBricks();
   lastTimerText = '';
 }
 
@@ -3014,6 +3126,7 @@ function pressButton(id) {
         else if (state.game === 'dogattack') state.levelDA = clamp(state.levelDA + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'sticks') state.levelSS = clamp(state.levelSS + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'toedrag') state.levelTD = clamp(state.levelTD + delta, CONFIG.minLevel, CONFIG.maxLevel);
+        else if (state.game === 'bricks') state.levelBW = clamp(state.levelBW + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'goaway') state.levelGO = clamp(state.levelGO + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'storm') state.levelST = clamp(state.levelST + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else state.level = clamp(state.level + delta, CONFIG.minLevel, CONFIG.maxLevel);
@@ -3079,6 +3192,11 @@ function pressButton(id) {
         resetDogAttack(); saveSettings();
         break;
       }
+      case 'bwrandom':
+      case 'bwleft':
+      case 'bwright':
+        state.bwGap = id.slice(2); resetRun(); saveSettings();
+        break;
       case 'tdbackward':
       case 'tdregular':
       case 'tdmixed':
@@ -3269,6 +3387,7 @@ renderer.setAnimationLoop(() => {
     else if (state.game === 'storm') updateStorm(dt);
     else if (state.game === 'sticks') updateSticks(dt);
     else if (state.game === 'toedrag') updateToeDrag(dt);
+    else if (state.game === 'bricks') updateBricks(dt);
     else updateInsanity(dt);
 
     const t = fmtTime(state.elapsed) + '|' + state.passed + '|' + state.attacks + '|' + state.hits + '|' + state.dodged + '|' + state.stars + '|' + (PK.slowT > 0 ? Math.ceil(PK.slowT) : 0) + '|' + Math.floor(state.distance);

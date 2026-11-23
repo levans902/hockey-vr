@@ -18,6 +18,8 @@ Use the ◀ ▶ arrows at the top of the floating panel to switch modes. Each mo
 | **Duck!** | 1 to 5 hockey players slap pucks at you, aimed anywhere from your feet to your headset. Dodge them. |
 | **Puck Storm** | A constant flow of pucks at random heights and places, mixed with sparkling power-up stars. |
 | **Stick Traffic** | A continuous flow of hockey sticks lying across one lane in a staggered right/left pattern. |
+| **Toe Drag** | Flat L shapes slide toward you one at a time and you drag the puck around each toe. |
+| **Brick Walls** | One 6 ft lane with low brick walls covering 75% of it, so you have to deke wide left or right around each one. |
 | **Dog Attack** | A static level: stickhandling around little animals (French bulldogs, sharks or T-rexes) wandering about in a small patch of floor. |
 
 ### Endless Object Treadmill
@@ -35,6 +37,18 @@ Objects spawn 4 m in front of you at floor level and slide along the floor towar
 | **Pro** | No waves. Single objects appear at random times in random lanes, like a scattered obstacle field. |
 
 Medium, Hard and Pro always keep a path open, so every layout can be stickhandled by a good player. In Pro, a hidden open lane never gets objects. It must move after a short time, and any lane left empty for too long gets the next object, so standing in one lane doesn't work.
+
+### Brick Walls
+
+One lane 6 ft wide. Every so often a low brick wall slides toward you covering 75% of the lane. It hugs the left or right side, so the only way past is the 18 in gap on the other side: you have to make a wide deke to that side and get back. Speeds and timing follow the Endless Object Treadmill (same speed levels, same time between rows). The panel counts the walls that have passed you.
+
+| Open side | What you get |
+| --- | --- |
+| **RANDOM** | The gap is on either side, never more than 3 walls in a row on the same side. |
+| **GAP LEFT** | The wall is always on the right, so you always deke left. |
+| **GAP RIGHT** | The wall is always on the left, so you always deke right. |
+
+Tunables are in `CONFIG.bricks`: `laneWidth`, `wallFrac` (0.75), `wallHeight`, `wallDepth`, `intervalScale` (bigger spreads the walls out), `maxSameSide`.
 
 ### Toe Drag
 
@@ -76,7 +90,7 @@ The **Zamboni** takes half the lane. It is placed on purpose: every 250 m or so 
 One lane, as wide as three treadmill lanes (1.65 m), packed with objects of every size. Instead of switching lanes, you have to work through the clutter with toe drags and fancy handles.
 
 - **Big and odd shapes:** Insanity uses the treadmill objects except the dynamite, and adds hockey sticks lying flat at all sorts of angles (mostly diagonal or across the lane), a goalie stick, a crossed pair of sticks, two kinds of hockey bag, a goalie pad, a bucket of pucks, a helmet, a wide goal net, a low team bench and an ice resurfacer that fills one whole half of the lane. A puck can't slide over a flat stick, so these force wider moves, lifts and toe drags instead of just dangling around thin objects. Every object has a footprint (a line plus a radius) that the generator keeps the gap around, so long objects block whole strips of the lane and the gaps vary a lot in size and shape.
-- **Density 1 to 10:** density 1 is a sparse scatter with wide gaps. At density 10 neighbouring objects are only about 20 cm apart.
+- **Density 1 to 10:** density 1 is a sparse scatter with wide gaps. At density 10 neighbouring objects are only about 8 cm apart and about 4 objects fit in every metre of lane. That is about 50% denser than the original density 10, and every level below it was scaled up by about the same amount (the lane holds roughly 1.25 objects per metre at density 1, 2 at density 5 and 4 at density 10). The route through the clutter is still always kept clear.
 - **Always passable:** every new object is checked so that a route through the lane still exists. It can twist and turn, and at the highest densities it is tight.
 - **Speed:** levels 1 to 10, the same speeds as the treadmill.
 
@@ -163,7 +177,7 @@ The Treadmill uses all six. Insanity leaves out the dynamite and the tall, thin 
 - **Equipment bag:** a big duffel
 - **Goalie leg pad:** long and flat
 - **Bucket of pucks**
-- **Helmet**
+- **Helmet** (a hockey helmet: smooth red shell, ear holes, top vents, clear visor and chin strap)
 - **Wide net:** a 1.1 m wide red-framed goal net
 - **Team bench:** a low, solid bench 1.2 m long
 - **Ice resurfacer:** 1.5 m long and 0.84 m wide, so exactly half the lane, always on the left or the right half and usually pointing at you. It is the rarest object.
@@ -213,6 +227,7 @@ The panel also shows a timer, the level and speed, and either how many objects h
 | **Puck Storm** (pucks) | 0.6 m/s | 2.2 m/s |
 | **Stick Traffic** | 0.3 m/s | 1.0 m/s |
 | **Toe Drag** | 0.25 m/s | 0.9 m/s |
+| **Brick Walls** | 1.0 m/s | 3.7 m/s |
 
 Each mode's speed is its own base speed multiplied by a per-mode scale in `CONFIG.speedScale` (Keep Away 0.7, Insanity 0.5, Heads Up! 0.5, Lava 0.7, Dog Attack 0.75, Duck! 0.5, Puck Storm 0.6). Change those numbers to speed a mode up or down without touching anything else.
 
@@ -264,7 +279,7 @@ Everything adjustable is in the `CONFIG` object near the top of the script in `i
 | `startLevel`, `startLanes`, `startDifficulty` | Defaults on first launch. |
 | `hardIntervalJitter`, `hardDepthJitter` | How irregular Hard feels. |
 | `proExtra`, `proIntervalJitter`, `proMinDepthGap`, `proShiftTime`, `proMaxSafeHold`, `proMaxEmpty` | Treadmill Pro density and fairness. A smaller `proShiftTime` is harder. |
-| `insanity.gapMax`, `gapMin`, `pathClear`, `pathSlope` | Insanity: clear space between objects at density 1 and 10, the room the route through the clutter must leave for your puck, and how sharply that route may turn. |
+| `insanity.targetMin`, `targetMax`, `maxTries`, `gapMax`, `gapMin`, `pathClear`, `pathSlope` | Insanity: clear space between objects at density 1 and 10, the room the route through the clutter must leave for your puck, and how sharply that route may turn. |
 | `insanity.openMaxLow`, `openMaxHigh`, `guardGap`, `stripW`, `pathMinHalf` | Insanity's open-strip guard: the longest stretch (m) any 0.35 m strip of the lane may stay empty at density 1 and 10, how tight the filler objects may sit, and how narrow the guaranteed route is. |
 | `keepAway.defenderScale` | How big the defenders look (1.0 is full size). |
 | `keepAway.puckOffset` | Where the game assumes your puck is in front of you. |
@@ -349,6 +364,7 @@ To change an asset, refer to it by name and function below. Each function builds
 | Power-up star | `makeStar` | Puck Storm, Duck! |
 | Traffic stick | `makeTrafficStick` | Stick Traffic |
 | L shape (toe drag) | `makeLShape` | Toe Drag |
+| Brick wall | `spawnWall` (textures from `brickTex`, shape `bwGeo`) | Brick Walls |
 
 ### Surfaces and textures
 
