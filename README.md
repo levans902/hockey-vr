@@ -19,6 +19,8 @@ Use the ◀ ▶ arrows at the top of the floating panel to switch modes. Each mo
 | **Puck Storm** | A constant flow of pucks at random heights and places, mixed with sparkling power-up stars. |
 | **Stick Traffic** | A continuous flow of hockey sticks lying across one lane in a staggered right/left pattern. |
 | **Toe Drag** | Flat L shapes slide toward you one at a time and you drag the puck around each toe. |
+| **Slalom, Gates, Figure 8, Color Call (Beta)** | New modes under testing: cones, gates, a figure 8 to follow, and a colour board. |
+| **One vs One** | Defencemen skate at you one at a time, waving their sticks: go around or stickhandle under. Easy, Medium and Hard. |
 | **Brick Walls** | One 6 ft lane with low brick walls covering 75% of it, so you have to deke wide left or right around each one. |
 | **Dog Attack** | A static level: stickhandling around little animals (French bulldogs, sharks or T-rexes) wandering about in a small patch of floor. |
 
@@ -37,6 +39,29 @@ Objects spawn 4 m in front of you at floor level and slide along the floor towar
 | **Pro** | No waves. Single objects appear at random times in random lanes, like a scattered obstacle field. |
 
 Medium, Hard and Pro always keep a path open, so every layout can be stickhandled by a good player. In Pro, a hidden open lane never gets objects. It must move after a short time, and any lane left empty for too long gets the next object, so standing in one lane doesn't work.
+
+### One vs One
+
+Defencemen skate at you **one at a time**, waving their sticks as they come. The stick sweeps side to side and also rises and drops, so you read it and decide: move out of the way and go around him, or keep the puck low and stickhandle under the stick. It keeps your head up. The panel counts the defenders that have passed you. Speed levels 1 to 10 set how fast he skates (0.6 to 2.6 m/s).
+
+| Difficulty | What the defender does |
+| --- | --- |
+| **EASY** | Skates straight at you. |
+| **MEDIUM** | Drifts about 0.45 m left or right and slows a little on the way in. |
+| **HARD** | Sidesteps up to about 0.9 m, often almost stops 1.2 to 2.9 m away, then bursts past you. |
+
+### Beta modes: Slalom, Gates, Figure 8, Color Call
+
+These four are marked **(BETA)** in the menu because they are new and still being tested. Each has speed levels 1 to 10 and EASY / MEDIUM / HARD (no PRO). The panel counts cones, gates, laps or calls.
+
+| Mode | What happens | Easy / Medium / Hard |
+| --- | --- | --- |
+| **Slalom (Beta)** | Cones slide toward you, alternating left and right of your line. Weave the puck around each one. Speed 0.6 to 2.4 m/s. | Spacing 1.7 / 1.3 / 1.0 m and cones 0.40 / 0.34 / 0.28 m off centre. Hard picks sides at random. |
+| **Gates (Beta)** | Pairs of posts (red and blue) with a white tape across the gap slide toward you. Pull the puck through. Speed 0.6 to 2.2 m/s. | Gap 75 / 58 / 42 cm. Gates wander 0.5 / 0.65 / 0.8 m sideways and are angled 0 / 14 / 31 degrees. |
+| **Figure 8 (Beta)** | A cyan figure 8 lies on the floor about 0.85 m ahead and a yellow ring travels around it at a steady speed (0.5 to 2.2 m/s). Keep your puck on the ring. Nothing flashes. | Big / medium / tight 8. The ring reverses direction never / every 3 laps / every lap. |
+| **Color Call (Beta)** | Coloured pads lie on the floor in front of you. A board at the far end (3.2 m, eye height) shows a colour. Look up, then take the puck to the pad of that colour. A new colour every 8 s at level 1 down to every 2 s at level 10. Pad order is shuffled each reset. | 3 pads / 4 pads / 4 pads where the board shows a colour WORD in a different ink colour: go to the colour the word says. |
+
+Tunables: `CONFIG.beta` (per-mode speeds, spacing, gap sizes, figure 8 size, pad and board placement).
 
 ### Brick Walls
 
@@ -90,7 +115,7 @@ The **Zamboni** takes half the lane. It is placed on purpose: every 250 m or so 
 One lane, as wide as three treadmill lanes (1.65 m), packed with objects of every size. Instead of switching lanes, you have to work through the clutter with toe drags and fancy handles.
 
 - **Big and odd shapes:** Insanity uses the treadmill objects except the dynamite, and adds hockey sticks lying flat at all sorts of angles (mostly diagonal or across the lane), a goalie stick, a crossed pair of sticks, two kinds of hockey bag, a goalie pad, a bucket of pucks, a helmet, a wide goal net, a low team bench and an ice resurfacer that fills one whole half of the lane. A puck can't slide over a flat stick, so these force wider moves, lifts and toe drags instead of just dangling around thin objects. Every object has a footprint (a line plus a radius) that the generator keeps the gap around, so long objects block whole strips of the lane and the gaps vary a lot in size and shape.
-- **Density 1 to 10:** density 1 is a sparse scatter with wide gaps. At density 10 neighbouring objects are only about 8 cm apart and about 4 objects fit in every metre of lane. That is about 50% denser than the original density 10, and every level below it was scaled up by about the same amount (the lane holds roughly 1.25 objects per metre at density 1, 2 at density 5 and 4 at density 10). The route through the clutter is still always kept clear.
+- **Density 1 to 10:** density 1 is a sparse scatter with wide gaps. At density 10 neighbouring objects can be as little as 4 cm apart and about 4.7 objects fit in every metre of lane, so gaps you can dribble through are not guaranteed and you sometimes have to pick a different path. That is well over 50% denser than the original density 10 (about 2.6 per metre). The lane holds roughly 1.25 objects per metre at density 1, 2 at density 5 and 4.7 at density 10. The route through the clutter is still always kept clear.
 - **Always passable:** every new object is checked so that a route through the lane still exists. It can twist and turn, and at the highest densities it is tight.
 - **Speed:** levels 1 to 10, the same speeds as the treadmill.
 
@@ -194,7 +219,7 @@ A floating panel sits about 1 m in front of you near eye level. Aim a controller
 | **START / PAUSE / RESUME** | Starts, freezes or continues the session. Everything freezes while paused. |
 | **− SPEED / SPEED +** | Sets the speed level, 1 to 10, for the current mode. |
 | **3 / 4 / 5 LANES** | Treadmill only: number of lanes. |
-| **EASY / MEDIUM / HARD / PRO** | Treadmill, Keep Away and The Floor Is Lava: layout, defender count or how twisty the path is. |
+| **EASY / MEDIUM / HARD / PRO** | Treadmill, Keep Away, The Floor Is Lava and One vs One (no PRO there): layout, defender count or how twisty the path is. |
 | **DENSITY − / +** | Insanity only: clutter level, 1 to 10. |
 | **PLAYSPACE − / +** | Dog Attack and The Floor Is Lava: scales the play area. |
 | **SHIFT ◀ / ▶** | Dog Attack and The Floor Is Lava: slides the play area left or right. Keep Away: slides the attack circle left or right. |
@@ -228,6 +253,7 @@ The panel also shows a timer, the level and speed, and either how many objects h
 | **Stick Traffic** | 0.3 m/s | 1.0 m/s |
 | **Toe Drag** | 0.25 m/s | 0.9 m/s |
 | **Brick Walls** | 1.0 m/s | 3.7 m/s |
+| **One vs One** | 0.6 m/s | 2.6 m/s |
 
 Each mode's speed is its own base speed multiplied by a per-mode scale in `CONFIG.speedScale` (Keep Away 0.7, Insanity 0.5, Heads Up! 0.5, Lava 0.7, Dog Attack 0.75, Duck! 0.5, Puck Storm 0.6). Change those numbers to speed a mode up or down without touching anything else.
 
@@ -347,7 +373,7 @@ To change an asset, refer to it by name and function below. Each function builds
 | Bucket of pucks | `makeBucket` | Insanity |
 | Helmet | `makeHelmet` | Insanity |
 | Zamboni | `makeZamboni` | Insanity |
-| Defender (skater) | `makeDefenderModel` | Keep Away |
+| Defender (skater) | `makeDefenderModel` | Keep Away, One vs One (`spawnOvDefender`) |
 
 ### Game-mode assets
 
@@ -378,3 +404,7 @@ To change an asset, refer to it by name and function below. Each function builds
 Most colors live in material tables near the top of the file: `im.*` (Insanity items, e.g. `im.bagRed`, `im.stickA`), `hm.*` (Heads Up! items), `pkMat.*` (pucks and stars) and `HOCKEY` (the Duck! players' gear).
 
 Not listed because they are not 3D assets: the control panel and buttons, the floor guide lines, and the sparkle effects.
+
+### One vs One tunables
+
+`CONFIG.oneVsOne`: `speedMin`/`speedMax` (m/s at level 1 and 10), `spawnDist`, `pauseMin`/`pauseMax`, `scale`, and `perDifficulty` (`lateral` wander in metres, `retarget` seconds, `slew` sideways speed, `stall` chance of a near-stop, `stallSpeed`, `stallTime`, `burst`, `wave` stick-wave rate).

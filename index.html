@@ -38,7 +38,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const BUILD = 'tweaks-14';   // shown on the start screen and panel so you can tell which copy is loaded
+const BUILD = 'tweaks-17';   // shown on the start screen and panel so you can tell which copy is loaded
 document.getElementById('build').textContent = 'build ' + BUILD;
 
 /* ============================== CONFIG ============================== */
@@ -83,7 +83,7 @@ const CONFIG = {
     laneWidth: 1.65,           // metres: ONE lane as wide as the treadmill's 3 lanes (3 x laneSpacing)
     chunkLength: 0.8,          // metres of clutter generated at a time
     targetMin: 1.3, targetMax: 6.0,   // objects per metre of lane the generator ASKS for at density 1 / density 10 (it can place fewer when the lane is full)
-    gapMax: 0.65, gapMin: 0.08,       // clear floor between neighbouring objects at density 1 / 10. Tuned so density 10 packs about 50% more objects than before (about 4 per metre; it was about 2.6) and every level scales with it
+    gapMax: 0.65, gapMin: 0.04,       // clear floor between neighbouring objects at density 1 / 10. Tuned so density 10 packs about 50% more objects than before (about 4 per metre; it was about 2.6) and every level scales with it
     pathSlope: 0.9,            // steepest sideways slope of the guaranteed open route (sideways m per forward m), at slow speeds
     pathSlopeMin: 0.4,         // ... and the gentlest it is allowed to become at high speeds
     pathLatMax: 2.0,           // most sideways speed (m/s) the route asks of you: the slope shrinks as speed grows
@@ -212,6 +212,30 @@ const CONFIG = {
     maxSameSide: 3,            // RANDOM never puts more than this many walls in a row on the same side
     startLevel: 2
   },
+  oneVsOne: {                  // ONE VS ONE: defencemen skate at you one at a time, waving their sticks
+    startLevel: 3,
+    speedMin: 0.6, speedMax: 2.6,              // m/s at level 1 and 10 (the defender's cruising speed)
+    spawnDist: 5.5, exitZ: 1.6,                // metres ahead where he appears / metres behind you where he is removed
+    pauseMin: 0.5, pauseMax: 1.2,              // seconds of empty ice between defenders (shrinks a little at high levels)
+    scale: 1.0,                                // defender size
+    perDifficulty: {
+      easy:   { lateral: 0.0,  retarget: [9, 9],       slew: 0.7, stall: 0,    stallSpeed: 1,    stallTime: [0, 0],     burst: 1,    wave: 1.0 },
+      medium: { lateral: 0.45, retarget: [0.9, 1.5],   slew: 1.0, stall: 0.5,  stallSpeed: 0.45, stallTime: [0.3, 0.6], burst: 1.15, wave: 1.25 },
+      hard:   { lateral: 0.9,  retarget: [0.5, 1.0],   slew: 1.7, stall: 1.0,  stallSpeed: 0.07, stallTime: [0.6, 1.1], burst: 1.5,  wave: 1.5 }
+    }
+  },
+  beta: {                      // BETA modes: SLALOM, GATES, FIGURE 8, COLOR CALL
+    startLevel: 3, spawnDist: 4.5, exitZ: 0.9,
+    slalom: { speedMin: 0.6, speedMax: 2.4,    // cones alternate left and right of your line and slide toward you
+      perDifficulty: { easy: { spacing: 1.7, off: 0.40, random: false }, medium: { spacing: 1.3, off: 0.34, random: false }, hard: { spacing: 1.0, off: 0.28, random: true } } },
+    gates: { speedMin: 0.6, speedMax: 2.2,     // pairs of posts: gap (m), how far left/right the gates wander, angle (rad)
+      perDifficulty: { easy: { spacing: 2.0, gap: 0.75, offset: 0.5, angle: 0 }, medium: { spacing: 1.6, gap: 0.58, offset: 0.65, angle: 0.25 }, hard: { spacing: 1.3, gap: 0.42, offset: 0.8, angle: 0.55 } } },
+    fig8: { speedMin: 0.5, speedMax: 2.2, centerZ: -0.85,   // a glowing figure 8 on the floor and a ring that travels around it
+      perDifficulty: { easy: { a: 0.9, b: 0.45, flipEvery: 0 }, medium: { a: 0.7, b: 0.36, flipEvery: 3 }, hard: { a: 0.5, b: 0.26, flipEvery: 1 } } },
+    colorcall: { intervalSlow: 8, intervalFast: 2,          // seconds between colour calls at level 1 and 10
+      padZ: -0.75, padRadius: 0.27, padSpacing: 0.68, boardZ: -3.2, boardY: 1.5, boardW: 1.5, boardH: 0.88,
+      perDifficulty: { easy: { pads: 3, stroop: false }, medium: { pads: 4, stroop: false }, hard: { pads: 4, stroop: true } } }
+  },
   toeDrag: {                   // TOE DRAG: flat L shapes slide toward you
     legLength: 1.2, footLength: 0.5,           // metres: the long leg (along the lane) and the foot (across it)
     legWidth: 0.06, footWidth: 0.09, thickness: 0.035,
@@ -280,6 +304,8 @@ const state = {
   densityDA: 4,                // Dog Attack: how many animals, 1 to 10
   animal: 'dog',               // Dog Attack: dog | shark | trex
   levelSS: CONFIG.sticks.startLevel,   // Stick Traffic speed level
+  levelBeta: { colorcall: CONFIG.beta.startLevel, gates: CONFIG.beta.startLevel, fig8: CONFIG.beta.startLevel, slalom: CONFIG.beta.startLevel },   // speed level of each BETA mode
+  levelOV: CONFIG.oneVsOne.startLevel,   // One vs One speed level
   levelBW: CONFIG.bricks.startLevel,    // Brick Walls speed level
   bwGap: 'random',             // Brick Walls: which side the opening is on: random | left | right
   levelTD: CONFIG.toeDrag.startLevel,   // Toe Drag speed level
@@ -338,14 +364,19 @@ const GAMES = [
   { id: 'storm',     name: 'PUCK STORM' },
   { id: 'sticks',    name: 'STICK TRAFFIC' },
   { id: 'toedrag',   name: 'TOE DRAG' },
-  { id: 'bricks',    name: 'BRICK WALLS' }
+  { id: 'bricks',    name: 'BRICK WALLS' },
+  { id: 'onevone',   name: 'ONE VS ONE' },
+  { id: 'slalom',    name: 'SLALOM (BETA)' },
+  { id: 'gates',     name: 'GATES (BETA)' },
+  { id: 'fig8',      name: 'FIGURE 8 (BETA)' },
+  { id: 'colorcall', name: 'COLOR CALL (BETA)' }
 ];
 const IC = CONFIG.insanity;
 const HC = CONFIG.headsUp;
 const curLevel = () => (state.game === 'keepaway' ? state.levelKA : state.game === 'insanity' ? state.levelIN
   : state.game === 'headsup' ? state.levelHU : state.game === 'lava' ? state.levelLV
   : state.game === 'dogattack' ? state.levelDA : state.game === 'goaway' ? state.levelGO
-  : state.game === 'storm' ? state.levelST : state.game === 'sticks' ? state.levelSS : state.game === 'toedrag' ? state.levelTD : state.game === 'bricks' ? state.levelBW : state.level);
+  : state.game === 'storm' ? state.levelST : state.game === 'sticks' ? state.levelSS : state.game === 'toedrag' ? state.levelTD : state.game === 'bricks' ? state.levelBW : state.game === 'onevone' ? state.levelOV : isBeta() ? state.levelBeta[state.game] : state.level);
 const shownSpeed = () => (state.game === 'keepaway' ? attackSpeedFor(state.levelKA)
   : state.game === 'dogattack' ? daSpeed(state.levelDA)
   : state.game === 'goaway' ? goSpeed()
@@ -353,6 +384,8 @@ const shownSpeed = () => (state.game === 'keepaway' ? attackSpeedFor(state.level
   : state.game === 'sticks' ? skSpeed(state.levelSS)
   : state.game === 'toedrag' ? tdSpeed(state.levelTD)
   : state.game === 'bricks' ? speedFor(state.levelBW)         // same speeds as the Treadmill
+  : state.game === 'onevone' ? ovSpeed(state.levelOV)
+  : isBeta() ? (state.game === 'colorcall' ? 0 : bSpeed(state.game, state.levelBeta[state.game]))
   : state.game === 'insanity' ? speedFor(state.levelIN) * SS.insanity
   : state.game === 'headsup' ? speedFor(state.levelHU) * SS.headsup
   : state.game === 'lava' ? speedFor(state.levelLV) * SS.lava
@@ -373,6 +406,8 @@ const SAVE_KEY = 'stickMR.v2';
     if (Number.isInteger(s.shots)) state.shots = clamp(s.shots, 1, 10);
     if (Number.isInteger(s.levelLV)) state.levelLV = clamp(s.levelLV, CONFIG.minLevel, CONFIG.maxLevel);
     if (Number.isInteger(s.levelSS)) state.levelSS = clamp(s.levelSS, CONFIG.minLevel, CONFIG.maxLevel);
+    if (s.levelBeta && typeof s.levelBeta === 'object') for (const k of Object.keys(state.levelBeta)) if (Number.isInteger(s.levelBeta[k])) state.levelBeta[k] = clamp(s.levelBeta[k], CONFIG.minLevel, CONFIG.maxLevel);
+    if (Number.isInteger(s.levelOV)) state.levelOV = clamp(s.levelOV, CONFIG.minLevel, CONFIG.maxLevel);
     if (Number.isInteger(s.levelBW)) state.levelBW = clamp(s.levelBW, CONFIG.minLevel, CONFIG.maxLevel);
     if (['random', 'left', 'right'].includes(s.bwGap)) state.bwGap = s.bwGap;
     if (Number.isInteger(s.levelTD)) state.levelTD = clamp(s.levelTD, CONFIG.minLevel, CONFIG.maxLevel);
@@ -407,7 +442,7 @@ function saveSettings() {
       levelKA: state.levelKA, levelIN: state.levelIN, density: state.density,
       levelHU: state.levelHU, shots: state.shots, levelLV: state.levelLV,
       levelDA: state.levelDA, scaleDA: state.scaleDA, scaleLV: state.scaleLV,
-      levelBW: state.levelBW, bwGap: state.bwGap, levelTD: state.levelTD, tdMode: state.tdMode, tdSize: state.tdSize, tdSpacing: state.tdSpacing, levelSS: state.levelSS, stickMode: state.stickMode, levelGO: state.levelGO, levelST: state.levelST, shooters: state.shooters, densityST: state.densityST, widthST: state.widthST,
+      levelBeta: state.levelBeta, levelOV: state.levelOV, levelBW: state.levelBW, bwGap: state.bwGap, levelTD: state.levelTD, tdMode: state.tdMode, tdSize: state.tdSize, tdSpacing: state.tdSpacing, levelSS: state.levelSS, stickMode: state.stickMode, levelGO: state.levelGO, levelST: state.levelST, shooters: state.shooters, densityST: state.densityST, widthST: state.widthST,
       kaDist: state.kaDist, kaShift: state.kaShift, shiftDA: state.shiftDA, shiftLV: state.shiftLV, densityDA: state.densityDA, animal: state.animal, game: state.game, panel: state.panelPose })); } catch (e) {}
 }
 
@@ -461,6 +496,7 @@ function rebuildLanes() {
     laneGroup.add(m);
     return;
   }
+  if (state.game === 'onevone' || isBeta()) return;   // open ice, no lane guides
   if (state.game === 'bricks') {                   // one 6 ft lane for the walls
     const W = CONFIG.bricks.laneWidth, Lz = CONFIG.spawnDistance + CONFIG.despawnZ, cz = -(CONFIG.spawnDistance - CONFIG.despawnZ) / 2;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(W, Lz), guideMat);
@@ -524,7 +560,7 @@ function applyKaCircle() {
 world.add(kaCircle);
 function applyGameVisuals() {
   rebuildLanes();                                   // N lanes, or one wide lane for Insanity
-  laneGroup.visible = !['keepaway', 'lava', 'dogattack', 'goaway'].includes(state.game);
+  laneGroup.visible = !['keepaway', 'lava', 'dogattack', 'goaway', 'onevone', 'slalom', 'gates', 'fig8', 'colorcall'].includes(state.game);
   kaRing.visible = state.game === 'keepaway';
   kaCircle.visible = state.game === 'keepaway';
   applyKaCircle();
@@ -2650,6 +2686,231 @@ function updateBricks(dt) {
 }
 resetBricks();
 
+/* ============================== ONE VS ONE ============================== */
+/* One defenceman at a time skates down the ice at you, waving his stick. Go around him, or keep the puck low and
+   stickhandle under the stick while he is waving it high. EASY: straight at you. MEDIUM: drifts a bit and slows.
+   HARD: sidesteps, nearly stops, then bursts past. Tunables live in CONFIG.oneVsOne. */
+const OVC = CONFIG.oneVsOne;
+function ovSpeed(lvl) { return lerp(OVC.speedMin, OVC.speedMax, (clamp(lvl, 1, 10) - 1) / 9); }
+const ovDiff = () => OVC.perDifficulty[state.difficulty] || OVC.perDifficulty.hard;   // PRO (from other modes) counts as hard
+const OV = { cur: null, wait: 1.0, passed: 0 };
+const rnd = (a, b) => a + Math.random() * (b - a);
+function spawnOvDefender() {
+  const cfg = ovDiff(), pl = playerLocal(), m = makeDefenderModel();
+  const d = Object.assign(m, { x: pl.x, z: -OVC.spawnDist, tx: pl.x, retarget: rnd(cfg.retarget[0], cfg.retarget[1]), age: 0, phase: Math.random() * 6,
+    wave: Math.random() * 6, wave2: Math.random() * 6, stallT: 0, stalled: false, stallDone: !(Math.random() < cfg.stall), burstT: 0, vx: 0, vz: 0, counted: false });
+  d.root.position.set(d.x, 0, d.z); d.root.scale.setScalar(0.01);
+  world.add(d.root); OV.cur = d;
+}
+function clearOvDefender() { if (OV.cur) { world.remove(OV.cur.root); OV.cur = null; } }
+function resetOneVsOne() { clearOvDefender(); OV.wait = 0.8; OV.passed = 0; }
+function updateOneVsOne(dt) {
+  const cfg = ovDiff(), lvl = state.levelOV, base = ovSpeed(lvl);
+  if (!OV.cur) {
+    OV.wait -= dt;
+    if (OV.wait <= 0) spawnOvDefender();
+    return;
+  }
+  const d = OV.cur, pl = playerLocal();
+  d.age += dt;
+  // where he is heading sideways: at you, plus a wander that grows with difficulty. He stops adjusting when he is close.
+  d.retarget -= dt;
+  if (d.z < -1.6 && d.retarget <= 0) {
+    d.retarget = rnd(cfg.retarget[0], cfg.retarget[1]);
+    d.tx = pl.x + (cfg.lateral ? rnd(-cfg.lateral, cfg.lateral) : 0);
+  } else if (d.z < -1.6 && !cfg.lateral) d.tx = pl.x;
+  // speed: cruise, maybe one near-stop on the way in, then a burst past you
+  let sp = base;
+  if (!d.stallDone && d.z > -2.9 && d.z < -1.2) { d.stalled = true; d.stallDone = true; d.stallT = rnd(cfg.stallTime[0], cfg.stallTime[1]); }
+  if (d.stallT > 0) { d.stallT -= dt; sp = base * cfg.stallSpeed; if (d.stallT <= 0) { d.stalled = false; d.burstT = 1.0; } }
+  else if (d.burstT > 0) { d.burstT -= dt; sp = base * cfg.burst; }
+  d.vz += (sp - d.vz) * (1 - Math.exp(-6 * dt));
+  const dx = clamp(d.tx - d.x, -cfg.slew * dt, cfg.slew * dt);
+  d.x += dx; d.vx = dx / Math.max(dt, 1e-4);
+  d.z += d.vz * dt;
+  d.root.position.set(d.x, 0, d.z);
+  d.root.rotation.y = clamp(-d.vx * 0.25, -0.35, 0.35);
+  d.root.scale.setScalar(OVC.scale * Math.min(1, 0.01 + d.age / 0.4));
+  // skating: legs, lean, and the stick waving (side to side, and up and down so there is room underneath it)
+  const spd = Math.hypot(d.vx, d.vz);
+  d.phase += dt * (1.5 + spd * 3);
+  const amp = 0.45 * Math.min(spd / 1.6, 1);
+  d.legL.rotation.x = Math.sin(d.phase) * amp; d.legR.rotation.x = -Math.sin(d.phase) * amp;
+  d.inner.rotation.x += (clamp(d.vz * 0.05, 0, 0.14) - d.inner.rotation.x) * (1 - Math.exp(-8 * dt));
+  d.wave += dt * (3.2 * cfg.wave); d.wave2 += dt * (2.1 * cfg.wave);
+  d.stick.rotation.y = Math.sin(d.wave) * (0.45 + 0.15 * cfg.wave);
+  d.stick.rotation.x = -0.5 - 0.5 * Math.sin(d.wave2);                   // 0 (low, near the ice) to -1 rad (raised)
+  if (!d.counted && d.z > 0.3) { d.counted = true; OV.passed++; }
+  if (d.z > OVC.exitZ) {
+    clearOvDefender();
+    OV.wait = rnd(OVC.pauseMin, OVC.pauseMax) * lerp(1, 0.6, (lvl - 1) / 9);
+  }
+}
+resetOneVsOne();
+
+/* ============================== BETA MODES ============================== */
+/* SLALOM: cones slide toward you, alternating sides: weave the puck around each one.
+   GATES: pairs of posts slide toward you: pull the puck through the gap (angled on the harder settings).
+   FIGURE 8: a figure 8 on the floor and a yellow ring that travels around it: keep the puck on the ring.
+   COLOR CALL: a board at the far end shows a colour. Eyes up, then take the puck to the pad of that colour.
+   Tunables live in CONFIG.beta. */
+const BC = CONFIG.beta;
+function isBeta() { return state.game === 'slalom' || state.game === 'gates' || state.game === 'fig8' || state.game === 'colorcall'; }
+function betaDiff() { return state.difficulty === 'easy' || state.difficulty === 'medium' ? state.difficulty : 'hard'; }   // PRO counts as hard
+function bSpeed(id, lvl) { return lerp(BC[id].speedMin, BC[id].speedMax, (clamp(lvl, 1, 10) - 1) / 9); }
+function ccInterval(lvl) { return lerp(BC.colorcall.intervalSlow, BC.colorcall.intervalFast, (clamp(lvl, 1, 10) - 1) / 9); }
+const BETA_INFO = {
+  slalom:    { easy: ['WIDE CONES, ALTERNATING SIDES', 'weave the puck around each cone'], medium: ['TIGHTER CONES, ALTERNATING SIDES', 'weave the puck around each cone'], hard: ['TIGHT CONES, RANDOM SIDES', 'read the next cone and weave'] },
+  gates:     { easy: ['WIDE GATES, FACING YOU', 'pull the puck through the gap'], medium: ['NARROWER GATES, SLIGHT ANGLES', 'pull the puck through the gap'], hard: ['TIGHT GAPS, ANGLED GATES', 'pull the puck through at an angle'] },
+  fig8:      { easy: ['BIG 8, ONE DIRECTION', 'keep the puck on the yellow ring'], medium: ['MEDIUM 8, REVERSES EVERY 3 LAPS', 'keep the puck on the yellow ring'], hard: ['TIGHT 8, REVERSES EVERY LAP', 'keep the puck on the yellow ring'] },
+  colorcall: { easy: ['3 COLOURS: GO TO THE COLOUR SHOWN', 'eyes up at the board, puck on the pad'], medium: ['4 COLOURS: GO TO THE COLOUR SHOWN', 'eyes up at the board, puck on the pad'], hard: ['4 COLOURS: GO TO THE COLOUR THE WORD SAYS', 'the ink colour is a decoy'] }
+};
+const B = { items: [], travel: 0, passed: 0, lastSide: 0, run: 0, lastX: 0 };
+const coneGeo = new THREE.ConeGeometry(0.07, 0.22, 20), coneMat = std(0xff7a1a), coneBase = std(0x20242b), coneBand = std(0xf1f5f9);
+function makeCone() {
+  const g = new THREE.Group();
+  g.add(mesh(coneGeo, coneMat, 0, 0.11, 0));
+  g.add(cyl(0.041, 0.05, 0.035, coneBand, 0, 0.09, 0, 16));
+  g.add(box(0.19, 0.012, 0.19, coneBase, 0, 0.006, 0));
+  return g;
+}
+const gatePostA = std(0xe63946), gatePostB = std(0x3a86ff), gateTape = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+function makeGate(gap) {
+  const g = new THREE.Group();
+  g.add(cyl(0.035, 0.035, 0.26, gatePostA, -gap / 2, 0.13, 0, 14));
+  g.add(cyl(0.035, 0.035, 0.26, gatePostB, gap / 2, 0.13, 0, 14));
+  const t = new THREE.Mesh(new THREE.PlaneGeometry(gap - 0.07, 0.04), gateTape); t.rotation.x = -Math.PI / 2; t.position.y = 0.004; g.add(t);
+  return g;
+}
+function spawnBetaItem(z, instant) {
+  const id = state.game, cfg = BC[id].perDifficulty[betaDiff()];
+  let g, x;
+  if (id === 'slalom') {
+    let sd;
+    if (cfg.random) { sd = Math.random() < 0.5 ? -1 : 1; if (sd === B.lastSide && B.run >= 2) sd = -sd; }
+    else sd = B.lastSide ? -B.lastSide : (Math.random() < 0.5 ? -1 : 1);
+    B.run = sd === B.lastSide ? B.run + 1 : 1; B.lastSide = sd;
+    g = makeCone(); x = sd * cfg.off;
+  } else {
+    x = clamp(B.lastX + rnd(-1, 1) * cfg.offset * 1.2, -cfg.offset, cfg.offset);
+    if (Math.abs(x - B.lastX) < 0.25) x = clamp(B.lastX + (B.lastX > 0 ? -0.35 : 0.35), -cfg.offset, cfg.offset);
+    B.lastX = x;
+    g = makeGate(cfg.gap); g.rotation.y = cfg.angle * (Math.random() < 0.5 ? -1 : 1);
+  }
+  g.position.set(x, 0, z);
+  g.userData = { age: instant ? 1 : 0, done: false };
+  g.scale.setScalar(instant ? 1 : 0.01);
+  world.add(g); B.items.push(g);
+}
+/* FIGURE 8 */
+const F8 = { pts: [], cum: [0], len: 1, s: 0, dir: 1, run: 0, laps: 0, tube: null, marker: null, built: false };
+const f8Mat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.75, depthWrite: false });
+const f8Ring = new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
+function f8At(s) {                                   // point on the path after distance s (uniform speed)
+  const n = F8.pts.length - 1; s = ((s % F8.len) + F8.len) % F8.len;
+  let lo = 0, hi = n;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (F8.cum[m] <= s) lo = m; else hi = m; }
+  const seg = F8.cum[hi] - F8.cum[lo], k = seg > 0 ? (s - F8.cum[lo]) / seg : 0;
+  return [lerp(F8.pts[lo][0], F8.pts[hi][0], k), lerp(F8.pts[lo][1], F8.pts[hi][1], k)];
+}
+function buildFig8() {
+  const cfg = BC.fig8.perDifficulty[betaDiff()], N = 256, cz = BC.fig8.centerZ;
+  F8.pts = []; F8.cum = [0];
+  for (let i = 0; i <= N; i++) { const t = i / N * Math.PI * 2; F8.pts.push([cfg.a * Math.sin(t), cz + cfg.b * Math.sin(2 * t)]); }
+  for (let i = 1; i <= N; i++) F8.cum.push(F8.cum[i - 1] + Math.hypot(F8.pts[i][0] - F8.pts[i - 1][0], F8.pts[i][1] - F8.pts[i - 1][1]));
+  F8.len = F8.cum[N];
+  const v3 = F8.pts.slice(0, N).map(p => new THREE.Vector3(p[0], 0.012, p[1]));
+  F8.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v3, true), 240, 0.012, 6, true), f8Mat);
+  world.add(F8.tube);
+  const m = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.075, 0.11, 40), f8Ring); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.016; m.add(ring);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.03, 24), f8Ring); dot.rotation.x = -Math.PI / 2; dot.position.y = 0.017; m.add(dot);
+  F8.marker = m; world.add(m);
+  F8.s = 0; F8.dir = 1; F8.run = 0; F8.laps = 0; F8.built = true;
+  const p = f8At(0); m.position.set(p[0], 0, p[1]);
+}
+/* COLOR CALL */
+const CC_COLORS = [{ name: 'RED', hex: '#e63946' }, { name: 'BLUE', hex: '#3a86ff' }, { name: 'GREEN', hex: '#38b000' }, { name: 'YELLOW', hex: '#ffd60a' }];
+const CC = { group: null, pads: [], order: [], target: 0, ink: 0, timer: 0, calls: 0, canvas: null, g2: null, tex: null };
+function ccDrawBoard() {
+  const cfg = BC.colorcall.perDifficulty[betaDiff()], g = CC.g2, W = CC.canvas.width, H = CC.canvas.height;
+  const tc = CC_COLORS[CC.order[CC.target]];
+  if (cfg.stroop) {
+    g.fillStyle = '#0b1220'; g.fillRect(0, 0, W, H);
+    g.fillStyle = CC_COLORS[CC.order[CC.ink]].hex; g.font = '900 120px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(tc.name, W / 2, H / 2 + 6);
+  } else { g.fillStyle = tc.hex; g.fillRect(0, 0, W, H); }
+  CC.tex.needsUpdate = true;
+}
+function ccPick() {
+  const cfg = BC.colorcall.perDifficulty[betaDiff()], n = cfg.pads, prev = CC.target;
+  do { CC.target = Math.floor(Math.random() * n); } while (n > 1 && CC.target === prev && CC.calls > 0);
+  do { CC.ink = Math.floor(Math.random() * n); } while (n > 1 && CC.ink === CC.target);
+  ccDrawBoard();
+}
+function buildColorCall() {
+  const C = BC.colorcall, cfg = C.perDifficulty[betaDiff()], n = cfg.pads;
+  CC.order = [0, 1, 2, 3].slice(0, n).sort(() => Math.random() - 0.5);
+  const grp = new THREE.Group();
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * C.padSpacing;
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(C.padRadius, 40), new THREE.MeshBasicMaterial({ color: CC_COLORS[CC.order[i]].hex, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+    pad.rotation.x = -Math.PI / 2; pad.position.set(x, 0.003, C.padZ); grp.add(pad);
+    const rg = new THREE.Mesh(new THREE.RingGeometry(C.padRadius * 0.92, C.padRadius, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+    rg.rotation.x = -Math.PI / 2; rg.position.set(x, 0.004, C.padZ); grp.add(rg);
+  }
+  CC.canvas = document.createElement('canvas'); CC.canvas.width = 512; CC.canvas.height = 300; CC.g2 = CC.canvas.getContext('2d');
+  CC.tex = new THREE.CanvasTexture(CC.canvas); CC.tex.colorSpace = THREE.SRGBColorSpace;
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(C.boardW, C.boardH), new THREE.MeshBasicMaterial({ map: CC.tex }));
+  board.position.set(0, C.boardY, C.boardZ); grp.add(board);
+  grp.add(box(C.boardW + 0.08, C.boardH + 0.08, 0.03, std(0x20242b), 0, C.boardY, C.boardZ - 0.025));
+  world.add(grp); CC.group = grp; CC.timer = 0; CC.calls = 0; CC.target = 0;
+  ccPick();
+}
+function clearBeta() {
+  B.items.forEach(o => world.remove(o)); B.items.length = 0;
+  if (F8.tube) { world.remove(F8.tube); F8.tube.geometry.dispose(); F8.tube = null; }
+  if (F8.marker) { world.remove(F8.marker); F8.marker = null; }
+  F8.built = false;
+  if (CC.group) { world.remove(CC.group); CC.group = null; }
+}
+function resetBeta() {
+  clearBeta();
+  B.travel = 0; B.passed = 0; B.lastSide = 0; B.run = 0; B.lastX = 0; F8.laps = 0; CC.calls = 0;
+  const id = state.game;
+  if (id === 'slalom' || id === 'gates') {
+    const sp = BC[id].perDifficulty[betaDiff()].spacing; let z = -1.2;
+    for (; z > -BC.spawnDist; z -= sp) spawnBetaItem(z, true);
+    B.travel = z + BC.spawnDist;                     // <= 0: the next item is that far beyond the spawn line
+  } else if (id === 'fig8') buildFig8();
+  else if (id === 'colorcall') buildColorCall();
+}
+function updateBeta(dt) {
+  const id = state.game, lvl = state.levelBeta[id];
+  if (id === 'slalom' || id === 'gates') {
+    const cfg = BC[id].perDifficulty[betaDiff()], sp = bSpeed(id, lvl) * dt;
+    for (let i = B.items.length - 1; i >= 0; i--) {
+      const o = B.items[i]; o.position.z += sp; o.userData.age += dt;
+      o.scale.setScalar(Math.min(1, 0.01 + o.userData.age / 0.35));
+      if (!o.userData.done && o.position.z > 0.3) { o.userData.done = true; B.passed++; }
+      if (o.position.z > BC.exitZ) { world.remove(o); B.items.splice(i, 1); }
+    }
+    B.travel += sp;
+    while (B.travel >= 0) { spawnBetaItem(-BC.spawnDist + B.travel, false); B.travel -= cfg.spacing; }
+  } else if (id === 'fig8') {
+    if (!F8.built) buildFig8();
+    const cfg = BC.fig8.perDifficulty[betaDiff()], v = bSpeed('fig8', lvl);
+    F8.run += v * dt; F8.s += F8.dir * v * dt;
+    if (F8.run >= F8.len) { F8.run -= F8.len; F8.laps++; if (cfg.flipEvery && F8.laps % cfg.flipEvery === 0) F8.dir = -F8.dir; }
+    const p = f8At(F8.s); F8.marker.position.set(p[0], 0, p[1]);
+  } else if (id === 'colorcall') {
+    if (!CC.group) buildColorCall();
+    CC.timer += dt;
+    if (CC.timer >= ccInterval(lvl)) { CC.timer = 0; CC.calls++; ccPick(); }
+  }
+}
+resetBeta();
+
 /* ============================== TOE DRAG ============================== */
 /* Flat L shapes lying on the floor slide toward you one at a time. Seen from where you stand, the long leg runs
    up the lane and the foot sits at the end nearest you. Your puck line crosses the foot, so as the L arrives you
@@ -2807,7 +3068,7 @@ const sticksOnly = () => state.game === 'sticks';
 const stormOnly = () => state.game === 'storm';
 const diffY = () => (state.game === 'dogattack' ? 536 : 454);     // the difficulty row and the bottom row move down in Dog Attack
 const botY = () => (state.game === 'dogattack' ? 622 : 540);
-const hasDifficulty = () => state.game === 'treadmill' || state.game === 'keepaway' || state.game === 'lava';
+const hasDifficulty = () => state.game === 'treadmill' || state.game === 'keepaway' || state.game === 'lava' || state.game === 'onevone' || isBeta();
 const buttons = [
   { id: 'gameprev', x: 40,  y: 62,  w: 120, h: 62, label: '◀' },
   { id: 'gamenext', x: 864, y: 62,  w: 120, h: 62, label: '▶' },
@@ -2850,7 +3111,8 @@ const buttons = [
   { id: 'shotsup',   x: 864, y: 372, w: 120, h: 66, label: '+', show: headsupOnly },
   ...CONFIG.difficulties.map((d, i) => ({ id: 'diff' + d, x: 215 + i * 194, get y() { return diffY(); }, w: 184, h: 66,
       label: () => state.game === 'keepaway' ? d.toUpperCase() + ' (' + KC.perDifficulty[d].count + ')' : d.toUpperCase(),
-      sel: () => state.difficulty === d, show: hasDifficulty })),
+      sel: () => state.difficulty === d || (d === 'hard' && state.difficulty === 'pro' && (state.game === 'onevone' || isBeta())),
+      show: () => hasDifficulty() && !(d === 'pro' && (state.game === 'onevone' || isBeta())) })),
   { id: 'reset',    x: 40,  get y() { return botY(); }, w: 300, h: 80,  label: 'RESET' },
   { id: 'menuhome', x: 356, get y() { return botY(); }, w: 312, h: 80,  label: 'MENU HOME' },
   { id: 'recenter', x: 684, get y() { return botY(); }, w: 300, h: 80,  label: 'RECENTER' }
@@ -2873,7 +3135,7 @@ const fmtTime = t => {
 let lastTimerText = '';
 function drawPanel() {
   ctx.setTransform(UI_SCALE, 0, 0, UI_SCALE, 0, 0);
-  const sk = state.game === 'sticks', go = state.game === 'goaway', st = state.game === 'storm', ka = state.game === 'keepaway', td = state.game === 'toedrag', bw = state.game === 'bricks', ins = state.game === 'insanity', hu = state.game === 'headsup', lv = state.game === 'lava', da = state.game === 'dogattack';
+  const sk = state.game === 'sticks', go = state.game === 'goaway', st = state.game === 'storm', ka = state.game === 'keepaway', td = state.game === 'toedrag', bw = state.game === 'bricks', ov = state.game === 'onevone', ins = state.game === 'insanity', hu = state.game === 'headsup', lv = state.game === 'lava', da = state.game === 'dogattack';
   const grp = (gx, y, title, sub) => {                         // the box between a pair of − / + (or ◀ ▶) buttons
     ctx.fillStyle = '#1a2740'; rr(gx + 88, y, 284, 66, 20); ctx.fill();
     ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.font = '700 26px system-ui, sans-serif';
@@ -2923,10 +3185,15 @@ function drawPanel() {
     : sk ? 'Sticks ' + SK.rows
     : td ? 'Ls ' + TD.passed
     : bw ? 'Walls ' + BW.passed
+    : ov ? 'Defenders ' + OV.passed
+    : state.game === 'slalom' ? 'Cones ' + B.passed
+    : state.game === 'gates' ? 'Gates ' + B.passed
+    : state.game === 'fig8' ? 'Laps ' + F8.laps
+    : state.game === 'colorcall' ? 'Calls ' + CC.calls
     : go ? 'Dodged ' + state.dodged + '  ·  Hit ' + state.hits
     : st ? 'Stars ' + state.stars + (PK.slowT > 0 ? '  ·  SLOW ' + Math.ceil(PK.slowT) + 's' : '')
     : 'Passed ' + state.passed;
-  ctx.fillText('Level ' + curLevel() + '  ·  ' + shownSpeed().toFixed(1) + ' m/s' + '  ·  ' + extra, CW / 2, 236);
+  ctx.fillText('Level ' + curLevel() + '  ·  ' + (state.game === 'colorcall' ? 'every ' + ccInterval(curLevel()).toFixed(1) + ' s' : shownSpeed().toFixed(1) + ' m/s') + '  ·  ' + extra, CW / 2, 236);
 
   ctx.fillStyle = '#5f7391'; ctx.font = '500 20px system-ui, sans-serif';
   ctx.fillText('build ' + BUILD, CW / 2, PH - 28);
@@ -2958,6 +3225,24 @@ function drawPanel() {
     areaRows(ft(2 * DA.halfWidth * k) + ' × ' + ft(DA.depth * k) + ' ft  ·  ' + ft(DA.startDist * k) + ' ft out');
     grp(40, 454, 'DENSITY  ' + state.densityDA + ' / 10', daDogCount() + ' ' + ANIMALS[state.animal].plural);
     grp(524, 454, ANIMALS[state.animal].name, 'ANIMAL  ' + (ANIMAL_IDS.indexOf(state.animal) + 1) + ' / ' + ANIMAL_IDS.length);
+  } else if (isBeta()) {
+    ctx.font = '700 25px system-ui, sans-serif';
+    ctx.fillText('STYLE', 40, 405);
+    const bi = BETA_INFO[state.game][betaDiff()];
+    ctx.fillStyle = '#1a2740'; rr(215, 372, 769, 66, 20); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.font = '700 26px system-ui, sans-serif';
+    ctx.fillText(bi[0], 215 + 769 / 2, 397);
+    ctx.fillStyle = '#9fb3d1'; ctx.font = '600 18px system-ui, sans-serif';
+    ctx.fillText(bi[1], 215 + 769 / 2, 422);
+  } else if (ov) {
+    ctx.font = '700 25px system-ui, sans-serif';
+    ctx.fillText('STYLE', 40, 405);
+    const od = ovDiff();
+    ctx.fillStyle = '#1a2740'; rr(215, 372, 769, 66, 20); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.font = '700 26px system-ui, sans-serif';
+    ctx.fillText(state.difficulty === 'medium' ? 'MEDIUM: DRIFTS AND SLOWS A LITTLE' : od.stall >= 1 ? 'HARD: SIDESTEPS, NEARLY STOPS, THEN BURSTS' : 'EASY: STRAIGHT AT YOU', 215 + 769 / 2, 397);
+    ctx.fillStyle = '#9fb3d1'; ctx.font = '600 18px system-ui, sans-serif';
+    ctx.fillText('read the stick: go around, or keep the puck under it', 215 + 769 / 2, 422);
   } else if (bw) {
     ctx.font = '700 25px system-ui, sans-serif';
     ctx.fillText('OPEN SIDE', 40, 405);
@@ -3078,6 +3363,8 @@ function resetRun() {
   resetSticks();
   resetToeDrag();
   resetBricks();
+  resetOneVsOne();
+  resetBeta();
   lastTimerText = '';
 }
 
@@ -3107,6 +3394,7 @@ function pressButton(id) {
       state.difficulty = d; resetPro();
       if (state.game === 'keepaway' && state.mode !== 'idle') spawnDefenders();   // new defender count
       if (state.game === 'dogattack') resetDogAttack();                           // new number of dogs
+      if (isBeta()) resetBeta();                                                  // new layout
       saveSettings();
     }
   } else {
@@ -3126,6 +3414,8 @@ function pressButton(id) {
         else if (state.game === 'dogattack') state.levelDA = clamp(state.levelDA + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'sticks') state.levelSS = clamp(state.levelSS + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'toedrag') state.levelTD = clamp(state.levelTD + delta, CONFIG.minLevel, CONFIG.maxLevel);
+        else if (isBeta()) state.levelBeta[state.game] = clamp(state.levelBeta[state.game] + delta, CONFIG.minLevel, CONFIG.maxLevel);
+        else if (state.game === 'onevone') state.levelOV = clamp(state.levelOV + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'bricks') state.levelBW = clamp(state.levelBW + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'goaway') state.levelGO = clamp(state.levelGO + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'storm') state.levelST = clamp(state.levelST + delta, CONFIG.minLevel, CONFIG.maxLevel);
@@ -3388,6 +3678,8 @@ renderer.setAnimationLoop(() => {
     else if (state.game === 'sticks') updateSticks(dt);
     else if (state.game === 'toedrag') updateToeDrag(dt);
     else if (state.game === 'bricks') updateBricks(dt);
+    else if (state.game === 'onevone') updateOneVsOne(dt);
+    else if (isBeta()) updateBeta(dt);
     else updateInsanity(dt);
 
     const t = fmtTime(state.elapsed) + '|' + state.passed + '|' + state.attacks + '|' + state.hits + '|' + state.dodged + '|' + state.stars + '|' + (PK.slowT > 0 ? Math.ceil(PK.slowT) : 0) + '|' + Math.floor(state.distance);
