@@ -4,9 +4,20 @@ A mixed-reality hockey stickhandling trainer for the **Meta Quest 3**, running e
 
 The whole game is a single `index.html` built with [Three.js](https://threejs.org/) and WebXR. There is no build step and nothing to install on the headset.
 
+## The menu
+
+The floating panel has the same layout in every game: the game name and speed controls at the top, mode options in the two rows below, **DIFFICULTY** in the row above the bottom buttons, and **RESET / MENU HOME / RECENTER** at the bottom. A one-line help text sits under the bottom buttons. The second option row explains the chosen difficulty (**STYLE**). Buttons light up when you point at them, press in when you click, and grey out at their limits.
+
+- **Choosing a game:** tap the game name (or the ▾) to open the picker. Tabs: **★ FAVS**, **ALL**, **HANDS** (stickhandling), **DEKE**, **HEAD UP** and **FUN**. New modes show a gold **BETA** pill.
+- **Favorites:** tap the ☆ next to the name (on the main menu or in the picker). With two or more favorites, the ◀ ▶ arrows cycle through just those. The picker's ALL tab always has every game.
+- **Settings** (top right): **THEME** (dark or light), **SOUND** (menu clicks and game sounds), **CONTROLLER HAPTICS**, **MENU AUTO-FADE** (the menu dims while you play and returns when you point at it) and **START COUNTDOWN**. The about line shows the build number. Everything is saved.
+- **Start, pause and resume:** START runs a 3, 2, 1 countdown (a number floats in front of you, with a tick for each count and a higher tone on GO). The big button becomes PAUSE, then RESUME. CANCEL stops a countdown.
+- **Session summary:** RESET after a run of 3 seconds or more shows a summary with the **time**, the game, the level and the difficulty. There is no puck tracking, so time is the only thing measured. **DONE** resets, **KEEP GOING** goes back to the paused run.
+- **Sounds and buzz:** a small click for each press, a rising tone for start and a falling tone for stop. The controller buzzes lightly when you point at a button and more firmly when you press.
+
 ## Game modes
 
-Use the ◀ ▶ arrows at the top of the floating panel to switch modes. Each mode remembers its own speed setting.
+Use the ◀ ▶ arrows at the top of the floating panel to switch modes, or tap the game name for the picker (see **The menu**). Each mode remembers its own speed setting.
 
 | Mode | What it trains |
 | --- | --- |
@@ -373,6 +384,10 @@ To change an asset, refer to it by name and function below. Each function builds
 | Bucket of pucks | `makeBucket` | Insanity |
 | Helmet | `makeHelmet` | Insanity |
 | Zamboni | `makeZamboni` | Insanity |
+| Menu panel (all pages) | `drawPanel`, `drawPage`, `drawButtons`, colours in `THEMES` | All games |
+| Picker tile, Beta pill | `pageButtons`, `GAME_META` (category, short name, Beta flag) | Game picker |
+| Countdown number | `cdMesh`, `drawCdNumber` | Start of each run |
+| SickMitts logo | `drawLogo` (menu), the `<svg>` in the start screen | Menu, start screen |
 | Defender (skater) | `makeDefenderModel` | Keep Away, One vs One (`spawnOvDefender`) |
 
 ### Game-mode assets
