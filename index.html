@@ -23,7 +23,12 @@
   #msg { color:#ffd166; min-height:1.2em; }
 </style>
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
 </script>
 </head>
 <body>
@@ -37,7 +42,7 @@
   <h1>SickMitts VR</h1>
   <p>Stickhandle with your real stick and puck while the game fills your floor with obstacles, defenders and challenges, using Quest 3 passthrough. You have to keep your head up, read what's coming, and control the puck in tight spaces. That builds the hands, vision and quick reactions that carry over to the ice.</p>
   <p>Clear your floor, put on your Quest 3, and tap below. Point a controller (or pinch with your hand) at the floating panel to choose a game and adjust the settings.</p>
-  <p style="font-size:.9rem;opacity:.8"><i>There is no puck tracking yet, so the game can't see your puck or score your stickhandling. It may come in a future release.</i></p>
+  <p style="font-size:.9rem;color:#7a92b8">There is no puck tracking yet, so the game can't see your puck or score your stickhandling. It may come in a future release.</p>
   <button id="enter" disabled>Checking MR support…</button>
   <div id="msg"></div>
   <div id="build" style="color:#5f7391;font-size:.8rem"></div>
@@ -45,8 +50,9 @@
 
 <script type="module">
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const BUILD = 'tweaks-20';   // shown on the start screen and panel so you can tell which copy is loaded
+const BUILD = 'tweaks-21';   // shown on the start screen and panel so you can tell which copy is loaded
 document.getElementById('build').textContent = 'build ' + BUILD;
 
 /* ============================== CONFIG ============================== */
@@ -488,10 +494,16 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();              // no background => passthrough
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 30);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.5));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.4));
+const sun = new THREE.DirectionalLight(0xffffff, 1.55);
 sun.position.set(1.5, 4, 1);
 scene.add(sun);
+{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  pmrem.dispose();
+}
 
 /* "world" is re-anchored to where the player stands and faces on start / recenter.
    Inside it: player at origin, forward is -Z, floor is Y = 0. */
@@ -1074,63 +1086,309 @@ function spawnRow() {
   state.nextInterval = intervalFor(state.level) * (hard ? a + Math.random() * (b - a) : 1);
 }
 
-/* ============================== KEEP AWAY ============================== */
+/* ============================== KEEP AWAY & SKATER RIG ============================== */
 /* Opposing defencemen skate around you (front and sides only, never behind), always facing you,
    and attack your puck at random times, then back off and reset. There is no virtual puck:
    it is assumed to be about KC.puckOffset metres in front of you. */
-const dm = {
-  jersey: std(0xc1121f), jerseyDark: std(0x7a0c12), pants: std(0x14171c),
-  helmet: std(0x0f1115, { roughness: 0.25 }),
-  visor: std(0x9fd8ff, { transparent: true, opacity: 0.35, roughness: 0.1 }),
-  glove: std(0x1b1e25), stickM: std(0x20242b), tape: std(0xf1f5f9), skin: std(0xe0b090)
+const SKATER_PALETTE = {
+  red:   { main: 0xc8102e, yokes: 0x0f254c, trim: 0xf4f6f9, pants: 0x141923, helmet: 0x11141b, sockMain: 0xc8102e, sockStripe: 0xf4f6f9 },
+  blue:  { main: 0x1446a0, yokes: 0xc8102e, trim: 0xf4f6f9, pants: 0x141923, helmet: 0x11141b, sockMain: 0x1446a0, sockStripe: 0xf4f6f9 },
+  white: { main: 0xedf1f6, yokes: 0x103478, trim: 0xc8102e, pants: 0xc8102e, helmet: 0xf2f4f8, sockMain: 0xedf1f6, sockStripe: 0x103478 },
+  green: { main: 0x186a3b, yokes: 0x0e2f1d, trim: 0xf4f6f9, pants: 0x141923, helmet: 0x11141b, sockMain: 0x186a3b, sockStripe: 0xf4f6f9 },
+  gold:  { main: 0xd9821b, yokes: 0x181c24, trim: 0xf4f6f9, pants: 0x181c24, helmet: 0x11141b, sockMain: 0xd9821b, sockStripe: 0xf4f6f9 },
+  purple:{ main: 0x5b2c83, yokes: 0x1b1429, trim: 0xf4f6f9, pants: 0x161922, helmet: 0x11141b, sockMain: 0x5b2c83, sockStripe: 0xf4f6f9 }
 };
+const SHOOTER_THEMES = ['white', 'blue', 'green', 'gold', 'purple'];
 
-function makeDefenderModel() {            // model faces +Z, feet on Y = 0
+const SKATER_SHARED = (() => {
+  // Lathe profiles for realistic hockey gear silhouettes (shared geometries for fast Quest 3 rendering)
+  const lathe = (pts, seg = 18, sx = 1, sz = 1) => {
+    const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+    if (sx !== 1 || sz !== 1) g.scale(sx, 1, sz);
+    g.computeVertexNormals();
+    return g;
+  };
+  // Torso sweater drape: wide padded shoulders tapering through chest to slightly flared waist hem
+  const torsoGeo = lathe([
+    [0.001, 0.00], [0.225, 0.00], [0.218, 0.08], [0.205, 0.20],
+    [0.222, 0.34], [0.252, 0.46], [0.240, 0.54], [0.115, 0.58], [0.001, 0.58]
+  ], 20, 1.08, 0.68);
+  const hemStripeGeo = lathe([[0.227, 0.005], [0.223, 0.055]], 20, 1.08, 0.68);
+  const hemStripe2Geo = lathe([[0.221, 0.072], [0.217, 0.105]], 20, 1.08, 0.68);
+  // Shoulder yoke & collar
+  const yokeGeo = lathe([
+    [0.242, 0.445], [0.255, 0.48], [0.242, 0.542], [0.112, 0.582], [0.095, 0.582]
+  ], 20, 1.09, 0.69);
+  const collarGeo = new THREE.TorusGeometry(0.105, 0.016, 8, 20);
+  // Shoulder cap dome
+  const shoulderCapGeo = new THREE.SphereGeometry(0.112, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62);
+  shoulderCapGeo.scale(1.05, 0.88, 1.15);
+
+  // Flared hockey pants (breezers)
+  const hipBeltGeo = lathe([
+    [0.001, -0.10], [0.215, -0.10], [0.225, 0.02], [0.212, 0.10], [0.001, 0.10]
+  ], 18, 1.08, 0.72);
+  const thighPantGeo = lathe([
+    [0.108, -0.34], [0.114, -0.24], [0.118, -0.10], [0.112, 0.02], [0.001, 0.02]
+  ], 16, 1.02, 1.08);
+  const pantStripeGeo = lathe([[0.110, -0.335], [0.112, -0.305]], 16, 1.03, 1.09);
+
+  // Tapered knit hockey sock over bulky shin guard
+  const sockGeo = lathe([
+    [0.052, -0.38], [0.064, -0.24], [0.082, -0.08], [0.088, 0.03], [0.001, 0.03]
+  ], 16, 0.96, 1.12);
+  const sockStripeGeo = lathe([[0.068, -0.21], [0.075, -0.145]], 16, 0.97, 1.13);
+  const kneeCapGeo = new THREE.SphereGeometry(0.082, 12, 10);
+  kneeCapGeo.scale(0.95, 1.05, 1.15);
+
+  // Tapered jersey sleeves & 4-roll hockey glove
+  const upperArmGeo = lathe([
+    [0.068, -0.26], [0.078, -0.12], [0.086, 0.02]
+  ], 14, 1.0, 1.05);
+  const forearmGeo = lathe([
+    [0.056, -0.25], [0.066, -0.12], [0.072, 0.01]
+  ], 14, 1.0, 1.05);
+  const armStripeGeo = lathe([[0.066, -0.13], [0.069, -0.095]], 14, 1.01, 1.06);
+
+  // Curved hockey stick blade shape
+  const bladeShape = new THREE.Shape();
+  bladeShape.moveTo(0, 0);
+  bladeShape.lineTo(0.24, 0.002);
+  bladeShape.quadraticCurveTo(0.295, 0.008, 0.295, 0.042);
+  bladeShape.quadraticCurveTo(0.292, 0.068, 0.235, 0.068);
+  bladeShape.lineTo(0.02, 0.064);
+  bladeShape.quadraticCurveTo(-0.01, 0.060, -0.015, 0.025);
+  bladeShape.closePath();
+  const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2 });
+  bladeGeo.translate(0, 0, -0.007);
+
+  const tapeShape = new THREE.Shape();
+  tapeShape.moveTo(0.07, -0.001);
+  tapeShape.lineTo(0.24, 0.001);
+  tapeShape.quadraticCurveTo(0.296, 0.007, 0.296, 0.042);
+  tapeShape.quadraticCurveTo(0.293, 0.069, 0.235, 0.069);
+  tapeShape.lineTo(0.07, 0.066);
+  tapeShape.closePath();
+  const bladeTapeGeo = new THREE.ExtrudeGeometry(tapeShape, { depth: 0.017, bevelEnabled: false });
+  bladeTapeGeo.translate(0, 0, -0.0085);
+
+  const mats = {
+    skin: std(0xd8a888, { roughness: 0.78 }),
+    gloveDark: std(0x181c24, { roughness: 0.65 }),
+    gloveRed: std(0xb81d2c, { roughness: 0.65 }),
+    gloveCuff: std(0x102a56, { roughness: 0.65 }),
+    visor: new THREE.MeshStandardMaterial({ color: 0xc8ebff, transparent: true, opacity: 0.34, roughness: 0.08, metalness: 0.1, depthWrite: false }),
+    shaft: std(0x171a21, { roughness: 0.35, metalness: 0.2 }),
+    tapeWhite: std(0xf2f4f7, { roughness: 0.85 }),
+    tapeBlack: std(0x121418, { roughness: 0.85 }),
+    trimDark: std(0x151820, { roughness: 0.6 })
+  };
+
+  return {
+    torsoGeo, hemStripeGeo, hemStripe2Geo, yokeGeo, collarGeo, shoulderCapGeo,
+    hipBeltGeo, thighPantGeo, pantStripeGeo, sockGeo, sockStripeGeo, kneeCapGeo,
+    upperArmGeo, forearmGeo, armStripeGeo, bladeGeo, bladeTapeGeo, mats
+  };
+})();
+
+function makeSkaterHead(helmetMat, trimMat) {
+  const head = new THREE.Group();
+  const M = SKATER_SHARED.mats;
+  // Generic contoured head/jaw silhouette (no facial features)
+  const skull = mesh(new THREE.SphereGeometry(0.098, 16, 14), M.skin, 0, 0.005, 0.012);
+  skull.scale.set(0.94, 1.08, 1.04);
+  head.add(skull);
+  const jaw = mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.075, 14), M.skin, 0, -0.055, 0.025);
+  jaw.scale.set(0.95, 1, 1.08);
+  head.add(jaw);
+
+  // Hockey helmet shell with brow ridge, rear occipital guard, ear loops & clear half-visor
+  const shell = mesh(new THREE.SphereGeometry(0.124, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), helmetMat, 0, 0.022, -0.006);
+  shell.scale.set(0.98, 0.96, 1.12);
+  head.add(shell);
+
+  const rearGuard = mesh(new THREE.CylinderGeometry(0.118, 0.112, 0.095, 16, 1, true, Math.PI * 0.62, Math.PI * 0.76), helmetMat, 0, -0.015, -0.012);
+  rearGuard.scale.set(0.98, 1, 1.12);
+  head.add(rearGuard);
+
+  // Top crest ridge & vents
+  const ridge = box(0.048, 0.016, 0.21, helmetMat, 0, 0.132, -0.008);
+  head.add(ridge);
+  for (const vz of [-0.04, 0.02, 0.07]) head.add(box(0.072, 0.006, 0.014, M.trimDark, 0, 0.128, vz));
+
+  // Front brow pad
+  const brow = mesh(new THREE.CylinderGeometry(0.123, 0.123, 0.024, 16, 1, true, -0.85, 1.7), trimMat, 0, 0.068, 0.004);
+  brow.scale.set(0.98, 1, 1.10);
+  head.add(brow);
+
+  // Molded ear guards & chin strap
+  for (const sx of [-1, 1]) {
+    const ear = box(0.022, 0.088, 0.078, helmetMat, sx * 0.118, -0.018, -0.004);
+    head.add(ear);
+    const loop = mesh(new THREE.TorusGeometry(0.026, 0.005, 6, 14), M.trimDark, sx * 0.126, -0.022, 0.004);
+    loop.rotation.y = Math.PI / 2;
+    head.add(loop);
+    head.add(tube([sx * 0.105, -0.045, 0.03], [sx * 0.032, -0.098, 0.085], 0.005, M.trimDark));
+  }
+  head.add(box(0.055, 0.014, 0.022, M.trimDark, 0, -0.10, 0.086));
+
+  // Curved clear half-visor
+  const visor = mesh(new THREE.CylinderGeometry(0.128, 0.126, 0.078, 18, 1, true, -0.92, 1.84), M.visor, 0, 0.022, 0.012);
+  visor.scale.set(1.0, 1, 1.08);
+  head.add(visor);
+  return head;
+}
+
+function makeHockeyGlove(gloveMat, cuffMat, trimMat) {
+  const g = new THREE.Group();
+  // Flared cuff
+  const cuff = mesh(new THREE.CylinderGeometry(0.056, 0.068, 0.085, 12), cuffMat, 0, 0.055, -0.015);
+  cuff.scale.set(1.15, 1, 0.92);
+  cuff.rotation.x = -0.25;
+  g.add(cuff);
+  const cuffTrim = mesh(new THREE.CylinderGeometry(0.065, 0.069, 0.018, 12), trimMat, 0, 0.082, -0.022);
+  cuffTrim.scale.set(1.15, 1, 0.92);
+  cuffTrim.rotation.x = -0.25;
+  g.add(cuffTrim);
+  // 4-roll padded backhand & curled fingers
+  const palm = box(0.105, 0.095, 0.115, gloveMat, 0, -0.01, 0.015);
+  g.add(palm);
+  for (let r = 0; r < 3; r++) {
+    const roll = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.102, 8), gloveMat, 0, 0.022 - r * 0.026, 0.068);
+    roll.rotation.z = Math.PI / 2;
+    g.add(roll);
+  }
+  const fingers = mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.098, 10), gloveMat, 0, -0.048, 0.042);
+  fingers.rotation.z = Math.PI / 2;
+  g.add(fingers);
+  return g;
+}
+
+function makeDefenderModel(paletteKey = 'red') {            // model faces +Z, feet on Y = 0
+  const pal = SKATER_PALETTE[paletteKey] || SKATER_PALETTE.red;
+  const S = SKATER_SHARED, M = S.mats;
+  const jerseyMat = std(pal.main, { roughness: 0.72 });
+  const yokeMat = std(pal.yokes, { roughness: 0.72 });
+  const trimMat = std(pal.trim, { roughness: 0.65 });
+  const pantsMat = std(pal.pants, { roughness: 0.78 });
+  const helmetMat = std(pal.helmet, { roughness: 0.28 });
+  const sockMat = std(pal.sockMain, { roughness: 0.78 });
+  const sockStripeMat = std(pal.sockStripe, { roughness: 0.72 });
+
   const root = new THREE.Group();
   const inner = new THREE.Group(); root.add(inner);   // leans while skating
 
-  const mkLeg = x => {
-    const leg = new THREE.Group(); leg.position.set(x, 0.9, 0);      // pivots at the hip
-    leg.add(cyl(0.09, 0.075, 0.5, dm.pants, 0, -0.25, 0, 16));
-    leg.add(cyl(0.058, 0.058, 0.3, dm.jersey, 0, -0.62, 0, 16));     // sock
-    leg.add(cyl(0.06, 0.06, 0.05, mat.white, 0, -0.55, 0, 16));      // sock stripe
-    const sk = buildSkate(); sk.rotation.y = Math.PI; sk.position.set(0, -0.9, 0); leg.add(sk);
+  // Wide athletic hockey stance with bent knees & articulated lower legs
+  const mkLeg = side => {
+    const leg = new THREE.Group();
+    leg.position.set(side * 0.145, 0.86, 0);          // wide hip stance
+    leg.rotation.z = side * 0.085;                    // athletic outward flare
+    leg.rotation.x = -0.24;                           // thigh angled forward in hockey crouch
+
+    leg.add(mesh(S.thighPantGeo, pantsMat, 0, 0, 0));
+    leg.add(mesh(S.pantStripeGeo, trimMat, 0, 0, 0));
+
+    // Knee joint & lower leg angled back for realistic knee bend
+    const knee = new THREE.Group();
+    knee.position.set(0, -0.34, 0.01);
+    knee.rotation.x = 0.42;
+    knee.rotation.z = -side * 0.06;
+    leg.add(knee);
+
+    knee.add(mesh(S.kneeCapGeo, pantsMat, 0, 0.01, 0.02));
+    knee.add(mesh(S.sockGeo, sockMat, 0, 0, 0));
+    knee.add(mesh(S.sockStripeGeo, sockStripeMat, 0, 0, 0));
+
+    const sk = buildSkate();
+    sk.rotation.y = Math.PI;
+    sk.rotation.x = -0.18;                            // keep skate blade flat on the ice
+    sk.position.set(0, -0.50, 0.02);
+    knee.add(sk);
+
     inner.add(leg);
     return leg;
   };
-  const legL = mkLeg(-0.11), legR = mkLeg(0.11);
+  const legL = mkLeg(-1), legR = mkLeg(1);
 
-  inner.add(box(0.38, 0.2, 0.24, dm.pants, 0, 0.95, 0));              // hips
-  inner.add(box(0.42, 0.52, 0.27, dm.jersey, 0, 1.26, 0));            // jersey
-  inner.add(box(0.425, 0.05, 0.275, mat.white, 0, 1.14, 0));
-  inner.add(box(0.425, 0.05, 0.275, mat.white, 0, 1.05, 0));
-  inner.add(box(0.58, 0.13, 0.31, dm.jerseyDark, 0, 1.55, 0));        // shoulder pads
-  inner.add(cyl(0.05, 0.05, 0.08, dm.skin, 0, 1.64, 0, 12));          // neck
-  const head = mesh(new THREE.SphereGeometry(0.125, 20, 16), dm.helmet, 0, 1.74, 0);
-  head.scale.set(1, 1.05, 1.1); inner.add(head);                       // helmet
-  inner.add(box(0.17, 0.07, 0.02, dm.visor, 0, 1.72, 0.14));          // visor
+  // Hips / hockey breezers
+  inner.add(mesh(S.hipBeltGeo, pantsMat, 0, 0.87, 0));
 
-  // arms holding the stick
-  inner.add(tube([-0.29, 1.53, 0], [-0.34, 1.3, 0.2], 0.05, dm.jerseyDark));
-  inner.add(tube([-0.34, 1.3, 0.2], [-0.1, 1.08, 0.5], 0.045, dm.jersey));
-  inner.add(tube([0.29, 1.53, 0], [0.31, 1.28, 0.2], 0.05, dm.jerseyDark));
-  inner.add(tube([0.31, 1.28, 0.2], [-0.02, 0.78, 0.67], 0.045, dm.jersey));
-  inner.add(box(0.1, 0.09, 0.13, dm.glove, -0.1, 1.08, 0.5));
-  inner.add(box(0.1, 0.09, 0.13, dm.glove, -0.02, 0.78, 0.67));
+  // Torso (slightly crouched forward)
+  const torso = new THREE.Group();
+  torso.position.set(0, 0.90, 0);
+  torso.rotation.x = 0.16;
+  inner.add(torso);
 
-  // stick: pivots at the top hand so it can swing at the puck
-  const stick = new THREE.Group(); stick.position.set(-0.1, 1.08, 0.5);
-  stick.add(tube([0, 0, 0], [0.28, -1.06, 0.62], 0.014, dm.stickM));
-  stick.add(box(0.03, 0.07, 0.3, dm.stickM, 0.28, -1.03, 0.75));
-  stick.add(box(0.032, 0.072, 0.12, dm.tape, 0.28, -1.03, 0.72));
+  torso.add(mesh(S.torsoGeo, jerseyMat, 0, 0, 0));
+  torso.add(mesh(S.hemStripeGeo, trimMat, 0, 0, 0));
+  torso.add(mesh(S.hemStripe2Geo, yokeMat, 0, 0, 0));
+  torso.add(mesh(S.yokeGeo, yokeMat, 0, 0, 0));
+  const collar = mesh(S.collarGeo, trimMat, 0, 0.575, 0.01);
+  collar.rotation.x = Math.PI / 2 + 0.18;
+  torso.add(collar);
+
+  for (const sx of [-1, 1]) {
+    torso.add(mesh(S.shoulderCapGeo, yokeMat, sx * 0.255, 0.50, 0));
+  }
+
+  // Neck & contoured helmeted head
+  torso.add(cyl(0.052, 0.062, 0.09, M.skin, 0, 0.62, 0.01, 12));
+  const head = makeSkaterHead(helmetMat, trimMat);
+  head.position.set(0, 0.74, 0.025);
+  head.rotation.x = -0.12;                             // eyes up looking at player
+  torso.add(head);
+
+  // Articulated arms with elbow bend reaching to gloves on stick
+  const buildArm = (shoulderPos, elbowPos, glovePos) => {
+    const sh = new THREE.Vector3(...shoulderPos), el = new THREE.Vector3(...elbowPos), gl = new THREE.Vector3(...glovePos);
+    const v1 = el.clone().sub(sh), l1 = v1.length();
+    const m1 = new THREE.Mesh(S.upperArmGeo, yokeMat);
+    m1.position.copy(sh);
+    m1.scale.y = l1 / 0.26;
+    m1.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), v1.normalize());
+    inner.add(m1);
+
+    const v2 = gl.clone().sub(el), l2 = v2.length();
+    const m2 = new THREE.Mesh(S.forearmGeo, jerseyMat);
+    m2.position.copy(el);
+    m2.scale.y = l2 / 0.25;
+    m2.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), v2.normalize());
+    inner.add(m2);
+
+    const st = new THREE.Mesh(S.armStripeGeo, trimMat);
+    st.position.copy(el);
+    st.scale.y = l2 / 0.25;
+    st.quaternion.copy(m2.quaternion);
+    inner.add(st);
+  };
+  buildArm([-0.27, 1.38, 0.07], [-0.36, 1.19, 0.24], [-0.11, 1.04, 0.48]);
+  buildArm([0.27, 1.38, 0.07], [0.33, 1.08, 0.30], [0.02, 0.78, 0.65]);
+
+  const gTop = makeHockeyGlove(M.gloveRed, M.gloveCuff, trimMat);
+  gTop.position.set(-0.11, 1.04, 0.48); gTop.rotation.set(0.45, 0.25, -0.2);
+  inner.add(gTop);
+  const gLow = makeHockeyGlove(M.gloveRed, M.gloveCuff, trimMat);
+  gLow.position.set(0.02, 0.78, 0.65); gLow.rotation.set(0.65, -0.2, 0.15);
+  inner.add(gLow);
+
+  // Stick: pivots at the top hand so it can swing/poke at the puck
+  const stick = new THREE.Group(); stick.position.set(-0.11, 1.04, 0.48);
+  stick.add(tube([0, 0.10, -0.06], [0.27, -1.01, 0.62], 0.013, M.shaft));
+  stick.add(tube([0, 0.10, -0.06], [-0.03, 0.01, -0.005], 0.0155, M.tapeWhite)); // butt-end knob tape
+
+  const bladeHolder = new THREE.Group();
+  bladeHolder.position.set(0.27, -1.02, 0.62);
+  bladeHolder.rotation.y = -Math.PI / 2 + 0.18;        // blade points forward toward puck
+  bladeHolder.add(new THREE.Mesh(S.bladeGeo, M.shaft));
+  bladeHolder.add(new THREE.Mesh(S.bladeTapeGeo, M.tapeWhite));
+  stick.add(bladeHolder);
   inner.add(stick);
 
   const sh = new THREE.Mesh(shadowGeo, mat.shadow);
-  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sh.scale.setScalar(0.45);
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sh.scale.setScalar(0.52);
   root.add(sh);
   return { root, inner, legL, legR, stick };
 }
-
 const KA = { list: [], lastAttackStart: -99 };
 const _pl = { x: 0, y: 1.6, z: 0 };
 const _cp = new THREE.Vector3();
@@ -2453,84 +2711,141 @@ function clearPucks() {
 }
 
 /* ---------- DUCK!: shooters ---------- */
-const JERSEYS = [0xd62828, 0x2a6fdb, 0x2a9d58, 0xf4a261, 0x8e44ad];
-const _bladeP = { x: 0.14, y: 0.03, z: 0.97 };                       // where the puck rests, in shooter-local coordinates
-const HOCKEY = {                                                      // shared materials for the players
-  pants: std(0x15181f, { roughness: 0.85 }), boot: std(0x0f1115, { roughness: 0.5 }), steel: std(0xb9c2cc, { roughness: 0.25, metalness: 0.8 }),
-  glove: std(0x1c1f26, { roughness: 0.8 }), helmet: std(0x14171d, { roughness: 0.4 }), white: std(0xf2f2f2, { roughness: 0.7 }),
-  shaft: std(0x15171c, { roughness: 0.45 }), blade: std(0x1b1d22, { roughness: 0.5 }),
-  visor: new THREE.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.3, roughness: 0.1, depthWrite: false }),
-  eye: new THREE.MeshBasicMaterial({ color: 0x20150e })
-};
-const HIP = 0.88;                                                     // hip height: a hockey crouch, not standing straight
-const HAND_TOP = { x: 0.08, y: 1.02, z: 0.42 }, BLADE_TIP = { x: 0.2, y: 0.03, z: 0.9 }, HAND_GAP = 0.25, SHOULDER = { x: 0.31, y: 0.55 };
+const _bladeP = { x: 0.16, y: 0.035, z: 0.96 };                      // where the puck rests, in shooter-local coordinates
+const HIP = 0.84;                                                     // hip height: athletic hockey crouch
+const HAND_TOP = { x: 0.08, y: 1.00, z: 0.42 }, BLADE_TIP = { x: 0.22, y: 0.03, z: 0.90 }, HAND_GAP = 0.25, SHOULDER = { x: 0.27, y: 0.50 };
+
 function makeShooter(i) {
-  const g = new THREE.Group(), jer = std(JERSEYS[i % JERSEYS.length], { roughness: 0.7 }), H = HOCKEY;
-  const skin = pkMat.skin;
-  // ---- legs: skates, socks, knee pads, hockey pants ----
+  const pal = SKATER_PALETTE[SHOOTER_THEMES[i % SHOOTER_THEMES.length]];
+  const S = SKATER_SHARED, M = S.mats;
+  const jer = std(pal.main, { roughness: 0.72 });
+  const yokeMat = std(pal.yokes, { roughness: 0.72 });
+  const trimMat = std(pal.trim, { roughness: 0.65 });
+  const pantsMat = std(pal.pants, { roughness: 0.78 });
+  const helmetMat = std(pal.helmet, { roughness: 0.28 });
+  const sockMat = std(pal.sockMain, { roughness: 0.78 });
+  const sockStripeMat = std(pal.sockStripe, { roughness: 0.72 });
+
+  const g = new THREE.Group();
+  // ---- Wide athletic legs with bent knees, knit socks & skates ----
   for (const sx of [-1, 1]) {
-    const leg = new THREE.Group(); leg.position.set(sx * 0.11, HIP, 0); leg.rotation.z = sx * 0.07; leg.scale.y = HIP; g.add(leg);   // legs were modelled 1 m long: squashed to the crouch
-    leg.add(box(0.025, 0.055, 0.36, H.steel, 0, -0.955, 0.03));            // skate blade
-    leg.add(box(0.04, 0.05, 0.2, H.boot, 0, -0.915, 0.03));                // holder
-    leg.add(box(0.115, 0.13, 0.30, H.boot, 0, -0.84, 0.04));               // boot
-    leg.add(mesh(new THREE.SphereGeometry(0.06, 10, 8), H.boot, 0, -0.84, 0.17));   // toe cap
-    leg.add(cyl(0.06, 0.052, 0.34, jer, 0, -0.64, 0, 10));                 // sock
-    leg.add(cyl(0.063, 0.063, 0.045, H.white, 0, -0.6, 0, 10));            // sock stripe
-    leg.add(box(0.12, 0.11, 0.13, H.pants, 0, -0.44, 0.045));              // knee pad
-    leg.add(cyl(0.1, 0.085, 0.5, H.pants, 0, -0.2, 0, 12));                // pants leg
+    const leg = new THREE.Group();
+    leg.position.set(sx * 0.15, HIP, 0);
+    leg.rotation.z = sx * 0.09;
+    leg.rotation.x = -0.26;
+    g.add(leg);
+
+    leg.add(mesh(S.thighPantGeo, pantsMat, 0, 0, 0));
+    leg.add(mesh(S.pantStripeGeo, trimMat, 0, 0, 0));
+
+    const knee = new THREE.Group();
+    knee.position.set(0, -0.33, 0.01);
+    knee.rotation.x = 0.44;
+    knee.rotation.z = -sx * 0.06;
+    leg.add(knee);
+
+    knee.add(mesh(S.kneeCapGeo, pantsMat, 0, 0.01, 0.02));
+    knee.add(mesh(S.sockGeo, sockMat, 0, 0, 0));
+    knee.add(mesh(S.sockStripeGeo, sockStripeMat, 0, 0, 0));
+
+    const sk = buildSkate();
+    sk.rotation.y = Math.PI;
+    sk.rotation.x = -0.18;
+    sk.position.set(0, -0.49, 0.02);
+    knee.add(sk);
   }
-  g.add(box(0.46, 0.22, 0.29, H.pants, 0, HIP, 0));                        // hips
-  // ---- upper body (leans a little) ----
-  const upper = new THREE.Group(); upper.position.set(0, HIP, 0); g.add(upper);
-  upper.add(box(0.47, 0.5, 0.29, jer, 0, 0.27, 0));                        // jersey
-  upper.add(box(0.485, 0.06, 0.305, H.white, 0, 0.065, 0));                // hem stripe
-  upper.add(box(0.485, 0.03, 0.305, H.white, 0, 0.16, 0));                 // second stripe
-  upper.add(box(0.64, 0.13, 0.35, jer, 0, 0.55, 0));                       // shoulder pads
-  for (const sx of [-1, 1]) { const cap = mesh(new THREE.SphereGeometry(0.095, 10, 8), jer, sx * 0.32, 0.55, 0); cap.scale.set(1, 0.9, 1.1); upper.add(cap); }
-  const crest = cyl(0.075, 0.075, 0.012, H.white, 0, 0.38, 0.148, 16); crest.rotation.x = Math.PI / 2; upper.add(crest);
-  const crest2 = cyl(0.05, 0.05, 0.014, jer, 0, 0.38, 0.15, 16); crest2.rotation.x = Math.PI / 2; upper.add(crest2);
-  upper.add(cyl(0.05, 0.056, 0.09, skin, 0, 0.63, 0, 10));                // neck
-  // ---- head: face, helmet with ear guards, visor ----
-  const head = new THREE.Group(); head.position.set(0, 0.75, 0.02); upper.add(head);
-  const face = mesh(new THREE.SphereGeometry(0.095, 14, 12), skin, 0, -0.005, 0.012); face.scale.y = 1.08; head.add(face);
-  for (const sx of [-1, 1]) head.add(box(0.022, 0.016, 0.012, H.eye, sx * 0.037, 0.005, 0.098));    // eyes
-  head.add(box(0.05, 0.012, 0.01, std(0x8a4a3a, { roughness: 0.8 }), 0, -0.05, 0.095));              // mouth
-  const helm = mesh(new THREE.SphereGeometry(0.13, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), H.helmet, 0, 0.012, -0.005); helm.scale.set(1, 0.95, 1.08); head.add(helm);
-  head.add(box(0.2, 0.025, 0.05, H.helmet, 0, 0.055, 0.115));              // brim over the visor
-  head.add(box(0.14, 0.012, 0.012, jer, 0, 0.1, 0.12));                    // team-colour helmet stripe
-  for (const sx of [-1, 1]) { head.add(box(0.03, 0.09, 0.085, H.helmet, sx * 0.125, -0.025, 0)); head.add(box(0.012, 0.045, 0.012, H.helmet, sx * 0.1, -0.075, 0.07)); }   // ear guards, chin strap
-  const visor = box(0.19, 0.095, 0.01, H.visor, 0, -0.005, 0.118); visor.rotation.x = -0.12; head.add(visor);
-  // ---- stick: pivots at the top hand; gloves ride on it, arms are stretched to them each frame ----
+  g.add(mesh(S.hipBeltGeo, pantsMat, 0, HIP + 0.01, 0));
+
+  // ---- Upper body (leans into shot) ----
+  const upper = new THREE.Group(); upper.position.set(0, HIP + 0.03, 0); g.add(upper);
+  upper.add(mesh(S.torsoGeo, jer, 0, 0, 0));
+  upper.add(mesh(S.hemStripeGeo, trimMat, 0, 0, 0));
+  upper.add(mesh(S.hemStripe2Geo, yokeMat, 0, 0, 0));
+  upper.add(mesh(S.yokeGeo, yokeMat, 0, 0, 0));
+  const collar = mesh(S.collarGeo, trimMat, 0, 0.575, 0.01);
+  collar.rotation.x = Math.PI / 2 + 0.18;
+  upper.add(collar);
+  for (const sx of [-1, 1]) upper.add(mesh(S.shoulderCapGeo, yokeMat, sx * 0.255, 0.50, 0));
+  upper.add(cyl(0.052, 0.062, 0.09, M.skin, 0, 0.62, 0.01, 12));
+
+  // ---- Head: contoured helmet & clear visor (no face details) ----
+  const head = makeSkaterHead(helmetMat, trimMat);
+  head.position.set(0, 0.74, 0.025);
+  head.rotation.x = -0.18;
+  upper.add(head);
+
+  // ---- Stick & 4-roll gloves: pivots at top hand; articulated arms bend at elbows ----
   const pivot = new THREE.Group(); pivot.position.set(HAND_TOP.x, HAND_TOP.y, HAND_TOP.z); g.add(pivot);
   const hv = new THREE.Vector3(HAND_TOP.x, HAND_TOP.y, HAND_TOP.z), bv = new THREE.Vector3(BLADE_TIP.x, BLADE_TIP.y, BLADE_TIP.z);
-  const dir = hv.clone().sub(bv).normalize(), reach = hv.distanceTo(bv), len = reach + 0.13;
-  const shaft = cyl(0.014, 0.012, len, H.shaft, 0, 0, 0, 6);
+  const dir = hv.clone().sub(bv).normalize(), reach = hv.distanceTo(bv), len = reach + 0.14;
+  const shaft = cyl(0.013, 0.012, len, M.shaft, 0, 0, 0, 8);
   shaft.position.copy(bv).sub(hv).addScaledVector(dir, len / 2); shaft.quaternion.setFromUnitVectors(UP, dir); pivot.add(shaft);
-  const butt = cyl(0.017, 0.017, 0.1, H.white, 0, 0, 0, 6); butt.position.copy(shaft.position).addScaledVector(dir, len / 2 - 0.05); butt.quaternion.copy(shaft.quaternion); pivot.add(butt);
-  const bl = box(0.3, 0.065, 0.022, H.blade, 0, 0, 0); bl.position.set(BLADE_TIP.x - hv.x - 0.1, BLADE_TIP.y - hv.y + 0.032, BLADE_TIP.z - hv.z); pivot.add(bl);
-  const tp = box(0.3, 0.02, 0.026, H.white, 0, 0, 0); tp.position.copy(bl.position); tp.position.y += 0.02; pivot.add(tp);
-  const gTop = box(0.1, 0.1, 0.13, H.glove, 0, 0, 0); pivot.add(gTop);
-  const lowOff = dir.clone().multiplyScalar(-HAND_GAP);                   // lower hand: a bit down the shaft
-  const gLow = box(0.1, 0.1, 0.13, H.glove, lowOff.x, lowOff.y, lowOff.z); pivot.add(gLow);
-  const arms = [-1, 1].map(sx => { const a = cyl(0.058, 0.046, 1, jer, 0, 0, 0, 8); g.add(a); return { m: a, sx, off: sx < 0 ? { x: 0, y: 0, z: 0 } : { x: lowOff.x, y: lowOff.y, z: lowOff.z } }; });
-  // ---- the puck waiting on the blade, with a glowing warning ring, and a shadow ----
+  const butt = cyl(0.016, 0.016, 0.11, M.tapeWhite, 0, 0, 0, 8);
+  butt.position.copy(shaft.position).addScaledVector(dir, len / 2 - 0.055); butt.quaternion.copy(shaft.quaternion); pivot.add(butt);
+
+  const bladeHolder = new THREE.Group();
+  bladeHolder.position.set(BLADE_TIP.x - hv.x - 0.02, BLADE_TIP.y - hv.y - 0.005, BLADE_TIP.z - hv.z - 0.16);
+  bladeHolder.rotation.y = -Math.PI / 2 + 0.22;
+  bladeHolder.add(new THREE.Mesh(S.bladeGeo, M.shaft));
+  bladeHolder.add(new THREE.Mesh(S.bladeTapeGeo, M.tapeWhite));
+  pivot.add(bladeHolder);
+
+  const gTop = makeHockeyGlove(M.gloveRed, M.gloveCuff, trimMat);
+  gTop.rotation.set(0.45, -0.25, 0.2);
+  pivot.add(gTop);
+  const lowOff = dir.clone().multiplyScalar(-HAND_GAP);
+  const gLow = makeHockeyGlove(M.gloveRed, M.gloveCuff, trimMat);
+  gLow.position.copy(lowOff);
+  gLow.rotation.set(0.65, 0.2, -0.15);
+  pivot.add(gLow);
+
+  const arms = [-1, 1].map(sx => {
+    const upArm = new THREE.Mesh(S.upperArmGeo, yokeMat);
+    const loArm = new THREE.Mesh(S.forearmGeo, jer);
+    const st = new THREE.Mesh(S.armStripeGeo, trimMat);
+    g.add(upArm, loArm, st);
+    return { m: upArm, lo: loArm, st, sx, off: sx < 0 ? { x: 0, y: 0, z: 0 } : { x: lowOff.x, y: lowOff.y, z: lowOff.z } };
+  });
+
+  // ---- Puck waiting on the blade, glowing warning ring, and shadow ----
   const puck = puckTemplate.clone(); puck.position.set(_bladeP.x, _bladeP.y, _bladeP.z); g.add(puck);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.17, 24), pkMat.ring); ring.rotation.x = -Math.PI / 2;
   ring.position.set(_bladeP.x, 0.01, _bladeP.z); g.add(ring);
-  const sh = new THREE.Mesh(shadowGeo, mat.shadow); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sh.scale.setScalar(0.5); g.add(sh);
+  const sh = new THREE.Mesh(shadowGeo, mat.shadow); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sh.scale.setScalar(0.52); g.add(sh);
   const s = { g, pivot, upper, arms, puck, ring, state: 'wait', t: 0, wait: 0, yaw: 0, baseX: 0, ph: Math.random() * 6.28, x: 0, z: 0, fired: false };
   posePlayer(s); return s;
 }
-const _a = new THREE.Vector3();
-function posePlayer(s) {                                                  // lean with the swing and stretch both arms from the shoulders to the gloves
-  const a = s.pivot.rotation.x, lean = 0.3 - 0.12 * a, ca = Math.cos(lean), sa = Math.sin(lean), cp = Math.cos(a), sp = Math.sin(a);
+const _a = new THREE.Vector3(), _el = new THREE.Vector3(), _shV = new THREE.Vector3(), _glV = new THREE.Vector3();
+const DOWN = new THREE.Vector3(0, -1, 0);
+function posePlayer(s) {                                                  // lean with the swing and bend both arms at the elbows to reach the gloves
+  const a = s.pivot.rotation.x, lean = 0.24 - 0.12 * a, ca = Math.cos(lean), sa = Math.sin(lean), cp = Math.cos(a), sp = Math.sin(a);
   s.upper.rotation.x = lean;
   s.arms.forEach(arm => {
-    const Sx = arm.sx * SHOULDER.x, Sy = HIP + SHOULDER.y * ca, Sz = SHOULDER.y * sa;
-    const gy = arm.off.y * cp - arm.off.z * sp, gz = arm.off.y * sp + arm.off.z * cp;          // glove offset rotated by the stick's swing
+    const Sx = arm.sx * SHOULDER.x, Sy = (HIP + 0.03) + SHOULDER.y * ca, Sz = SHOULDER.y * sa;
+    const gy = arm.off.y * cp - arm.off.z * sp, gz = arm.off.y * sp + arm.off.z * cp;
     const Gx = HAND_TOP.x + arm.off.x, Gy = HAND_TOP.y + gy, Gz = HAND_TOP.z + gz;
-    _a.set(Gx - Sx, Gy - Sy, Gz - Sz); const L = _a.length() || 1;
-    arm.m.position.set((Sx + Gx) / 2, (Sy + Gy) / 2, (Sz + Gz) / 2); arm.m.scale.y = L; arm.m.quaternion.setFromUnitVectors(UP, _a.multiplyScalar(1 / L));
+    _shV.set(Sx, Sy, Sz);
+    _glV.set(Gx, Gy, Gz);
+    // Natural outward elbow bend
+    _el.copy(_shV).lerp(_glV, 0.48);
+    _el.x += arm.sx * 0.11;
+    _el.y -= 0.04;
+    _el.z -= 0.03;
+
+    _a.copy(_el).sub(_shV);
+    const L1 = _a.length() || 0.26;
+    arm.m.position.copy(_shV);
+    arm.m.scale.y = L1 / 0.26;
+    arm.m.quaternion.setFromUnitVectors(DOWN, _a.multiplyScalar(1 / L1));
+
+    _a.copy(_glV).sub(_el);
+    const L2 = _a.length() || 0.25;
+    arm.lo.position.copy(_el);
+    arm.lo.scale.y = L2 / 0.25;
+    arm.lo.quaternion.setFromUnitVectors(DOWN, _a.multiplyScalar(1 / L2));
+    arm.st.position.copy(_el);
+    arm.st.scale.y = L2 / 0.25;
+    arm.st.quaternion.copy(arm.lo.quaternion);
   });
 }
 function layoutShooters() {
