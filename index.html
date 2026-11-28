@@ -44,15 +44,16 @@
 <script type="module">
 import * as THREE from 'three';
 
-const BUILD = 'tweaks-19';   // shown on the start screen and panel so you can tell which copy is loaded
+const BUILD = 'tweaks-20';   // shown on the start screen and panel so you can tell which copy is loaded
 document.getElementById('build').textContent = 'build ' + BUILD;
 
 /* ============================== CONFIG ============================== */
+const PLAY_W = 1.8288;   // THE playspace width: 6 ft. Every game fits inside it; Settings > Play Size scales it
 const CONFIG = {
+  playWidth: PLAY_W,
   spawnDistance: 4.0,          // metres in front of the player
   despawnZ: 0.9,               // metres past the player's feet (behind) before removal
-  laneSpacing: 0.55,           // metres between lane centres
-  laneGuideWidth: 0.5,         // width of the floor guide strips
+  laneGuideWidth: 0.5,         // width of the floor guide strips (never wider than a lane)   [lane spacing = playWidth / lanes]
   laneOptions: [3, 4, 5],
   startLanes: 3,
   difficulties: ['easy', 'medium', 'hard', 'pro'],
@@ -86,9 +87,11 @@ const CONFIG = {
   proStarve: 2.0,              // a lane empty longer than this can't become the open lane
   proMaxEmpty: 2.6,            // seconds: any lane empty this long gets the next object
   insanity: {
-    laneWidth: 1.65,           // metres: ONE lane as wide as the treadmill's 3 lanes (3 x laneSpacing)
+    laneWidth: PLAY_W,         // metres: ONE lane, the full playspace width
     chunkLength: 0.8,          // metres of clutter generated at a time
     targetMin: 1.3, targetMax: 6.0,   // objects per metre of lane the generator ASKS for at density 1 / density 10 (it can place fewer when the lane is full)
+    bigMul: 0.35, smallMul: 1.0,      // at density 10 the big objects (sticks, nets, bags, pads, bench) are picked this much as often, and the small ones (cones, bottles, skates, gloves, mini nets, buckets, helmets) this much
+    countBoost: 1.0,                  // extra objects asked for at density 10 (1.0 = none extra; the cap is how many fit)
     gapMax: 0.65, gapMin: 0.04,       // clear floor between neighbouring objects at density 1 / 10. Tuned so density 10 packs about 50% more objects than before (about 4 per metre; it was about 2.6) and every level scales with it
     pathSlope: 0.9,            // steepest sideways slope of the guaranteed open route (sideways m per forward m), at slow speeds
     pathSlopeMin: 0.4,         // ... and the gentlest it is allowed to become at high speeds
@@ -123,7 +126,7 @@ const CONFIG = {
     }
   },
   lava: {
-    lavaWidth: 3.2,            // metres of lava across; the path winds inside it
+    lavaWidth: PLAY_W,         // metres of lava across (the playspace width); the path winds inside it
     ds: 0.1,                   // spacing of the points that make up the path (m)
     tileMetres: 1.2,           // size of one lava texture tile (m)
     startStraight: 2.0,        // path is dead straight for this long when a run starts (m)
@@ -145,7 +148,7 @@ const CONFIG = {
     }
   },
   headsUp: {
-    laneWidth: 1.5,            // metres: floor guide for the training aid
+    laneWidth: PLAY_W,         // metres: floor guide for the training aid
     aidLength: 0.7,            // each floor piece is two pods joined by a rod this far apart (m)
     aidRowMin: 1.3, aidRowMax: 1.9,   // metres between one piece and the next along the lane (random in between). Always more than a piece's length (0.7 m + pod width), so only one piece is ever crossing your line at a time
     aidSideX: 0.55,            // each piece sits at a random spot up to this far left or right of the middle (m)
@@ -187,7 +190,7 @@ const CONFIG = {
   },
   storm: {                     // PUCK STORM
     spawnDist: 7.0,            // pucks appear this far in front of you
-    widthStart: 2.0, widthMin: 0.8, widthMax: 4.0, widthStep: 0.2,   // WIDTH buttons: how wide the area is (m) that pucks and stars appear in
+    widthStart: PLAY_W,        // the area (m) that pucks and stars appear in: the playspace width
     slowFactor: 0.75, slowTime: 3.0,          // grabbing a star slows the pucks to this fraction of their speed for this many seconds
     maxPucks: 120,
     perMetreMin: 0.35, perMetreMax: 2.4,      // pucks per metre of travel at density 1 / 10 (so more pucks per second at higher speed)
@@ -199,7 +202,7 @@ const CONFIG = {
     startLevel: 2, startDensity: 4
   },
   sticks: {                    // STICK TRAFFIC
-    laneWidth: 2.0,            // metres: the lane the sticks fill (rows alternate between its right and left edge)
+    laneWidth: PLAY_W,         // metres: the lane the sticks fill (rows alternate between its right and left edge)
     rowSpacing: 0.6,           // metres between one stick and the next along the lane
     shaftLength: 1.1, bladeLength: 0.3, bladeAngle: 0.62,   // metres, metres, radians the blade bends off the shaft (0.62 = about 35 degrees)
     thickness: 0.03, shaftWidth: 0.032, bladeWidth: 0.075,   // sticks lie flat: height and widths in metres
@@ -209,7 +212,7 @@ const CONFIG = {
     startLevel: 2
   },
   bricks: {                    // BRICK WALLS: one lane, a low brick wall across 75% of it every so often
-    laneWidth: 1.8288,         // 6 ft, in metres
+    laneWidth: PLAY_W,         // 6 ft, in metres
     wallFrac: 0.75,            // the wall covers this share of the lane width, hugging one side, so you must deke wide around the gap
     wallHeight: 0.35, wallDepth: 0.2,
     intervalScale: 1.0,        // time between walls = the Treadmill's row interval x this (bigger = walls further apart)
@@ -235,17 +238,17 @@ const CONFIG = {
     slalom: { speedMin: 0.6, speedMax: 2.4,    // cones alternate left and right of your line and slide toward you
       perDifficulty: { easy: { spacing: 1.7, off: 0.40, random: false }, medium: { spacing: 1.3, off: 0.34, random: false }, hard: { spacing: 1.0, off: 0.28, random: true } } },
     gates: { speedMin: 0.6, speedMax: 2.2,     // pairs of posts: gap (m), how far left/right the gates wander, angle (rad)
-      perDifficulty: { easy: { spacing: 2.0, gap: 0.75, offset: 0.5, angle: 0 }, medium: { spacing: 1.6, gap: 0.58, offset: 0.65, angle: 0.25 }, hard: { spacing: 1.3, gap: 0.42, offset: 0.8, angle: 0.55 } } },
+      perDifficulty: { easy: { spacing: 2.0, gap: 0.75, offset: 0.5, angle: 0 }, medium: { spacing: 1.6, gap: 0.58, offset: 0.58, angle: 0.25 }, hard: { spacing: 1.3, gap: 0.42, offset: 0.62, angle: 0.55 } } },
     fig8: { speedMin: 0.5, speedMax: 2.2, centerZ: -0.85,   // a glowing figure 8 on the floor and a ring that travels around it
-      perDifficulty: { easy: { a: 0.9, b: 0.45, flipEvery: 0 }, medium: { a: 0.7, b: 0.36, flipEvery: 3 }, hard: { a: 0.5, b: 0.26, flipEvery: 1 } } },
+      perDifficulty: { easy: { a: 0.78, b: 0.42, flipEvery: 0 }, medium: { a: 0.7, b: 0.36, flipEvery: 3 }, hard: { a: 0.5, b: 0.26, flipEvery: 1 } } },
     colorcall: { intervalSlow: 8, intervalFast: 2,          // seconds between colour calls at level 1 and 10
-      padZ: -0.75, padRadius: 0.27, padSpacing: 0.68, padFill: 0.2, ringWidth: 0.07,   // pads are see-through with a solid ring so the puck stays visible boardZ: -3.2, boardY: 1.5, boardW: 1.5, boardH: 0.88,
+      padZ: -0.75, padRadius: 0.21, padSpacing: 0.68, padFill: 0.2, ringWidth: 0.07, boardZ: -3.2, boardY: 1.5, boardW: 1.5, boardH: 0.88,   // pads are see-through with a solid ring so the puck stays visible
       perDifficulty: { easy: { pads: 3, stroop: false }, medium: { pads: 4, stroop: false }, hard: { pads: 4, stroop: true } } }
   },
   toeDrag: {                   // TOE DRAG: flat L shapes slide toward you
     legLength: 1.2, footLength: 0.5,           // metres: the long leg (along the lane) and the foot (across it)
     legWidth: 0.06, footWidth: 0.09, thickness: 0.035,
-    laneWidth: 1.6,            // the faint guide on the floor
+    laneWidth: PLAY_W,         // the faint guide on the floor
     spacingDefault: 2.2, spacingMin: 1.2, spacingMax: 4.0, spacingStep: 0.2,   // metres between one L and the next (the SPACING buttons)
     footFrac: [0.35, 0.65],    // where your puck line crosses the foot (0 = at the leg, 1 = at the toe), picked at random
     sizes: { large: 1.0, medium: 0.75, small: 0.55 },   // SIZE buttons: scale of the whole L (large is the adult size above)
@@ -301,8 +304,8 @@ const state = {
   levelLV: CONFIG.lava.startLevel,       // The Floor Is Lava speed level
   distance: 0,                 // The Floor Is Lava: metres travelled along the path
   levelDA: CONFIG.dogAttack.startLevel,   // Dog Attack speed level
-  scaleDA: 1,                  // Dog Attack playspace scale (1 = 3 ft each way)
-  scaleLV: 1,                  // The Floor Is Lava playspace scale
+  scaleDA: 1,                  // Dog Attack playspace scale: fixed at 1 now (size comes from Settings > Play Size)
+  scaleLV: 1,                  // The Floor Is Lava playspace scale: fixed at 1
   kaDist: CONFIG.keepAway.circleDist,   // Keep Away: how far in front of you the attack circle is (m)
   kaShift: 0,                  // Keep Away: how far the attack circle is slid sideways (m, negative = left)
   shiftDA: 0,                  // Dog Attack: how far the play area is slid sideways (m, negative = left)
@@ -358,7 +361,8 @@ const intervalFor = lvl => Math.max(CONFIG.spawnIntervalMin,
   CONFIG.spawnIntervalBase - lvl * CONFIG.spawnIntervalPerLevel);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const laneX = i => (i - (state.lanes - 1) / 2) * CONFIG.laneSpacing;
+const laneSp = () => CONFIG.playWidth / state.lanes;          // the treadmill's lanes share the playspace width
+const laneX = i => (i - (state.lanes - 1) / 2) * laneSp();
 const KC = CONFIG.keepAway;
 const kaDiff = () => KC.perDifficulty[state.difficulty];
 const orbitSpeedFor = l => (KC.orbitSpeedBase + l * KC.orbitSpeedStep) * SS.keepaway;
@@ -441,12 +445,9 @@ const SAVE_KEY = 'stickMR.v2';
     if (Number.isInteger(s.levelGO)) state.levelGO = clamp(s.levelGO, CONFIG.minLevel, CONFIG.maxLevel);
     if (Number.isInteger(s.levelST)) state.levelST = clamp(s.levelST, CONFIG.minLevel, CONFIG.maxLevel);
     if (Number.isInteger(s.shooters)) state.shooters = clamp(s.shooters, 1, 5);
-    if (Number.isFinite(s.widthST)) state.widthST = Math.round(clamp(s.widthST, CONFIG.storm.widthMin, CONFIG.storm.widthMax) * 10) / 10;
     if (Number.isInteger(s.densityST)) state.densityST = clamp(s.densityST, 1, 10);
     if (Number.isInteger(s.levelDA)) state.levelDA = clamp(s.levelDA, CONFIG.minLevel, CONFIG.maxLevel);
     const sc = (v, lim) => Math.round(clamp(v, lim.scaleMin, lim.scaleMax) * 10) / 10;
-    if (Number.isFinite(s.scaleDA)) state.scaleDA = sc(s.scaleDA, CONFIG.dogAttack);
-    if (Number.isFinite(s.scaleLV)) state.scaleLV = sc(s.scaleLV, CONFIG.lava);
     if (Number.isInteger(s.densityDA)) state.densityDA = clamp(s.densityDA, 1, 10);
     if (['dog', 'shark', 'trex'].includes(s.animal)) state.animal = s.animal;
     const sh = (v, lim) => Math.round(clamp(v, -lim.shiftMax, lim.shiftMax) * 10) / 10;
@@ -553,7 +554,7 @@ function rebuildLanes() {
     return;
   }
   for (let i = 0; i < state.lanes; i++) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(CONFIG.laneGuideWidth, len), guideMat);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(CONFIG.laneGuideWidth, laneSp() - 0.06), len), guideMat);
     m.rotation.x = -Math.PI / 2;
     m.position.set(laneX(i), 0.002, -(CONFIG.spawnDistance - CONFIG.despawnZ) / 2);
     laneGroup.add(m);
@@ -927,7 +928,7 @@ const INS = [];
 const IN_BASE_R = [0.12, 0.19, 0.10, 0.22, 0.24, 0.27];       // footprint radius of the six treadmill objects
 const IN_TPL_WEIGHT = [0.3, 0.3, 0, 0.7, 0.7, 0.8];            // bottle, pylon, dynamite (left out: no TNT here), skates, gloves, mini net
 templates.forEach((tpl, i) => {
-  if (IN_TPL_WEIGHT[i] > 0) INS.push({ tpl, caps: [{ x0: 0, z0: 0, x1: 0, z1: 0, r: IN_BASE_R[i] }], ang: () => (Math.random() - 0.5) * 0.8, weight: IN_TPL_WEIGHT[i] });
+  if (IN_TPL_WEIGHT[i] > 0) INS.push({ tpl, caps: [{ x0: 0, z0: 0, x1: 0, z1: 0, r: IN_BASE_R[i] }], ang: () => (Math.random() - 0.5) * 0.8, weight: IN_TPL_WEIGHT[i], small: true });
 });
 [
   { obj: () => makeStick(1.5, im.stickA, im.stickA), L: 1.5, r: 0.06, ang: angStick, weight: 1.3, sh: [0.75, 0.06] },
@@ -945,10 +946,10 @@ templates.forEach((tpl, i) => {
   { obj: makeWideNet, L: 1.1, r: 0.25, ang: angNet, weight: 1.5, sh: [0.6, 0.3] },
   { obj: makeZamboni, L: 1.5, r: 0.42, ang: angZam, weight: 0, sh: [0.8, 0.46],   // placed on purpose beside a held stretch of the route, never at random
     xPick: () => (Math.random() < 0.5 ? -1 : 1) * IC.laneWidth / 4 + (Math.random() - 0.5) * 0.08 }    // fills one half of the lane
-].forEach(d => INS.push({ tpl: inTpl(d.obj(), d.sh[0], d.sh[1]), caps: d.caps || capLine(d.L, d.r), ang: d.ang, weight: d.weight, xPick: d.xPick }));
+].forEach(d => INS.push({ tpl: inTpl(d.obj(), d.sh[0], d.sh[1]), caps: d.caps || capLine(d.L, d.r), ang: d.ang, weight: d.weight, xPick: d.xPick, small: d.obj === makeBucket || d.obj === makeHelmet }));
 const ZAM_D = INS[INS.length - 1];
-const INS_WEIGHT = INS.reduce((a, d) => a + d.weight, 0);
-const pickIns = () => { let r = Math.random() * INS_WEIGHT; for (const d of INS) { r -= d.weight; if (r <= 0) return d; } return INS[INS.length - 1]; };
+const insW = d => d.weight * (d.small ? lerp(1, IC.smallMul, (state.density - 1) / 9) : lerp(1, IC.bigMul, (state.density - 1) / 9));   // the mix shifts to small objects as density climbs
+const pickIns = () => { let tot = 0; for (const d of INS) tot += insW(d); let r = Math.random() * tot; for (const d of INS) { r -= insW(d); if (r <= 0) return d; } return INS[INS.length - 1]; };
 
 /* ============================== OBSTACLE MANAGEMENT ============================== */
 const obstacles = [];
@@ -1325,7 +1326,7 @@ function updateTreadmill(dt) {
    count grows with the density level. There is no reserved route: the layout is random, so you read the clutter
    as it comes and pick a way through (or not). Objects never overlap. */
 const IN = { items: [], path: [], nextChunk: 0, travel: 0, pathTarget: null, cover: {}, zamNext: 0, zamPending: false, zamSlots: [] };
-const IN_STRIPS = []; for (let c = -0.7; c < 0.71; c += 0.1) IN_STRIPS.push(Math.round(c * 10) / 10);
+const IN_STRIPS = []; for (let c = -0.8; c < 0.81; c += 0.1) IN_STRIPS.push(Math.round(c * 10) / 10);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 function insanityParams() {
@@ -1449,7 +1450,7 @@ function generateInsanityChunk(g) {
   const { target, gap } = insanityParams();
   extendPath(g + IC.chunkLength * 3);
   const half = Math.max(IC.pathMinHalf, Math.min(gap / 2, IC.pathMinHalf + IC.pathExtra));   // narrow corridor: no wide open lane
-  const count = Math.round(target * IC.chunkLength * (0.7 + Math.random() * 0.6));
+  const count = Math.round(target * IC.chunkLength * (0.7 + Math.random() * 0.6) * lerp(1, IC.countBoost, (state.density - 1) / 9));
   for (const z of IN.zamSlots) {                                // a Zamboni due in this chunk goes in first, while there is still room
     if (z.done || z.s < g || z.s >= g + IC.chunkLength) continue;
     z.done = true;
@@ -1952,7 +1953,7 @@ function lavaParams() {                                     // the difficulty's 
   if (_lp.key !== key) {
     const B = LC.perDifficulty[state.difficulty] || LC.perDifficulty.easy, k = state.scaleLV;
     const width = B.width * clamp(0.6 + 0.4 * k, 0.8, 1);    // a little narrower in a small playspace, never wider
-    const xMax = Math.max(0, Math.min(B.xMax * k, LW() / 2 - width / 2 - LC.edgeMargin));   // the path always stays inside the lava
+    const xMax = Math.max(0, Math.min(B.xMax * k, LW() / 2 - width / 2 - LC.edgeMargin - 0.1));   // (0.1 spare: the path can overshoot a little on sharp swings)   // the path always stays inside the lava
     _lp.key = key; _lp.P = Object.assign({}, B, { width, xMax });
   }
   return _lp.P;
@@ -2755,7 +2756,7 @@ const OV = { cur: null, wait: 1.0, passed: 0 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 function spawnOvDefender() {
   const cfg = ovDiff(), pl = playerLocal(), m = makeDefenderModel();
-  const d = Object.assign(m, { x: pl.x, z: -OVC.spawnDist, tx: pl.x, retarget: rnd(cfg.retarget[0], cfg.retarget[1]), age: 0, phase: Math.random() * 6,
+  const d = Object.assign(m, { x: clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2), z: -OVC.spawnDist, tx: clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2), retarget: rnd(cfg.retarget[0], cfg.retarget[1]), age: 0, phase: Math.random() * 6,
     wave: Math.random() * 6, wave2: Math.random() * 6, stallT: 0, stalled: false, stallDone: !(Math.random() < cfg.stall), burstT: 0, vx: 0, vz: 0, counted: false });
   d.root.position.set(d.x, 0, d.z); d.root.scale.setScalar(0.01);
   world.add(d.root); OV.cur = d;
@@ -2775,8 +2776,8 @@ function updateOneVsOne(dt) {
   d.retarget -= dt;
   if (d.z < -1.6 && d.retarget <= 0) {
     d.retarget = rnd(cfg.retarget[0], cfg.retarget[1]);
-    d.tx = pl.x + (cfg.lateral ? rnd(-cfg.lateral, cfg.lateral) : 0);
-  } else if (d.z < -1.6 && !cfg.lateral) d.tx = pl.x;
+    d.tx = clamp(pl.x + (cfg.lateral ? rnd(-cfg.lateral, cfg.lateral) : 0), -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
+  } else if (d.z < -1.6 && !cfg.lateral) d.tx = clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
   // speed: cruise, maybe one near-stop on the way in, then a burst past you
   let sp = base;
   if (!d.stallDone && d.z > -2.9 && d.z < -1.2) { d.stalled = true; d.stallDone = true; d.stallT = rnd(cfg.stallTime[0], cfg.stallTime[1]); }
@@ -2789,7 +2790,7 @@ function updateOneVsOne(dt) {
   d.root.position.set(d.x, 0, d.z);
   d.root.rotation.y = clamp(-d.vx * 0.25, -0.35, 0.35);
   d.root.scale.setScalar(OVC.scale * Math.min(1, 0.01 + d.age / 0.4));
-  // skating: legs, lean, and the stick waving (side to side, and up and down so there is room underneath it)
+  // skating: legs, lean, and the stick waving (side to side, with only a small lift so the blade stays within 4 inches of the ice)
   const spd = Math.hypot(d.vx, d.vz);
   d.phase += dt * (1.5 + spd * 3);
   const amp = 0.45 * Math.min(spd / 1.6, 1);
@@ -2797,7 +2798,7 @@ function updateOneVsOne(dt) {
   d.inner.rotation.x += (clamp(d.vz * 0.05, 0, 0.14) - d.inner.rotation.x) * (1 - Math.exp(-8 * dt));
   d.wave += dt * (3.2 * cfg.wave); d.wave2 += dt * (2.1 * cfg.wave);
   d.stick.rotation.y = Math.sin(d.wave) * (0.45 + 0.15 * cfg.wave);
-  d.stick.rotation.x = -0.5 - 0.5 * Math.sin(d.wave2);                   // 0 (low, near the ice) to -1 rad (raised)
+  d.stick.rotation.x = -0.05 - 0.04 * Math.sin(d.wave2);                 // blade stays on the ice: never more than about 4 inches (10 cm) above it
   if (!d.counted && d.z > 0.3) { d.counted = true; OV.passed++; }
   if (d.z > OVC.exitZ) {
     clearOvDefender();
@@ -2911,7 +2912,7 @@ function buildColorCall() {
   CC.order = [0, 1, 2, 3].slice(0, n).sort(() => Math.random() - 0.5);
   const grp = new THREE.Group();
   for (let i = 0; i < n; i++) {
-    const x = (i - (n - 1) / 2) * C.padSpacing;
+    const sp = Math.min(C.padSpacing, (PLAY_W / 2 - C.padRadius) * 2 / Math.max(1, n - 1)), x = (i - (n - 1) / 2) * sp;   // the row of pads fits the playspace
     const pad = new THREE.Mesh(new THREE.CircleGeometry(C.padRadius, 40), new THREE.MeshBasicMaterial({ color: CC_COLORS[CC.order[i]].hex, transparent: true, opacity: C.padFill, depthWrite: false, side: THREE.DoubleSide }));
     pad.rotation.x = -Math.PI / 2; pad.position.set(x, 0.003, C.padZ); grp.add(pad);
     const rg = new THREE.Mesh(new THREE.RingGeometry(C.padRadius - C.ringWidth, C.padRadius, 48), new THREE.MeshBasicMaterial({ color: CC_COLORS[CC.order[i]].hex, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
@@ -3159,8 +3160,6 @@ const buttons = [
       label: n + ' LANES', sel: () => state.lanes === n, show: treadmillOnly })),
   { id: 'densdown', x: 215, y: 372, w: 120, h: 66, label: '−', show: insanityOnly },
   { id: 'densup',   x: 864, y: 372, w: 120, h: 66, label: '+', show: insanityOnly },
-  { id: 'areadown', x: 40,  y: 372, w: 80, h: 66, label: '−', show: areaGame },
-  { id: 'areaup',   x: 420, y: 372, w: 80, h: 66, label: '+', show: areaGame },
   { id: 'shiftl',   x: 524, y: 372, w: 80, h: 66, label: '◀', show: areaGame },
   { id: 'shiftr',   x: 904, y: 372, w: 80, h: 66, label: '▶', show: areaGame },
   { id: 'kadown',  x: 40,  y: 372, w: 80, h: 66, label: '−', show: keepOnly },
@@ -3185,8 +3184,6 @@ const buttons = [
   { id: 'shooterup',   x: 864, y: 372, w: 120, h: 66, label: '+', show: goOnly },
   { id: 'stormdensdown', x: 215, y: 372, w: 120, h: 66, label: '−', show: stormOnly },
   { id: 'stormdensup',   x: 864, y: 372, w: 120, h: 66, label: '+', show: stormOnly },
-  { id: 'stormwdown',    x: 215, y: 454, w: 120, h: 66, label: '−', show: stormOnly },
-  { id: 'stormwup',      x: 864, y: 454, w: 120, h: 66, label: '+', show: stormOnly },
   { id: 'shotsdown', x: 215, y: 372, w: 120, h: 66, label: '−', show: headsupOnly },
   { id: 'shotsup',   x: 864, y: 372, w: 120, h: 66, label: '+', show: headsupOnly },
   ...CONFIG.difficulties.map((d, i) => ({ id: 'diff' + d, x: 215 + i * 194, get y() { return diffY(); }, w: 184, h: 66,
@@ -3328,7 +3325,9 @@ function drawPanel() {
   };
   const areaRows = (sub) => {                                  // PLAYSPACE and SHIFT, side by side
     const v = lv ? state.shiftLV : state.shiftDA;
-    grp(40, 372, 'PLAYSPACE  ' + Math.round((da ? state.scaleDA : state.scaleLV) * 100) + '%', sub);
+    ctx.fillStyle = T.box; rr(40, 372, 460, 66, 20); ctx.fill();      // size comes from Settings > Play Size
+    ctx.textAlign = 'center'; ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText('PLAYSPACE  ' + Math.round(state.playScale * 100) + '%', 270, 397);
+    ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText(sub, 270, 421);
     grp(524, 372, 'SHIFT  ' + (Math.abs(v) < 0.005 ? 'CENTRED' : (Math.abs(v) / 0.3048).toFixed(1) + ' ft ' + (v < 0 ? 'LEFT' : 'RIGHT')), 'slide the area sideways');
   };
   ctx.clearRect(0, 0, CW, CH);
@@ -3411,10 +3410,10 @@ function drawPanel() {
     ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 26px system-ui, sans-serif';
     ctx.fillText('ONE WIDE LANE  ·  CLUTTERED  ·  USE YOUR HANDS', 215 + 769 / 2, 489);
   } else if (lv) {
-    areaRows((LC.lavaWidth * state.scaleLV).toFixed(1) + ' m wide  ·  path ' + lavaParams().width.toFixed(2) + ' m');
+    areaRows('path ' + lavaParams().width.toFixed(2) + ' m wide  ·  size in Settings');
   } else if (da) {
     const k = state.scaleDA, ft = m => (m / 0.3048).toFixed(1);
-    areaRows(ft(2 * DA.halfWidth * k) + ' × ' + ft(DA.depth * k) + ' ft  ·  ' + ft(DA.startDist * k) + ' ft out');
+    areaRows(ft(2 * DA.halfWidth * k * state.playScale) + ' × ' + ft(DA.depth * k * state.playScale) + ' ft  ·  size in Settings');
     grp(40, 454, 'DENSITY  ' + state.densityDA + ' / 10', daDogCount() + ' ' + ANIMALS[state.animal].plural);
     grp(524, 454, ANIMALS[state.animal].name, 'ANIMAL  ' + (ANIMAL_IDS.indexOf(state.animal) + 1) + ' / ' + ANIMAL_IDS.length);
   } else if (isBeta() || ov) {
@@ -3462,11 +3461,11 @@ function drawPanel() {
       ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 26px system-ui, sans-serif';
       ctx.fillText('PUCKS COME AT FEET TO HEAD  ·  DUCK OR DODGE', 215 + 769 / 2, 489);
     } else {
-      ctx.fillStyle = T.box; rr(347, 454, 505, 66, 20); ctx.fill();
+      ctx.fillStyle = T.box; rr(215, 454, 769, 66, 20); ctx.fill();
       ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 28px system-ui, sans-serif';
-      ctx.fillText('AREA WIDTH  ' + state.widthST.toFixed(1) + ' m  (' + (state.widthST / 0.3048).toFixed(1) + ' ft)', 347 + 505 / 2, 482);
+      ctx.fillText('AREA WIDTH  ' + (state.widthST * state.playScale).toFixed(1) + ' m  (' + (state.widthST * state.playScale / 0.3048).toFixed(1) + ' ft)  ·  size in Settings', 215 + 769 / 2, 482);
       ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif';
-      ctx.fillText('★ grab a star to slow the pucks for ' + CONFIG.storm.slowTime.toFixed(0) + ' s', 347 + 505 / 2, 506);
+      ctx.fillText('★ grab a star to slow the pucks for ' + CONFIG.storm.slowTime.toFixed(0) + ' s', 215 + 769 / 2, 506);
     }
   } else if (hu) {
     ctx.font = '700 25px system-ui, sans-serif';
@@ -3508,7 +3507,6 @@ function drawPanel() {
 function drawButtons() {
   const dis = { slower: curLevel() <= CONFIG.minLevel, faster: curLevel() >= CONFIG.maxLevel, densdown: state.density <= 1, densup: state.density >= 10,
     dogdensdown: state.densityDA <= 1, dogdensup: state.densityDA >= 10, shooterdown: state.shooters <= 1, shooterup: state.shooters >= 5,
-    stormwdown: state.widthST <= CONFIG.storm.widthMin + 1e-6, stormwup: state.widthST >= CONFIG.storm.widthMax - 1e-6,
     stormdensdown: state.densityST <= 1, stormdensup: state.densityST >= 10, shotsdown: state.shots <= 1, shotsup: state.shots >= 10 };
   const pill = (x, y, w, h, fs) => { ctx.fillStyle = '#ffd166'; rr(x, y, w, h, h / 2); ctx.fill(); ctx.fillStyle = '#0b1220'; ctx.textAlign = 'center'; ctx.font = '800 ' + fs + 'px system-ui, sans-serif'; ctx.fillText('BETA', x + w / 2, y + h / 2 + 1); };
   buttons.forEach(b => {
@@ -3674,20 +3672,6 @@ function pressButton(id) {
         state.density = clamp(state.density + (id === 'densup' ? 1 : -1), 1, 10);
         saveSettings();
         break;
-      case 'areadown':
-      case 'areaup': {                                  // scale the whole playspace
-        const up = id === 'areaup' ? 1 : -1;
-        if (state.game === 'lava') {
-          state.scaleLV = Math.round(clamp(state.scaleLV + up * 0.1, LC.scaleMin, LC.scaleMax) * 10) / 10;
-          applyLavaScale();
-        } else if (state.game === 'dogattack') {
-          const old = state.scaleDA;
-          state.scaleDA = Math.round(clamp(old + up * 0.1, DA.scaleMin, DA.scaleMax) * 10) / 10;
-          applyDogScale(old);
-        }
-        saveSettings();
-        break;
-      }
       case 'shiftl':
       case 'shiftr': {                                  // slide the play area sideways
         const dir = id === 'shiftr' ? 1 : -1;
@@ -3761,11 +3745,6 @@ function pressButton(id) {
       case 'shooterup':
         state.shooters = clamp(state.shooters + (id === 'shooterup' ? 1 : -1), 1, 5);
         resetRun(); saveSettings();
-        break;
-      case 'stormwdown':
-      case 'stormwup':
-        state.widthST = Math.round(clamp(state.widthST + (id === 'stormwup' ? 1 : -1) * CONFIG.storm.widthStep, CONFIG.storm.widthMin, CONFIG.storm.widthMax) * 10) / 10;
-        rebuildLanes(); saveSettings();
         break;
       case 'stormdensdown':
       case 'stormdensup':

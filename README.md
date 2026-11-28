@@ -36,7 +36,7 @@ Use the ◀ ▶ arrows at the top of the floating panel to switch modes, or tap 
 | **Stick Traffic** | A continuous flow of hockey sticks lying across one lane in a staggered right/left pattern. |
 | **Toe Drag** | Flat L shapes slide toward you one at a time and you drag the puck around each toe. |
 | **Slalom, Gates, Figure 8, Color Call (Beta)** | New modes under testing: cones, gates, a figure 8 to follow, and a colour board. |
-| **One vs One** | Defencemen skate at you one at a time, waving their sticks: go around or stickhandle under. Easy, Medium and Hard. |
+| **One vs One** | Defencemen skate at you one at a time, keeping their sticks low (blade within 4 in of the ice): go around or stickhandle under. Easy, Medium and Hard. |
 | **Brick Walls** | One 6 ft lane with low brick walls covering 75% of it, so you have to deke wide left or right around each one. |
 | **Dog Attack** | A static level: stickhandling around little animals (French bulldogs, sharks or T-rexes) wandering about in a small patch of floor. |
 
@@ -58,7 +58,7 @@ Medium, Hard and Pro always keep a path open, so every layout can be stickhandle
 
 ### One vs One
 
-Defencemen skate at you **one at a time**, waving their sticks as they come. The stick sweeps side to side and also rises and drops, so you read it and decide: move out of the way and go around him, or keep the puck low and stickhandle under the stick. It keeps your head up. The panel counts the defenders that have passed you. Speed levels 1 to 10 set how fast he skates (0.6 to 2.6 m/s).
+Defencemen skate at you **one at a time**, keeping their sticks low (blade within 4 in of the ice) as they come. The stick sweeps side to side and also rises and drops, so you read it and decide: move out of the way and go around him, or keep the puck low and stickhandle under the stick. It keeps your head up. The panel counts the defenders that have passed you. Speed levels 1 to 10 set how fast he skates (0.6 to 2.6 m/s).
 
 | Difficulty | What the defender does |
 | --- | --- |
@@ -150,11 +150,11 @@ At the far end of the lane a French bulldog with a cannon strapped to its back w
 
 ### The Floor Is Lava
 
-One continuous lane of glowing lava, 3.2 m wide at 100% playspace, with a safe path winding through it. The path slides toward you at the chosen speed, so you keep stickhandling your real puck sideways to stay on it while it bends left and right. The path is 0.85 to 1.1 m wide depending on difficulty, which leaves room for real stickhandling. The lava is drawn only beside the path, not under it, and the path itself is almost clear with bright edges and a faint dashed centre line, so your puck stays easy to see on it. Lava drifts along with the path so you can feel the speed.
+One continuous lane of glowing lava, as wide as the 6 ft playspace, with a safe path winding through it. The path slides toward you at the chosen speed, so you keep stickhandling your real puck sideways to stay on it while it bends left and right. The path is 0.85 to 1.1 m wide depending on difficulty, which leaves room for real stickhandling. The lava is drawn only beside the path, not under it, and the path itself is almost clear with bright edges and a faint dashed centre line, so your puck stays easy to see on it. Lava drifts along with the path so you can feel the speed.
 
 A thin white line across the lane marks where the game assumes your real puck is (the same 0.55 m in front of you that Keep Away uses). Watch the path where it crosses that line. The game can't see your puck, so you judge whether you stayed on the path yourself, like the other modes. The panel counts the distance you have travelled along the path.
 
-**PLAYSPACE − / +** (50% to 150%, steps of 10%) scales the lava's width and how far ahead it reaches, so the whole thing fits your room, and the path never leaves the lava. Below 100% the path itself narrows slightly (to 80% of its width at 50%) so it can still wander. It never gets wider than the values below.
+The width follows **Settings > Play Size**; there is no separate size button. The path never leaves the lava.
 
 | Difficulty | Path |
 | --- | --- |
@@ -176,7 +176,7 @@ Pucks flow toward you constantly from about 7 m out, like the Insanity objects b
 - **SPEED − / +:** how fast everything flows (same speeds as the Treadmill, 1.0 to 3.7 m/s).
 - **PUCK DENSITY − / +:** 1 to 10, pucks per metre of travel (about 0.35 to 2.4), so a higher speed also means more pucks per second.
 - **Stars:** a small gold star drifts by every 7 seconds or so 10 to 40 cm below your headset height, so it is easy to reach. It spins, glows and sparkles. Touch it with a controller, your hand or your body to grab it: a golden sparkle burst plays and every puck slows to 75% of its speed for 3 seconds (grabbing another star during that time restarts the 3 seconds, it doesn't stack). No pucks are removed. The panel counts **Stars** and shows a SLOW countdown while it's active.
-- **WIDTH − / +:** how wide the area is that pucks and stars come in, 0.8 to 4.0 m in 0.2 m steps (default 2.0 m). The setting is saved.
+- **Width:** pucks and stars come in across the playspace width, scaled by Settings > Play Size.
 
 ### Stick Traffic
 A continuous flow of hockey sticks lying flat across one 2 m lane, in the staggered pattern of the sketch: rows alternate between the right and left side of the lane and each stick reaches a little past the middle, so you swing back and forth around them. A small random variation in position and angle keeps it from looking stamped out. The knob (taped butt end) is always at the outside edge and the blade always at the inner end.
@@ -192,7 +192,7 @@ A static level: nothing slides toward you. A rectangle on the floor, marked with
 
 The rectangle starts 3 ft in front of you and reaches 3 ft to your left, 3 ft to your right, and 3 ft ahead of its near edge (6 ft wide by 3 ft deep).
 
-- **PLAYSPACE − / +:** scales the whole rectangle, including how far in front of you it starts, from 50% to 200% in steps of 10%. The animals stay the same size. A small playspace can't hold as many, so the count drops to what fits, and the panel shows the count in use.
+- **Size:** the rectangle follows Settings > Play Size. The animals stay the same size. A small playspace holds fewer, so the count drops to what fits, and the panel shows the count in use.
 - **SHIFT ◀ / ▶:** slides the whole play area left or right in 0.1 m steps (up to 1.5 m each way), so it lines up with where you actually stand. It also exists in The Floor Is Lava. The panel shows how far it is shifted in feet.
 - **DENSITY − / +:** 1 to 10, animals per square metre. The count grows with the playspace size, capped at what physically fits.
 - **ANIMAL ◀ / ▶:** French bulldog, shark or T-rex. Sharks glide with a swishing tail, T-rexes stomp on two legs. All are about the size of a sneaker.
@@ -237,7 +237,7 @@ A floating panel sits about 1 m in front of you near eye level. Aim a controller
 | **3 / 4 / 5 LANES** | Treadmill only: number of lanes. |
 | **EASY / MEDIUM / HARD / PRO** | Treadmill, Keep Away, The Floor Is Lava and One vs One (no PRO there): layout, defender count or how twisty the path is. |
 | **DENSITY − / +** | Insanity only: clutter level, 1 to 10. |
-| **PLAYSPACE − / +** | Dog Attack and The Floor Is Lava: scales the play area. |
+| **Play Size** (Settings) | One global size for every game. All games fit the 6 ft playspace times this. |
 | **SHIFT ◀ / ▶** | Dog Attack and The Floor Is Lava: slides the play area left or right. Keep Away: slides the attack circle left or right. |
 | **CIRCLE − / +** | Keep Away only: moves the attack circle closer to or farther from you. |
 | **DENSITY − / +** (Dog Attack) | How many animals, 1 to 10. |
@@ -315,7 +315,7 @@ Everything adjustable is in the `CONFIG` object near the top of the script in `i
 
 | Setting | Purpose |
 | --- | --- |
-| `spawnDistance`, `laneSpacing` | How far ahead objects appear, and the space between lanes. |
+| `spawnDistance` | How far ahead objects appear. Treadmill lanes divide the playspace width evenly. |
 | `baseSpeed`, `speedStep` | Treadmill and Insanity speed at each level. |
 | `spawnIntervalBase`, `spawnIntervalPerLevel`, `spawnIntervalMin` | Time between waves on the Treadmill. |
 | `startLevel`, `startLanes`, `startDifficulty` | Defaults on first launch. |
@@ -330,10 +330,10 @@ Everything adjustable is in the `CONFIG` object near the top of the script in `i
 | `headsUp.dogDistance`, `dogScale`, `dogRangeX`, `dogRangeZ`, `dogSpeed` | Heads Up!: how far away the bulldog is, how big it looks, and how much and how fast it wanders. |
 | `headsUp.ballRadius`, `ballSpeedBase`, `ballSpeedStep`, `arcHeight`, `hitRadius`, `aimNoise` | Heads Up!: cannonball size, speed, how much it lobs, how close counts as a hit, and shot inaccuracy. |
 | `lava.lavaWidth`, `startStraight`, `puckLine`, `pathFill` | The Floor Is Lava: width of the lava, how long the path is straight at the start, whether the puck line is shown, and how solid the path looks (0 is clear, 1 is solid slate; the bright edges always show). |
-| `dogAttack.startDist`, `halfWidth`, `depth`, `scaleMin`, `scaleMax` | Dog Attack: where the play area starts, how far it reaches sideways and ahead (all 3 ft by default), and the PLAYSPACE range. |
+| `dogAttack.startDist`, `halfWidth`, `depth` | Dog Attack: where the play area starts, how far it reaches sideways and ahead (all 3 ft by default), and the PLAYSPACE range. |
 | `dogAttack.sizes`, `densMin`, `densMax`, `shiftMax`, `shiftStep`, `sepDist`, `turnRate`, `baseSpeed`, `speedStep`, `perDifficulty` | Dog Attack: how big each animal looks, the animals per m² at density 1 and 10, the shift limits and step, , how much room they keep, how fast they turn and walk, and how each difficulty changes how often they change direction, turn sharply and stop. |
 | `getOut.distance`, `spacing`, `speedBase`, `speedStep`, `bodyRadius`, `floorY`, `aimNoise`, `interval`, `telegraphBase` | Duck!: how far the shooters stand, their spacing, puck speed at level 0 and per level, how close counts as a hit, the lowest aim height, shot inaccuracy, average seconds between one player's shots, and the warning time. |
-| `storm.spawnDist`, `widthStart`, `widthMin`, `widthMax`, `widthStep`, `slowFactor`, `slowTime`, `perMetreMin`, `perMetreMax`, `aimedShare`, `floorShare`, `starEvery`, `starSize`, `starGrabRadius` | Puck Storm: where pucks appear, pucks per metre at density 1 and 10, how many are aimed at you and how many slide on the floor, star frequency, size and grab distance. |
+| `storm.spawnDist`, `widthStart`, `slowFactor`, `slowTime`, `perMetreMin`, `perMetreMax`, `aimedShare`, `floorShare`, `starEvery`, `starSize`, `starGrabRadius` | Puck Storm: where pucks appear, pucks per metre at density 1 and 10, how many are aimed at you and how many slide on the floor, star frequency, size and grab distance. |
 | `sticks.speedMin`, `speedMax`, `laneWidth`, `rowSpacing`, `shaftLength`, `bladeLength`, `bladeAngle`, `xJitter`, `zJitter`, `tilt` | Stick Traffic: lane width, distance between sticks, stick size and blade bend, and the random variation. |
 | `storm.floorShare`, `starBelowHeadMin`, `starBelowHeadMax` | Puck Storm: share of pucks on the floor (1 = all), and how far below your headset the stars float. |
 | `lava.scaleMin`, `scaleMax`, `shiftMax`, `shiftStep`, `edgeMargin` | The Floor Is Lava: PLAYSPACE range, shift limit and step and how far inside the lava the path stays. |
@@ -348,7 +348,7 @@ Everything adjustable is in the `CONFIG` object near the top of the script in `i
 - **No passthrough:** make sure passthrough is enabled in your Quest settings, and enter with the button on the page.
 - **Panel or play area in the wrong place:** press **RECENTER** while standing where you want to train. If you dragged the panel somewhere awkward, press **MENU HOME**.
 - **Panel in the way:** grab its background and drag it somewhere else.
-- **Dog Attack or Floor Is Lava runs outside your room:** use **PLAYSPACE −** until the area fits.
+- **A game runs outside your room:** lower Settings > Play Size until it fits.
 - **Panel too high or low:** adjust `panelHeightOffset` in `CONFIG`.
 - **Can't press panel buttons:** aim the controller or pinch ray at the button until it highlights, then pull the trigger or pinch.
 - **Changes don't show up:** the Quest Browser caches pages heavily. Check the small `build` label on the start screen and at the bottom of the panel to see which copy you have, then clear the site data in the browser settings and reload.
@@ -428,3 +428,12 @@ Not listed because they are not 3D assets: the control panel and buttons, the fl
 ### One vs One tunables
 
 `CONFIG.oneVsOne`: `speedMin`/`speedMax` (m/s at level 1 and 10), `spawnDist`, `pauseMin`/`pauseMax`, `scale`, and `perDifficulty` (`lateral` wander in metres, `retarget` seconds, `slew` sideways speed, `stall` chance of a near-stop, `stallSpeed`, `stallTime`, `burst`, `wave` stick-wave rate).
+
+
+## Playspace (tweaks-20)
+
+Every game fits one reference width, `PLAY_W` = 6 ft (1.83 m), scaled by Settings > Play Size. Per-game width settings are gone. Treadmill 4 and 5 lanes are narrower because the lanes now split that width.
+
+Insanity at high density keeps its object count but picks mostly small objects. Tunables in `CONFIG.insanity`: `bigMul` (0.35: how often big objects are picked at density 10), `smallMul`, `countBoost`.
+
+Color Call fix: the board vanished in tweaks-19 because a comment swallowed its position settings. Fixed, with a test.
