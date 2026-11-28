@@ -23,12 +23,13 @@
   #msg { color:#ffd166; min-height:1.2em; }
 </style>
 <script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  }
-}
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<script>
+window.addEventListener('error', function(e) {
+  var m = document.getElementById('msg');
+  if (m) m.textContent = 'Error: ' + (e.message || e);
+});
 </script>
 </head>
 <body>
@@ -50,9 +51,8 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const BUILD = 'tweaks-24';   // shown on the start screen and panel so you can tell which copy is loaded
+const BUILD = 'tweaks-25';   // shown on the start screen and panel so you can tell which copy is loaded
 document.getElementById('build').textContent = 'build ' + BUILD;
 
 /* ============================== CONFIG ============================== */
@@ -537,8 +537,20 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.55);
 sun.position.set(1.5, 4, 1);
 scene.add(sun);
 {
+  // Self-contained procedural arena light dome (zero external addon imports needed)
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(10, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0x223046, side: THREE.BackSide })
+  ));
+  const ceil = new THREE.Mesh(
+    new THREE.PlaneGeometry(14, 14),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+  );
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = 6;
+  envScene.add(ceil);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
   scene.environmentIntensity = 0.55;
   pmrem.dispose();
 }
