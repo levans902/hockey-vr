@@ -52,7 +52,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const BUILD = 'tweaks-23';   // shown on the start screen and panel so you can tell which copy is loaded
+const BUILD = 'tweaks-24';   // shown on the start screen and panel so you can tell which copy is loaded
 document.getElementById('build').textContent = 'build ' + BUILD;
 
 /* ============================== CONFIG ============================== */
@@ -550,8 +550,27 @@ scene.add(world);
 const uiRoot = new THREE.Group();               // the menu panel and countdown number live here: same place as the play area but never scaled
 scene.add(uiRoot);
 
-/* ---------- floor lane guides (semi-transparent so real tiles stay visible) ---------- */
-const guideMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.18,
+/* ---------- floor lane guides (semi-transparent with smooth near/far edge fade) ---------- */
+const guideFadeTex = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+  const g = c.getContext('2d');
+  // Vertical fade at near/far ends + subtle soft side edges
+  const vg = g.createLinearGradient(0, 0, 0, 256);
+  vg.addColorStop(0.0, 'rgba(255,255,255,0)');
+  vg.addColorStop(0.14, 'rgba(255,255,255,0.85)');
+  vg.addColorStop(0.5, 'rgba(255,255,255,1)');
+  vg.addColorStop(0.86, 'rgba(255,255,255,0.85)');
+  vg.addColorStop(1.0, 'rgba(255,255,255,0)');
+  g.fillStyle = vg; g.fillRect(0, 0, 64, 256);
+  // Subtle crisp edge lines along left/right borders
+  g.fillStyle = 'rgba(255,255,255,0.55)';
+  g.fillRect(0, 28, 2, 200);
+  g.fillRect(62, 28, 2, 200);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const guideMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0, map: guideFadeTex, transparent: true, opacity: 0.24,
   depthWrite: false, side: THREE.DoubleSide });
 const laneGroup = new THREE.Group();
 world.add(laneGroup);
@@ -614,9 +633,30 @@ function rebuildLanes() {
 }
 rebuildLanes();
 
-const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.32, 48),
-  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
-ring.rotation.x = -Math.PI / 2; ring.position.y = 0.003;
+const ring = new THREE.Group();
+{
+  const redLine = new THREE.MeshBasicMaterial({ color: 0xe63946, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide });
+  const blueLine = new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
+  // Outer faceoff ring
+  const outer = new THREE.Mesh(new THREE.RingGeometry(0.30, 0.325, 64), redLine);
+  outer.rotation.x = -Math.PI / 2; outer.position.y = 0.003; ring.add(outer);
+  // Center puck spot dot (0.55 m ahead where the real puck sits)
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.055, 32), redLine);
+  dot.rotation.x = -Math.PI / 2; dot.position.set(0, 0.0035, -0.55); ring.add(dot);
+  // Subtle L-shaped faceoff hash brackets framing the puck spot
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    const h1 = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.015), redLine);
+    h1.rotation.x = -Math.PI / 2; h1.position.set(sx * 0.145, 0.0035, -0.55 + sz * 0.11); ring.add(h1);
+    const h2 = new THREE.Mesh(new THREE.PlaneGeometry(0.015, 0.07), redLine);
+    h2.rotation.x = -Math.PI / 2; h2.position.set(sx * 0.115, 0.0035, -0.55 + sz * 0.14); ring.add(h2);
+  });
+  // Playspace width baseline ticks at player's feet
+  const halfW = PLAY_W / 2;
+  [-1, 1].forEach(sx => {
+    const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.025, 0.18), blueLine);
+    tick.rotation.x = -Math.PI / 2; tick.position.set(sx * halfW, 0.003, 0); ring.add(tick);
+  });
+}
 world.add(ring);
 
 // Keep Away: faint half-circle on the floor marking the zone in front of / beside you
@@ -3941,8 +3981,8 @@ resetSticks();
 
 /* ============================== UI PANEL ============================== */
 const THEMES = {
-  dark:  { bg: 'rgba(10,18,34,0.9)',   box: '#1a2740', btn: '#24324d', dis: '#1a2236', text: '#ffffff', sub: '#9fb3d1', dim: '#5f7391', accent: '#4cc9f0', hoverText: '#0b1220', barOff: '#2c3b58', press: '#173a55', gold: '#ffd166' },
-  light: { bg: 'rgba(238,243,250,0.95)', box: '#d6e2f2', btn: '#bccfe8', dis: '#e3eaf4', text: '#14213d', sub: '#44587a', dim: '#6f82a0', accent: '#0b78b8', hoverText: '#ffffff', barOff: '#b3c3db', press: '#8fb2d6', gold: '#9a5b00' }
+  dark:  { bgTop: 'rgba(14,25,48,0.95)', bgBot: 'rgba(7,13,26,0.96)', header: 'rgba(22,38,68,0.85)', box: '#17253e', boxHi: '#1f3152', btn: '#233454', dis: '#151e30', text: '#ffffff', sub: '#9fb3d1', dim: '#647999', accent: '#4cc9f0', hoverText: '#0b1220', barOff: '#2a3a58', press: '#153b59', gold: '#ffd166', shadow: 'rgba(0,0,0,0.45)' },
+  light: { bgTop: 'rgba(244,248,254,0.96)', bgBot: 'rgba(224,234,248,0.97)', header: 'rgba(212,226,245,0.9)', box: '#d5e2f3', boxHi: '#e4eefb', btn: '#b9cde8', dis: '#e1e9f4', text: '#111d35', sub: '#42577a', dim: '#6b7f9e', accent: '#0b78b8', hoverText: '#ffffff', barOff: '#b0c2dc', press: '#8cb0d6', gold: '#9a5b00', shadow: 'rgba(15,30,60,0.16)' }
 };
 let T = THEMES[state.theme] || THEMES.dark;
 const CW = 1024, CH = 840;                       // the layout is designed on this grid; every mode uses the same rows: 372, 454, difficulty 536, buttons 622
@@ -4101,6 +4141,70 @@ function drawLogo(cx, cy, k) {                       // the SickMitts mark: a st
   ctx.fillStyle = '#e63946'; rr(-2, 10, 22, 9, 4.5); ctx.fill();
   ctx.restore();
 }
+function drawGameIcon(id, cx, cy, sz, col) {         // clean vector icon for each game mode
+  ctx.save(); ctx.translate(cx, cy);
+  const s = sz / 28; ctx.scale(s, s);
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (id === 'treadmill') {
+    [-8, 0, 8].forEach(x => { ctx.beginPath(); ctx.moveTo(x, -9); ctx.lineTo(x, 9); ctx.stroke(); });
+    ctx.beginPath(); ctx.arc(0, 2, 3, 0, Math.PI * 2); ctx.fill();
+  } else if (id === 'keepaway') {
+    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+  } else if (id === 'insanity') {
+    [[-6, -6], [6, -4], [-4, 5], [7, 6], [0, -1]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.3, 0, Math.PI * 2); ctx.fill(); });
+  } else if (id === 'headsup') {
+    ctx.beginPath(); ctx.arc(0, -3, 7, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, 1); ctx.moveTo(-4, 5); ctx.lineTo(0, 1); ctx.lineTo(4, 5); ctx.stroke();
+  } else if (id === 'lava') {
+    ctx.beginPath(); ctx.moveTo(-4, -10); ctx.bezierCurveTo(6, -4, -6, 4, 4, 10); ctx.stroke();
+  } else if (id === 'dogattack') {
+    ctx.beginPath(); ctx.arc(0, 3, 4.5, 0, Math.PI * 2); ctx.fill();
+    [[-7, -2], [-3, -7], [3, -7], [7, -2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.1, 0, Math.PI * 2); ctx.fill(); });
+  } else if (id === 'goaway') {
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-10, -6); ctx.lineTo(-5, -3); ctx.moveTo(10, -6); ctx.lineTo(5, -3); ctx.stroke();
+  } else if (id === 'storm') {
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(2.5, -3); ctx.lineTo(9, -3); ctx.lineTo(4, 1); ctx.lineTo(6, 8); ctx.lineTo(0, 4); ctx.lineTo(-6, 8); ctx.lineTo(-4, 1); ctx.lineTo(-9, -3); ctx.lineTo(-2.5, -3); ctx.closePath(); ctx.stroke();
+  } else if (id === 'sticks') {
+    ctx.beginPath(); ctx.moveTo(-10, -5); ctx.lineTo(4, -5); ctx.lineTo(8, -1); ctx.moveTo(10, 5); ctx.lineTo(-4, 5); ctx.lineTo(-8, 1); ctx.stroke();
+  } else if (id === 'toedrag') {
+    ctx.beginPath(); ctx.moveTo(-4, -9); ctx.lineTo(-4, 7); ctx.lineTo(6, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(5, 2, 2.5, 0, Math.PI * 2); ctx.fill();
+  } else if (id === 'bricks') {
+    ctx.strokeRect(-10, -6, 13, 12);
+    ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(3, 0); ctx.moveTo(-3.5, -6); ctx.lineTo(-3.5, 0); ctx.stroke();
+  } else if (id === 'onevone') {
+    ctx.beginPath(); ctx.arc(0, -6, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-6, 8); ctx.lineTo(-2, -1); ctx.lineTo(2, -1); ctx.lineTo(6, 8); ctx.stroke();
+  } else if (id === 'slalom') {
+    ctx.beginPath(); ctx.arc(-4, -6, 2.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(4, 0, 2.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-4, 6, 2.3, 0, Math.PI * 2); ctx.fill();
+  } else if (id === 'gates') {
+    ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(-7, 7); ctx.moveTo(7, -7); ctx.lineTo(7, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.stroke();
+  } else if (id === 'fig8') {
+    ctx.beginPath(); ctx.arc(-5, 0, 4.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(5, 0, 4.5, 0, Math.PI * 2); ctx.stroke();
+  } else if (id === 'colorcall' || id === 'memory') {
+    [[-5, -5], [5, -5], [-5, 5], [5, 5]].forEach(([x, y], idx) => {
+      ctx.fillStyle = ['#e63946', '#3a86ff', '#38b000', '#ffd60a'][idx];
+      ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
+    });
+  } else if (id === 'reach') {
+    ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+    [[-8, -5], [8, -5], [-8, 5], [8, 5]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.stroke(); });
+  } else if (id === 'cadence') {
+    ctx.beginPath(); ctx.moveTo(-10, 4); ctx.lineTo(-6, -4); ctx.lineTo(-2, 4); ctx.lineTo(2, -4); ctx.lineTo(9, 4); ctx.stroke();
+  } else if (id === 'fakeescape') {
+    ctx.beginPath(); ctx.moveTo(-7, 7); ctx.lineTo(-1, 0); ctx.lineTo(-5, -3); ctx.moveTo(-1, 0); ctx.lineTo(7, -7); ctx.stroke();
+  } else if (id === 'onehand') {
+    ctx.beginPath(); ctx.moveTo(-7, 7); ctx.lineTo(7, -7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(5, -5, 3.2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
 const HELP = {
   treadmill: ['OBJECT TREADMILL', 'Objects slide down the lanes toward you. Stickhandle around them.'],
   keepaway: ['PROTECT THE PUCK', 'Defencemen attack the red circle. Dodge, drag and deke around their sticks.'],
@@ -4170,8 +4274,14 @@ function drawPage() {
 function drawPanel() {
   ctx.setTransform(UI_SCALE, 0, 0, UI_SCALE, 0, 0);
   const sk = state.game === 'sticks', go = state.game === 'goaway', st = state.game === 'storm', ka = state.game === 'keepaway', td = state.game === 'toedrag', bw = state.game === 'bricks', ov = state.game === 'onevone', ins = state.game === 'insanity', hu = state.game === 'headsup', lv = state.game === 'lava', da = state.game === 'dogattack';
+  const card = (x, y, w, h, r = 20, fill = T.box) => {
+    ctx.save();
+    ctx.shadowColor = T.shadow; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
+    ctx.fillStyle = fill; rr(x, y, w, h, r); ctx.fill();
+    ctx.restore();
+  };
   const grp = (gx, y, title, sub) => {                         // the box between a pair of − / + (or ◀ ▶) buttons
-    ctx.fillStyle = T.box; rr(gx + 88, y, 284, 66, 20); ctx.fill();
+    card(gx + 88, y, 284, 66, 20);
     ctx.textAlign = 'center'; ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif';
     ctx.fillText(title, gx + 230, y + 25);
     ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif';
@@ -4179,36 +4289,47 @@ function drawPanel() {
   };
   const areaRows = (sub) => {                                  // PLAYSPACE and SHIFT, side by side
     const v = lv ? state.shiftLV : state.shiftDA;
-    ctx.fillStyle = T.box; rr(40, 372, 460, 66, 20); ctx.fill();      // size comes from Settings > Play Size
+    card(40, 372, 460, 66, 20);      // size comes from Settings > Play Size
     ctx.textAlign = 'center'; ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText('PLAYSPACE  ' + Math.round(state.playScale * 100) + '%', 270, 397);
     ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText(sub, 270, 421);
     grp(524, 372, 'SHIFT  ' + (Math.abs(v) < 0.005 ? 'CENTRED' : (Math.abs(v) / 0.3048).toFixed(1) + ' ft ' + (v < 0 ? 'LEFT' : 'RIGHT')), 'slide the area sideways');
   };
   ctx.clearRect(0, 0, CW, CH);
-  ctx.fillStyle = T.bg;
   const PH = panelH();
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, PH);
+  bgGrad.addColorStop(0, T.bgTop); bgGrad.addColorStop(1, T.bgBot);
+  ctx.fillStyle = bgGrad;
   rr(0, 0, CW, PH, 36); ctx.fill();
+
+  // Subtle top header bar separating grab handle & SETTINGS from main controls
+  ctx.save();
+  rr(3, 3, CW - 6, PH - 6, 34); ctx.clip();
+  ctx.fillStyle = T.header; ctx.fillRect(0, 0, CW, 56);
+  ctx.fillStyle = 'rgba(76,201,240,0.16)'; ctx.fillRect(0, 55, CW, 2);
+  ctx.restore();
+
   ctx.strokeStyle = state.dragging ? 'rgba(255,209,102,0.95)' : T.accent; ctx.lineWidth = state.dragging ? 8 : 5;
   rr(3, 3, CW - 6, PH - 6, 34); ctx.stroke();
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = T.sub; ctx.font = '600 28px system-ui, sans-serif';
-  ctx.fillText('SICKMITTS VR', CW / 2, 32);
+  ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif';
+  ctx.fillText('SICKMITTS VR', CW / 2 + 12, 30);
   ctx.fillStyle = state.dragging ? '#ffd166' : T.dim;                  // grip dots + hint: the whole background is a handle
-  for (let gx = 0; gx < 3; gx++) for (let gy = 0; gy < 2; gy++) { ctx.beginPath(); ctx.arc(52 + gx * 12, 25 + gy * 12, 3.5, 0, Math.PI * 2); ctx.fill(); }
-  ctx.textAlign = 'left'; ctx.font = '600 19px system-ui, sans-serif';
-  ctx.fillText(state.dragging ? 'MOVING…' : 'GRAB THE BACKGROUND TO MOVE', 98, 32);
+  for (let gx = 0; gx < 3; gx++) for (let gy = 0; gy < 2; gy++) { ctx.beginPath(); ctx.arc(48 + gx * 11, 24 + gy * 11, 3.2, 0, Math.PI * 2); ctx.fill(); }
+  ctx.textAlign = 'left'; ctx.font = '600 17px system-ui, sans-serif';
+  ctx.fillText(state.dragging ? 'MOVING…' : 'DRAG BACKGROUND', 90, 30);
   ctx.textAlign = 'center';
-  drawLogo(396, 30, 0.9);
+  drawLogo(396, 28, 0.85);
   if (state.page !== 'main') { drawPage(); drawButtons(); panelTex.needsUpdate = true; return; }
 
-  // game selector: current game name between the arrow buttons
+  // game selector: current game name + vector icon between the arrow buttons
   const gi = Math.max(0, GAMES.findIndex(g => g.id === state.game));
-  ctx.fillStyle = T.box; rr(172, 62, 602, 62, 20); ctx.fill();
+  card(172, 62, 602, 62, 20, T.boxHi);
   ctx.strokeStyle = T.accent; ctx.lineWidth = 3; rr(172, 62, 602, 62, 20); ctx.stroke();
-  ctx.fillStyle = T.text; ctx.font = '800 32px system-ui, sans-serif';
+  drawGameIcon(GAMES[gi].id, 212, 95, 28, T.accent);
+  ctx.fillStyle = T.text; ctx.font = '800 31px system-ui, sans-serif';
   { const ttl = da ? ANIMALS[state.animal].title : GAMES[gi].name, isB = !!GAMES[gi].beta && !da;
-    const tW = textW(ttl, '800 32px system-ui, sans-serif'), tx = isB ? 436 : 474;
+    const tW = textW(ttl, '800 31px system-ui, sans-serif'), tx = isB ? 454 : 490;
     ctx.fillText(ttl, tx, 94);
     if (isB) { const px = tx + tW / 2 + 12; ctx.fillStyle = '#ffd166'; rr(px, 79, 66, 30, 15); ctx.fill(); ctx.fillStyle = '#0b1220'; ctx.font = '800 17px system-ui, sans-serif'; ctx.fillText('BETA', px + 33, 95); }
     ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif'; ctx.fillText('▾', 758, 95); }
@@ -4391,10 +4512,12 @@ function drawButtons() {
     const onColour = (sel || b.id === 'toggle') && !hov && !pressed;
     ctx.fillStyle = off ? T.dim : (hov ? T.hoverText : (onColour ? '#ffffff' : T.text));
     if (b.id.startsWith('fav') && sel && !hov) ctx.fillStyle = '#ffd166';
-    if (b.tile) {                                               // picker tile: name on the left, Beta pill on the right
-      ctx.textAlign = 'left'; ctx.font = '700 24px system-ui, sans-serif';
-      ctx.fillText(label, b.x + 16, b.y + b.h / 2 + 2);
-      if (b.tile.beta) pill(b.x + b.w - 62, b.y + b.h / 2 - 12, 52, 24, 14);
+    if (b.tile) {                                               // picker tile: icon + name on the left, Beta pill on the right
+      const iconCol = hov ? T.hoverText : (sel ? '#ffffff' : T.accent);
+      drawGameIcon(b.tile.id, b.x + 24, b.y + b.h / 2, 22, iconCol);
+      ctx.textAlign = 'left'; ctx.font = '700 22px system-ui, sans-serif';
+      ctx.fillText(label, b.x + 44, b.y + b.h / 2 + 2);
+      if (b.tile.beta) pill(b.x + b.w - 58, b.y + b.h / 2 - 11, 48, 22, 13);
       ctx.textAlign = 'center';
       return;
     }
@@ -4695,6 +4818,9 @@ function endDrag(c) {
   saveSettings(); drawPanel();
 }
 
+const reticleGeo = new THREE.RingGeometry(0.005, 0.014, 24);
+const reticleCoreGeo = new THREE.CircleGeometry(0.0055, 20);
+const reticles = [];
 for (let i = 0; i < 2; i++) {
   const c = renderer.xr.getController(i);       // works for controllers and hand pinch (select)
   const line = new THREE.Line(
@@ -4703,6 +4829,14 @@ for (let i = 0; i < 2; i++) {
   );
   line.scale.z = 2; line.name = 'ray';
   c.add(line);
+
+  const ret = new THREE.Group();
+  ret.add(new THREE.Mesh(reticleGeo, new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.95, depthTest: false })));
+  ret.add(new THREE.Mesh(reticleCoreGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1.0, depthTest: false })));
+  ret.renderOrder = 30;
+  ret.visible = false;
+  scene.add(ret);
+  reticles.push(ret);
   c.addEventListener('selectstart', () => { if (drag.c) return; const h = pickButton(c); if (h.id) { state.pressId = h.id; drawPanel(); } else startDrag(c); });
   c.addEventListener('selectend', () => { if (state.pressId) { state.pressId = null; drawPanel(); } endDrag(c); });
   c.addEventListener('select', () => {
@@ -4753,11 +4887,22 @@ renderer.setAnimationLoop(() => {
 
     if (drag.c) updateDrag();
     let hovered = null, hot = false, hovCtrl = null;
-    controllers.forEach(c => {
+    controllers.forEach((c, idx) => {
       const ray = c.getObjectByName('ray');
-      const { id, dist, onPanel } = pickButton(c);
+      const ret = reticles[idx];
+      const { id, dist, onPanel, point } = pickButton(c);
       ray.scale.z = dist ? dist : 2;
-      if (onPanel) hot = true;
+      if (onPanel && point) {
+        hot = true;
+        ret.visible = true;
+        ret.position.copy(point);
+        ret.quaternion.copy(panel.quaternion);
+        ret.position.addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(panel.quaternion), 0.002);
+        ret.scale.setScalar(id ? 1.25 : 0.95);
+        ret.children[0].material.color.setHex(id ? 0xffd166 : 0x4cc9f0);
+      } else {
+        ret.visible = false;
+      }
       if (id && !drag.c) { hovered = id; hovCtrl = c; }
     });
     state.panelHot = hot || !!drag.c;
