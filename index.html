@@ -52,7 +52,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const BUILD = 'tweaks-21';   // shown on the start screen and panel so you can tell which copy is loaded
+const BUILD = 'tweaks-22';   // shown on the start screen and panel so you can tell which copy is loaded
 document.getElementById('build').textContent = 'build ' + BUILD;
 
 /* ============================== CONFIG ============================== */
@@ -611,23 +611,76 @@ applyGameVisuals();
 
 /* ============================== OBSTACLE MODELS ============================== */
 const std = (color, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55 }, extra));
+
+/* Shared procedural micro-textures & geometries for realistic gear silhouettes */
+const PROP_TEX = (() => {
+  // Woven hockey cloth tape bump/roughness texture
+  const tc = document.createElement('canvas'); tc.width = tc.height = 64;
+  const tg = tc.getContext('2d');
+  tg.fillStyle = '#d0d0d0'; tg.fillRect(0, 0, 64, 64);
+  for (let y = 0; y < 64; y += 2) {
+    for (let x = 0; x < 64; x += 2) {
+      const v = ((x + y) % 4 === 0) ? 235 : 175;
+      tg.fillStyle = `rgb(${v},${v},${v})`;
+      tg.fillRect(x, y, 2, 2);
+    }
+  }
+  const tapeBump = new THREE.CanvasTexture(tc);
+  tapeBump.wrapS = tapeBump.wrapT = THREE.RepeatWrapping;
+  tapeBump.repeat.set(6, 3);
+
+  // Subtle carbon-fiber diagonal weave for stick shafts
+  const cc = document.createElement('canvas'); cc.width = cc.height = 32;
+  const cg = cc.getContext('2d');
+  cg.fillStyle = '#1b1f26'; cg.fillRect(0, 0, 32, 32);
+  cg.fillStyle = '#2c323d';
+  for (let i = -32; i < 64; i += 4) {
+    cg.fillRect(i, 0, 2, 32);
+  }
+  const carbonMap = new THREE.CanvasTexture(cc);
+  carbonMap.wrapS = carbonMap.wrapT = THREE.RepeatWrapping;
+  carbonMap.repeat.set(16, 2);
+  carbonMap.colorSpace = THREE.SRGBColorSpace;
+
+  // Wood grain texture for goalie stick paddle
+  const wc = document.createElement('canvas'); wc.width = 128; wc.height = 32;
+  const wg = wc.getContext('2d');
+  wg.fillStyle = '#deb878'; wg.fillRect(0, 0, 128, 32);
+  wg.fillStyle = 'rgba(130, 82, 34, 0.22)';
+  for (let y = 0; y < 32; y += 3) wg.fillRect(0, y, 128, 1.2);
+  const woodMap = new THREE.CanvasTexture(wc);
+  woodMap.wrapS = woodMap.wrapT = THREE.RepeatWrapping;
+  woodMap.colorSpace = THREE.SRGBColorSpace;
+
+  return { tapeBump, carbonMap, woodMap };
+})();
+
 const mat = {
-  orange: std(0xff6d00), white: std(0xf5f5f5), black: std(0x15171c, { roughness: 0.4 }),
-  darkGray: std(0x3a3f49), steel: std(0xcfd8dc, { metalness: 0.8, roughness: 0.3 }),
-  red: std(0xd62828), redGloss: std(0xe63946, { roughness: 0.3 }),
-  navy: std(0x14213d), grayPad: std(0x6c7a89),
-  water: std(0x7fd1ff, { roughness: 0.2 }),
-  bottle: std(0x4aa8ff, { transparent: true, opacity: 0.45, roughness: 0.1 }),
-  tnt: std(0xc1121f, { roughness: 0.6 }), tan: std(0xe9c46a), fuse: std(0xd4a373),
-  spark: new THREE.MeshStandardMaterial({ color: 0xffb703, emissive: 0xff6d00, emissiveIntensity: 1.5 }),
-  net: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28,
-    depthWrite: false, side: THREE.DoubleSide }),
+  orange: std(0xff6400, { roughness: 0.42 }),
+  orangeBase: std(0x1f2329, { roughness: 0.75 }),
+  white: std(0xf4f6f8, { roughness: 0.5 }),
+  black: std(0x14171d, { roughness: 0.36 }),
+  carbon: new THREE.MeshStandardMaterial({ map: PROP_TEX.carbonMap, roughness: 0.34, metalness: 0.15 }),
+  darkGray: std(0x353b45, { roughness: 0.45 }),
+  steel: std(0xd8e0e6, { metalness: 0.88, roughness: 0.18 }),
+  red: std(0xc81d25, { roughness: 0.48 }),
+  redGloss: std(0xe02834, { roughness: 0.28 }),
+  navy: std(0x13223f, { roughness: 0.58 }),
+  grayPad: std(0x7c8796, { roughness: 0.62 }),
+  leather: std(0x232730, { roughness: 0.68 }),
+  water: std(0x6ec6ff, { roughness: 0.15, transparent: true, opacity: 0.72 }),
+  bottle: std(0x3b9eff, { transparent: true, opacity: 0.42, roughness: 0.12 }),
+  tnt: std(0xb8141e, { roughness: 0.58 }),
+  tan: std(0xe5be6b, { roughness: 0.7 }),
+  fuse: std(0xcda06c, { roughness: 0.85 }),
+  spark: new THREE.MeshStandardMaterial({ color: 0xffc300, emissive: 0xff6d00, emissiveIntensity: 1.6 }),
+  net: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }),
   shadow: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })
 };
 
 function mesh(g, m, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; }
 function box(w, h, d, m, x, y, z) { return mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z); }
-function cyl(rt, rb, h, m, x, y, z, seg = 24) { return mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m, x, y, z); }
+function cyl(rt, rb, h, m, x, y, z, seg = 20) { return mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m, x, y, z); }
 const UP = new THREE.Vector3(0, 1, 0);
 function tube(a, b, r, m) {
   const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
@@ -643,40 +696,89 @@ function quad(p0, p1, p2, p3, m) {
   g.computeVertexNormals();
   return new THREE.Mesh(g, m);
 }
+function latheMesh(pts, m, seg = 20, sx = 1, sz = 1) {
+  const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+  if (sx !== 1 || sz !== 1) g.scale(sx, 1, sz);
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, m);
+}
 
-/* ----- 1. Water bottle ----- */
+/* ----- 1. Water bottle (contoured Gatorade-style squeeze bottle) ----- */
 function makeWaterBottle() {
   const g = new THREE.Group();
-  g.add(cyl(0.07, 0.07, 0.26, mat.bottle, 0, 0.14, 0));            // clear body
-  g.add(cyl(0.062, 0.062, 0.2, mat.water, 0, 0.12, 0));            // water inside
-  g.add(cyl(0.0705, 0.0705, 0.09, mat.white, 0, 0.15, 0));         // label band
-  g.add(cyl(0.035, 0.07, 0.06, mat.bottle, 0, 0.30, 0));           // shoulder
-  g.add(cyl(0.03, 0.03, 0.03, mat.white, 0, 0.345, 0));            // neck
-  g.add(cyl(0.018, 0.03, 0.055, mat.orange, 0, 0.39, 0));          // squirt nozzle
+  // Contoured waist, ribbed grip, tapered shoulder & screw cap
+  const bodyPts = [
+    [0.001, 0.00], [0.068, 0.00], [0.072, 0.02], [0.072, 0.11],
+    [0.064, 0.15], [0.064, 0.18], [0.072, 0.22], [0.070, 0.26],
+    [0.044, 0.30], [0.034, 0.315]
+  ];
+  g.add(latheMesh(bodyPts, mat.bottle, 22));
+  // Inner water volume
+  g.add(cyl(0.060, 0.063, 0.185, mat.water, 0, 0.105, 0, 18));
+  // Printed sport label sleeve
+  g.add(cyl(0.066, 0.066, 0.068, mat.white, 0, 0.165, 0, 22));
+  g.add(cyl(0.0665, 0.0665, 0.016, mat.orange, 0, 0.165, 0, 22));
+  // Ribbed cap & pull-top nozzle
+  g.add(cyl(0.036, 0.038, 0.032, mat.white, 0, 0.332, 0, 20));
+  const rim = mesh(new THREE.TorusGeometry(0.037, 0.004, 6, 20), mat.darkGray, 0, 0.318, 0);
+  rim.rotation.x = Math.PI / 2; g.add(rim);
+  g.add(cyl(0.014, 0.024, 0.048, mat.orange, 0, 0.372, 0, 16));
+  g.add(cyl(0.016, 0.016, 0.012, mat.orange, 0, 0.398, 0, 16));
   g.scale.setScalar(1.5);
   return { obj: g, shadow: 0.2 };
 }
 
-/* ----- 2. Pylon ----- */
+/* ----- 2. Pylon (beveled heavy rubber base + tapered safety cone + reflective collar) ----- */
 function makePylon() {
   const g = new THREE.Group();
-  g.add(box(0.34, 0.03, 0.34, mat.orange, 0, 0.015, 0));
-  g.add(mesh(new THREE.ConeGeometry(0.16, 0.5, 28), mat.orange, 0, 0.28, 0));
-  g.add(cyl(0.085, 0.115, 0.1, mat.white, 0, 0.26, 0, 28));
+  // Beveled square base
+  const baseShape = new THREE.Shape();
+  const hw = 0.165, r = 0.025;
+  baseShape.moveTo(-hw + r, -hw);
+  baseShape.lineTo(hw - r, -hw); baseShape.quadraticCurveTo(hw, -hw, hw, -hw + r);
+  baseShape.lineTo(hw, hw - r); baseShape.quadraticCurveTo(hw, hw, hw - r, hw);
+  baseShape.lineTo(-hw + r, hw); baseShape.quadraticCurveTo(-hw, hw, -hw, hw - r);
+  baseShape.lineTo(-hw, -hw + r); baseShape.quadraticCurveTo(-hw, -hw, -hw + r, -hw);
+  const baseGeo = new THREE.ExtrudeGeometry(baseShape, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 });
+  baseGeo.rotateX(-Math.PI / 2);
+  g.add(mesh(baseGeo, mat.orange, 0, 0.006, 0));
+  // Corner rubber feet pads
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.045, 0.008, 0.045, mat.orangeBase, sx * 0.125, 0.004, sz * 0.125));
+  // Smooth tapered cone with rounded lip at top
+  const conePts = [
+    [0.148, 0.025], [0.112, 0.20], [0.072, 0.38], [0.042, 0.495], [0.032, 0.505], [0.024, 0.495]
+  ];
+  g.add(latheMesh(conePts, mat.orange, 24));
+  // Reflective white band
+  g.add(cyl(0.082, 0.106, 0.105, mat.white, 0, 0.28, 0, 24));
   return { obj: g, shadow: 0.26 };
 }
 
-/* ----- 3. Stick of dynamite ----- */
+/* ----- 3. Stick of dynamite (bundled look with crimped ends, cloth wraps & braided fuse) ----- */
 function makeDynamite() {
   const g = new THREE.Group();
-  g.add(cyl(0.06, 0.06, 0.5, mat.tnt, 0, 0.25, 0, 24));
-  g.add(cyl(0.062, 0.062, 0.04, mat.tan, 0, 0.09, 0, 24));
-  g.add(cyl(0.062, 0.062, 0.04, mat.tan, 0, 0.41, 0, 24));
-  g.add(cyl(0.05, 0.05, 0.012, mat.black, 0, 0.506, 0, 24));
-  g.add(tube([0, 0.5, 0], [0.035, 0.58, 0.0], 0.007, mat.fuse));
-  g.add(tube([0.035, 0.58, 0], [0.075, 0.64, 0.0], 0.007, mat.fuse));
-  g.add(mesh(new THREE.SphereGeometry(0.022, 12, 10), mat.spark, 0.078, 0.655, 0));
-  // "TNT" sticker facing the player (+Z)
+  // Main waxed paper cylinder with rolled/crimped ends
+  const stickPts = [
+    [0.001, 0.00], [0.052, 0.00], [0.060, 0.015], [0.060, 0.485], [0.052, 0.50], [0.001, 0.50]
+  ];
+  g.add(latheMesh(stickPts, mat.tnt, 22));
+  // Binding tape bands
+  for (const y of [0.085, 0.415]) {
+    g.add(cyl(0.0615, 0.0615, 0.036, mat.tan, 0, y, 0, 22));
+  }
+  // Crimp cap & curved braided fuse
+  g.add(cyl(0.046, 0.052, 0.014, mat.black, 0, 0.506, 0, 18));
+  const fuseCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.505, 0),
+    new THREE.Vector3(0.022, 0.565, 0.008),
+    new THREE.Vector3(0.055, 0.615, -0.006),
+    new THREE.Vector3(0.082, 0.655, 0)
+  ]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(fuseCurve, 12, 0.0065, 7, false), mat.fuse));
+  g.add(mesh(new THREE.SphereGeometry(0.022, 10, 8), mat.spark, 0.082, 0.655, 0));
+  const core = mesh(new THREE.SphereGeometry(0.011, 8, 6), mat.white, 0.082, 0.655, 0);
+  g.add(core);
+  // Curved "TNT" wrap label
   const c = document.createElement('canvas'); c.width = 128; c.height = 160;
   const x = c.getContext('2d');
   x.fillStyle = '#f1e3b8'; x.fillRect(0, 0, 128, 160);
@@ -684,24 +786,64 @@ function makeDynamite() {
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TNT', 64, 82);
   x.strokeStyle = '#111'; x.lineWidth = 6; x.strokeRect(3, 3, 122, 154);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const label = mesh(new THREE.PlaneGeometry(0.09, 0.112), new THREE.MeshBasicMaterial({ map: tex }), 0, 0.25, 0.064);
-  g.add(label);
+  const labelGeo = new THREE.CylinderGeometry(0.0618, 0.0618, 0.125, 16, 1, true, -0.75, 1.5);
+  g.add(mesh(labelGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }), 0, 0.25, 0));
   g.scale.setScalar(1.15);
   return { obj: g, shadow: 0.18 };
 }
 
-/* ----- 4. Hockey skates (pair) ----- */
+/* ----- 4. Hockey skates (contoured boot, Tuuk-style blade holder with cutouts, rockered steel runner) ----- */
 function buildSkate() {
   const s = new THREE.Group();            // toe points to -Z
-  s.add(box(0.012, 0.025, 0.34, mat.steel, 0, 0.0125, 0));          // blade
-  s.add(box(0.03, 0.045, 0.26, mat.darkGray, 0, 0.0475, 0.0));      // holder
-  s.add(box(0.1, 0.03, 0.28, mat.black, 0, 0.085, 0));              // sole
-  s.add(box(0.095, 0.09, 0.24, mat.black, 0, 0.145, -0.02));        // boot
-  s.add(box(0.098, 0.025, 0.22, mat.redGloss, 0, 0.105, -0.02));    // red stripe
-  const toe = mesh(new THREE.SphereGeometry(0.05, 16, 12), mat.darkGray, 0, 0.135, -0.15);
-  toe.scale.set(1, 0.9, 1.3); s.add(toe);                           // toe cap
-  s.add(box(0.09, 0.17, 0.1, mat.black, 0, 0.26, 0.07));            // ankle cuff
-  s.add(box(0.092, 0.03, 0.102, mat.white, 0, 0.35, 0.07));         // cuff trim
+  // Rockered stainless steel blade (extruded side profile)
+  const runnerShape = new THREE.Shape();
+  runnerShape.moveTo(-0.155, 0.024);
+  runnerShape.lineTo(0.155, 0.024);
+  runnerShape.quadraticCurveTo(0.172, 0.018, 0.165, 0.006);
+  runnerShape.quadraticCurveTo(0.0, -0.002, -0.165, 0.006);
+  runnerShape.quadraticCurveTo(-0.172, 0.018, -0.155, 0.024);
+  const runnerGeo = new THREE.ExtrudeGeometry(runnerShape, { depth: 0.004, bevelEnabled: false });
+  runnerGeo.rotateY(Math.PI / 2);
+  s.add(mesh(runnerGeo, mat.steel, -0.002, 0.002, 0));
+
+  // White Tuuk-style blade holder with front & rear towers
+  const holderShape = new THREE.Shape();
+  holderShape.moveTo(-0.145, 0.022);
+  holderShape.lineTo(0.145, 0.022);
+  holderShape.lineTo(0.125, 0.068);
+  holderShape.lineTo(-0.120, 0.072);
+  holderShape.closePath();
+  const holderGeo = new THREE.ExtrudeGeometry(holderShape, { depth: 0.024, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 1 });
+  holderGeo.rotateY(Math.PI / 2);
+  s.add(mesh(holderGeo, mat.white, -0.012, 0, 0));
+  // Dark center cutout accent on holder
+  s.add(box(0.028, 0.024, 0.085, mat.darkGray, 0, 0.044, 0.0));
+
+  // Outsole & contoured carbon-look quarter package
+  const sole = mesh(new THREE.CylinderGeometry(0.046, 0.048, 0.018, 16), mat.black, 0, 0.078, -0.01);
+  sole.scale.set(1.05, 1, 2.95); s.add(sole);
+
+  const boot = mesh(new THREE.CylinderGeometry(0.046, 0.048, 0.11, 16), mat.carbon, 0, 0.135, -0.01);
+  boot.scale.set(1.04, 1, 2.55); s.add(boot);
+
+  // Molded toe cap
+  const toe = mesh(new THREE.SphereGeometry(0.048, 16, 12), mat.black, 0, 0.125, -0.132);
+  toe.scale.set(1.02, 0.85, 1.35); s.add(toe);
+
+  // High ankle cuff & tendon guard
+  const cuff = mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.16, 16), mat.black, 0, 0.245, 0.055);
+  cuff.scale.set(1.02, 1, 1.25); cuff.rotation.x = -0.12; s.add(cuff);
+  const tendon = box(0.036, 0.11, 0.018, mat.redGloss, 0, 0.305, 0.112);
+  tendon.rotation.x = -0.18; s.add(tendon);
+
+  // White felt tongue & laces
+  const tongue = box(0.054, 0.13, 0.022, mat.white, 0, 0.235, -0.018);
+  tongue.rotation.x = -0.36; s.add(tongue);
+  for (let i = 0; i < 4; i++) {
+    s.add(box(0.058, 0.008, 0.012, mat.white, 0, 0.165 + i * 0.024, -0.068 + i * 0.014));
+  }
+  // Side graphic stripe
+  s.add(box(0.101, 0.02, 0.17, mat.redGloss, 0, 0.125, 0.005));
   return s;
 }
 function makeSkates() {
@@ -713,19 +855,32 @@ function makeSkates() {
   return { obj: g, shadow: 0.3 };
 }
 
-/* ----- 5. Hockey gloves (pair, lying on the floor) ----- */
+/* ----- 5. Hockey gloves (4-roll padded backhand, articulated fingers, flared cuff) ----- */
 function buildGlove(side) {            // side: +1 thumb on right, -1 thumb on left; fingers point to -Z
   const gl = new THREE.Group();
-  gl.add(box(0.15, 0.05, 0.18, mat.navy, 0, 0.025, 0));                       // palm / back
-  gl.add(box(0.12, 0.012, 0.15, mat.grayPad, 0, 0.056, 0));                   // backhand pad
+  // Palm & 4-roll backhand padding
+  gl.add(box(0.145, 0.044, 0.17, mat.navy, 0, 0.024, 0));
+  for (let r = 0; r < 4; r++) {
+    const roll = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.142, 10), mat.navy, 0, 0.048, -0.062 + r * 0.042);
+    roll.rotation.z = Math.PI / 2;
+    gl.add(roll);
+  }
+  gl.add(box(0.11, 0.01, 0.06, mat.white, 0, 0.062, 0.02));                    // backhand accent
+  // Segmented fingers pointing to -Z
   [-0.054, -0.018, 0.018, 0.054].forEach((fx, i) => {
-    const f = box(0.032, 0.045, 0.13, mat.navy, fx, 0.0225, -0.15);
-    f.rotation.y = (i - 1.5) * 0.06; gl.add(f);                               // fingers (slight fan)
+    const f1 = mesh(new THREE.CylinderGeometry(0.016, 0.017, 0.075, 10), mat.navy, fx, 0.022, -0.115);
+    f1.rotation.x = Math.PI / 2; f1.rotation.z = (i - 1.5) * -0.06; gl.add(f1);
+    const f2 = mesh(new THREE.SphereGeometry(0.016, 10, 8), mat.grayPad, fx + (i - 1.5) * 0.004, 0.020, -0.155);
+    f2.scale.set(1, 0.9, 1.4); gl.add(f2);
   });
-  const th = box(0.04, 0.045, 0.1, mat.navy, side * 0.105, 0.0225, -0.06);
-  th.rotation.y = side * -0.6; gl.add(th);                                    // thumb
-  gl.add(box(0.17, 0.075, 0.12, mat.red, 0, 0.0375, 0.13));                   // cuff
-  gl.add(box(0.172, 0.077, 0.02, mat.white, 0, 0.0385, 0.16));                // cuff stripe
+  // Padded thumb
+  const th = mesh(new THREE.CylinderGeometry(0.019, 0.022, 0.095, 10), mat.navy, side * 0.096, 0.024, -0.055);
+  th.rotation.x = Math.PI / 2; th.rotation.z = side * 0.55; gl.add(th);
+  // Flared protective cuff
+  const cuff = mesh(new THREE.CylinderGeometry(0.075, 0.088, 0.11, 14), mat.red, 0, 0.038, 0.125);
+  cuff.rotation.x = Math.PI / 2; cuff.scale.set(1.05, 1, 0.52); gl.add(cuff);
+  const cuffStripe = mesh(new THREE.CylinderGeometry(0.083, 0.087, 0.022, 14), mat.white, 0, 0.038, 0.162);
+  cuffStripe.rotation.x = Math.PI / 2; cuffStripe.scale.set(1.06, 1, 0.53); gl.add(cuffStripe);
   return gl;
 }
 function makeGloves() {
@@ -737,26 +892,27 @@ function makeGloves() {
   return { obj: g, shadow: 0.3 };
 }
 
-/* ----- 6. Mini net (opening faces the player) ----- */
+/* ----- 6. Mini net (opening faces the player, curved top shelf & center spine) ----- */
 function makeMiniNet() {
   const g = new THREE.Group();
   const w = 0.23, H = 0.3, bh = 0.17, D = 0.2, r = 0.016;
   const P = (x, y, z) => [x, y, z];
-  // frame
   [-w, w].forEach(x => {
     g.add(tube(P(x, 0, 0), P(x, H, 0), r, mat.redGloss));            // front posts
     g.add(tube(P(x, H, 0), P(x, bh, -D), r, mat.redGloss));          // top side bars
     g.add(tube(P(x, 0, 0), P(x, 0, -D), r, mat.redGloss));           // base side bars
     g.add(tube(P(x, 0, -D), P(x, bh, -D), r, mat.redGloss));         // back posts
+    g.add(mesh(new THREE.SphereGeometry(r * 1.05, 10, 8), mat.redGloss, x, H, 0));
   });
   g.add(tube(P(-w, H, 0), P(w, H, 0), r, mat.redGloss));             // crossbar
   g.add(tube(P(-w, bh, -D), P(w, bh, -D), r, mat.redGloss));         // back top bar
   g.add(tube(P(-w, 0, -D), P(w, 0, -D), r, mat.redGloss));           // back base bar
-  // netting
-  g.add(quad(P(-w, 0, -D), P(w, 0, -D), P(w, bh, -D), P(-w, bh, -D), mat.net)); // back
-  g.add(quad(P(-w, H, 0), P(w, H, 0), P(w, bh, -D), P(-w, bh, -D), mat.net));   // top
-  g.add(quad(P(-w, 0, 0), P(-w, H, 0), P(-w, bh, -D), P(-w, 0, -D), mat.net));  // left
-  g.add(quad(P(w, 0, 0), P(w, H, 0), P(w, bh, -D), P(w, 0, -D), mat.net));      // right
+  g.add(tube(P(0, 0, -D), P(0, bh, -D), r * 0.75, mat.redGloss));    // center spine
+  // White twine skirt & netting
+  g.add(quad(P(-w, 0, -D), P(w, 0, -D), P(w, bh, -D), P(-w, bh, -D), mat.net));
+  g.add(quad(P(-w, H, 0), P(w, H, 0), P(w, bh, -D), P(-w, bh, -D), mat.net));
+  g.add(quad(P(-w, 0, 0), P(-w, H, 0), P(-w, bh, -D), P(-w, 0, -D), mat.net));
+  g.add(quad(P(w, 0, 0), P(w, H, 0), P(w, bh, -D), P(w, 0, -D), mat.net));
   g.position.z = 0.1;
   const wrap = new THREE.Group(); wrap.add(g);
   wrap.scale.setScalar(1.05);
@@ -777,35 +933,87 @@ const templates = [makeWaterBottle, makePylon, makeDynamite, makeSkates, makeGlo
 /* ---------- Insanity-only extras: bigger, odder shapes. Every model's long axis runs along its local X axis. ---------- */
 const im = {
   bench: std(0x34455f, { roughness: 0.6 }), benchTop: std(0xb9c3d1, { roughness: 0.5 }),
-  stickA: std(0x20252d, { roughness: 0.35 }), stickB: std(0xd9d3c3, { roughness: 0.5 }), stickC: std(0x1f4e9c, { roughness: 0.4 }),
-  tape: std(0xf5f5f5, { roughness: 0.8 }), tapeBlack: std(0x0b0b0d, { roughness: 0.8 }), wood: std(0xe3c28a, { roughness: 0.7 }),
-  bagRed: std(0xb3202c, { roughness: 0.75 }), bagNavy: std(0x16294d, { roughness: 0.75 }), strap: std(0x0e0f12, { roughness: 0.8 }),
-  padWhite: std(0xe9edf2, { roughness: 0.6 }), padTan: std(0xc8a46a, { roughness: 0.7 }),
-  bucket: std(0x2f6fdd, { roughness: 0.5 }), puck: std(0x0b0c0f, { roughness: 0.5 }),
-  helmet: std(0xe63946, { roughness: 0.35 }), cage: std(0xcfd4da, { metalness: 0.7, roughness: 0.3 }),
-  zBlue: std(0x1b5fa8, { roughness: 0.4 }), zWhite: std(0xf2f5f8, { roughness: 0.5 }), zGray: std(0x4a5059, { roughness: 0.6 }),
-  glass: std(0x9fe3ff, { transparent: true, opacity: 0.45, roughness: 0.1 }), rubber: std(0x101216, { roughness: 0.9 }),
-  lamp: new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xffd84d, emissiveIntensity: 1.2 }),
-  beacon: new THREE.MeshStandardMaterial({ color: 0xffa200, emissive: 0xff7a00, emissiveIntensity: 1.4 })
+  stickA: new THREE.MeshStandardMaterial({ map: PROP_TEX.carbonMap, roughness: 0.34, metalness: 0.15 }),
+  stickB: std(0xd9d3c3, { roughness: 0.45 }),
+  stickC: std(0x1f4e9c, { roughness: 0.38 }),
+  tape: new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.85, bumpMap: PROP_TEX.tapeBump, bumpScale: 0.002 }),
+  tapeBlack: new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.85, bumpMap: PROP_TEX.tapeBump, bumpScale: 0.002 }),
+  wood: new THREE.MeshStandardMaterial({ map: PROP_TEX.woodMap, roughness: 0.65 }),
+  bagRed: std(0xb3202c, { roughness: 0.72 }), bagNavy: std(0x16294d, { roughness: 0.72 }), strap: std(0x0e0f12, { roughness: 0.8 }),
+  padWhite: std(0xe9edf2, { roughness: 0.55 }), padTan: std(0xc8a46a, { roughness: 0.65 }),
+  bucket: std(0x2f6fdd, { roughness: 0.45 }), puck: std(0x0b0c0f, { roughness: 0.42 }),
+  helmet: std(0xc8102e, { roughness: 0.28 }), cage: std(0xcfd4da, { metalness: 0.75, roughness: 0.25 }),
+  zBlue: std(0x1b5fa8, { roughness: 0.35 }), zWhite: std(0xf2f5f8, { roughness: 0.45 }), zGray: std(0x4a5059, { roughness: 0.55 }),
+  glass: std(0x9fe3ff, { transparent: true, opacity: 0.4, roughness: 0.08, metalness: 0.1 }), rubber: std(0x101216, { roughness: 0.88 }),
+  lamp: new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xffd84d, emissiveIntensity: 1.3 }),
+  beacon: new THREE.MeshStandardMaterial({ color: 0xffa200, emissive: 0xff7a00, emissiveIntensity: 1.5 })
 };
+
+/* Curved flat hockey stick blade geometry (lying on XZ plane, pointing +X) */
+const flatBladeGeo = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.025);
+  s.lineTo(0.24, -0.036);
+  s.quadraticCurveTo(0.298, -0.032, 0.298, 0.002);
+  s.quadraticCurveTo(0.294, 0.036, 0.235, 0.038);
+  s.lineTo(0.01, 0.034);
+  s.quadraticCurveTo(-0.015, 0.028, -0.018, 0.0);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.013, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
+  g.rotateX(Math.PI / 2);
+  g.translate(0, 0.014, 0);
+  return g;
+})();
+const flatBladeTapeGeo = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(0.06, -0.028);
+  s.lineTo(0.24, -0.037);
+  s.quadraticCurveTo(0.299, -0.033, 0.299, 0.002);
+  s.quadraticCurveTo(0.295, 0.037, 0.235, 0.039);
+  s.lineTo(0.06, 0.035);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelEnabled: false });
+  g.rotateX(Math.PI / 2);
+  g.translate(0, 0.0155, 0);
+  return g;
+})();
 
 function makeStick(L, shaftMat, bladeMat) {                  // a stick lying flat, handle at -X, blade at +X
   const g = new THREE.Group(), ls = L - 0.26;
   g.add(box(ls, 0.024, 0.032, shaftMat, -L / 2 + ls / 2, 0.012, 0));
   g.add(box(0.14, 0.03, 0.038, im.tape, -L / 2 + 0.07, 0.015, 0));              // tape on the butt end
-  const blade = new THREE.Group(); blade.position.set(L / 2 - 0.13, 0, 0); blade.rotation.y = 0.22;
-  blade.add(box(0.3, 0.014, 0.075, bladeMat, 0, 0.007, 0));                     // blade lying on its flat side
-  blade.add(box(0.2, 0.004, 0.077, im.tape, 0.04, 0.016, 0));                   // tape on the blade
+  // Tapered hosel neck
+  g.add(box(0.09, 0.02, 0.036, shaftMat, -L / 2 + ls + 0.03, 0.010, 0.004));
+  const blade = new THREE.Group();
+  blade.position.set(-L / 2 + ls + 0.06, 0, 0.005);
+  blade.rotation.y = 0.22;
+  blade.add(new THREE.Mesh(flatBladeGeo, bladeMat));
+  blade.add(new THREE.Mesh(flatBladeTapeGeo, im.tape));
   g.add(blade);
   return g;
 }
-function makeGoalieStick() {                                  // long shaft, wide flat paddle
+function makeGoalieStick() {                                  // long shaft, contoured shoulder & wide flat paddle
   const L = 1.55, g = new THREE.Group();
-  g.add(box(0.95, 0.03, 0.04, im.stickB, -L / 2 + 0.475, 0.015, 0));
-  g.add(box(0.15, 0.036, 0.046, im.tape, -L / 2 + 0.08, 0.018, 0));
-  g.add(box(0.62, 0.022, 0.15, im.wood, L / 2 - 0.31, 0.011, 0));               // paddle
+  g.add(box(0.95, 0.028, 0.038, im.stickB, -L / 2 + 0.475, 0.014, 0));
+  g.add(box(0.15, 0.034, 0.044, im.tape, -L / 2 + 0.08, 0.017, 0));
+  g.add(box(0.09, 0.026, 0.042, im.tapeBlack, -L / 2 + 0.92, 0.013, 0));        // grip tape at paddle shoulder
+  // Contoured paddle & blade
+  const paddleShape = new THREE.Shape();
+  paddleShape.moveTo(0, -0.022);
+  paddleShape.lineTo(0.08, -0.072);
+  paddleShape.lineTo(0.42, -0.074);
+  paddleShape.lineTo(0.62, -0.055);
+  paddleShape.quadraticCurveTo(0.66, -0.01, 0.64, 0.068);
+  paddleShape.lineTo(0.40, 0.074);
+  paddleShape.lineTo(0.08, 0.072);
+  paddleShape.lineTo(0, 0.022);
+  paddleShape.closePath();
+  const paddleGeo = new THREE.ExtrudeGeometry(paddleShape, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
+  paddleGeo.rotateX(Math.PI / 2);
+  paddleGeo.translate(0, 0.019, 0);
+  g.add(mesh(paddleGeo, im.wood, L / 2 - 0.64, 0, 0));
   g.add(box(0.04, 0.024, 0.152, im.tapeBlack, L / 2 - 0.5, 0.012, 0));
-  g.add(box(0.04, 0.024, 0.152, im.tapeBlack, L / 2 - 0.12, 0.012, 0));
+  g.add(box(0.14, 0.024, 0.135, im.tapeBlack, L / 2 - 0.09, 0.012, 0.005));
   return g;
 }
 function makeCrossedSticks() {                                // two sticks lying across each other
@@ -814,59 +1022,99 @@ function makeCrossedSticks() {                                // two sticks lyin
   const b = makeStick(1.3, im.stickB, im.stickC); b.rotation.y = -0.5; b.position.y = 0.026; g.add(b);
   return g;
 }
-function makeBag(bodyMat) {                                   // big hockey duffel, 0.95 m long
+function makeBag(bodyMat) {                                   // big hockey duffel, 0.95 m long, end pockets & carry straps
   const g = new THREE.Group(), R = 0.17;
-  const body = cyl(R, R, 0.6, bodyMat, 0, R, 0); body.rotation.z = Math.PI / 2; g.add(body);
-  [-0.3, 0.3].forEach(x => g.add(mesh(new THREE.SphereGeometry(R, 18, 12), bodyMat, x, R, 0)));
-  [-0.16, 0.16].forEach(x => {                                // straps around it
-    const t = mesh(new THREE.TorusGeometry(R + 0.004, 0.012, 8, 24), im.strap, x, R, 0); t.rotation.y = Math.PI / 2; g.add(t);
+  const body = cyl(R, R, 0.56, bodyMat, 0, R, 0, 20); body.rotation.z = Math.PI / 2; g.add(body);
+  // Side skate pockets with piping
+  [-0.28, 0.28].forEach(x => {
+    g.add(mesh(new THREE.SphereGeometry(R, 18, 12), bodyMat, x, R, 0));
+    const pipe = mesh(new THREE.TorusGeometry(R * 0.99, 0.007, 6, 20), mat.white, x, R, 0);
+    pipe.rotation.y = Math.PI / 2; g.add(pipe);
   });
-  g.add(box(0.2, 0.03, 0.05, im.strap, 0, R * 2 + 0.005, 0));                   // carry handle
-  g.add(box(0.14, 0.1, 0.01, im.tape, 0, R + 0.02, R + 0.004));                 // logo patch
+  // Top U-flap zipper trim & webbing straps
+  g.add(box(0.42, 0.01, 0.16, im.strap, 0, R * 2 - 0.002, 0));
+  [-0.15, 0.15].forEach(x => {
+    const t = mesh(new THREE.TorusGeometry(R + 0.004, 0.012, 8, 22), im.strap, x, R, 0); t.rotation.y = Math.PI / 2; g.add(t);
+  });
+  // Padded Velcro handle wrap
+  const wrap = cyl(0.022, 0.022, 0.16, im.strap, 0, R * 2 + 0.022, 0, 10);
+  wrap.rotation.z = Math.PI / 2; g.add(wrap);
+  g.add(box(0.16, 0.09, 0.012, mat.white, 0, R + 0.02, R + 0.004));
   g.scale.set(1, 0.85, 1.15);
   return g;
 }
-function makeGoaliePad() {                                    // long flat leg pad
+function makeGoaliePad() {                                    // contoured pro goalie leg pad with knee rolls, thigh rise & boot channel
   const g = new THREE.Group();
-  g.add(box(0.95, 0.09, 0.3, im.padWhite, 0, 0.045, 0));
-  g.add(box(0.24, 0.13, 0.3, im.padTan, -0.36, 0.065, 0));                      // knee roll
-  [-0.12, 0.12, 0.3].forEach(x => g.add(box(0.03, 0.095, 0.31, im.strap, x, 0.047, 0)));
+  // Main pad profile with slight curve at boot and thigh
+  g.add(box(0.88, 0.075, 0.29, im.padWhite, 0.02, 0.042, 0));
+  // Boot break angled tip (+X end)
+  const boot = box(0.16, 0.072, 0.28, im.padWhite, 0.44, 0.052, 0);
+  boot.rotation.z = 0.22; g.add(boot);
+  // Vertical outer roll bolsters
+  for (const sz of [-1, 1]) {
+    const bolster = cyl(0.024, 0.024, 0.88, im.padWhite, 0.02, 0.072, sz * 0.132, 10);
+    bolster.rotation.z = Math.PI / 2; g.add(bolster);
+  }
+  // 4-roll knee stack & red/navy graphic accents
+  for (let i = 0; i < 4; i++) {
+    const roll = cyl(0.022, 0.022, 0.24, im.padTan, -0.34 + i * 0.045, 0.082, 0, 10);
+    roll.rotation.x = Math.PI / 2; g.add(roll);
+  }
+  g.add(box(0.32, 0.01, 0.24, mat.red, 0.12, 0.082, 0));
+  // Leather calf & knee straps
+  [-0.14, 0.06, 0.26].forEach(x => g.add(box(0.028, 0.088, 0.305, im.strap, x, 0.045, 0)));
   return g;
 }
-function makeBucket() {                                       // bucket of pucks
+function makeBucket() {                                       // heavy-duty puck bucket with padded lid rim, wire bail handle & pucks
   const g = new THREE.Group();
-  g.add(cyl(0.17, 0.14, 0.3, im.bucket, 0, 0.15, 0, 24));
-  const rim = mesh(new THREE.TorusGeometry(0.17, 0.012, 8, 24), mat.white, 0, 0.3, 0); rim.rotation.x = Math.PI / 2; g.add(rim);
-  for (let i = 0; i < 7; i++) {                                // pucks heaped on top
-    const a = i * 2.4, rr = i === 0 ? 0 : 0.07;
-    const p = cyl(0.038, 0.038, 0.02, im.puck, Math.cos(a) * rr, 0.31 + (i % 3) * 0.018, Math.sin(a) * rr, 16);
-    p.rotation.set((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5); g.add(p);
+  const bucketPts = [
+    [0.001, 0.00], [0.138, 0.00], [0.155, 0.14], [0.168, 0.28], [0.175, 0.29], [0.175, 0.305], [0.162, 0.305], [0.155, 0.27]
+  ];
+  g.add(latheMesh(bucketPts, im.bucket, 24));
+  const rim = mesh(new THREE.TorusGeometry(0.172, 0.013, 8, 24), mat.white, 0, 0.302, 0);
+  rim.rotation.x = Math.PI / 2; g.add(rim);
+  // Wire carry handle resting on side
+  const bail = mesh(new THREE.TorusGeometry(0.178, 0.004, 6, 20, Math.PI), mat.steel, 0, 0.275, 0);
+  bail.rotation.x = 1.25; g.add(bail);
+  // Heaped rubber pucks inside & on top
+  for (let i = 0; i < 8; i++) {
+    const a = i * 2.35, rr = i === 0 ? 0 : 0.072;
+    const p = cyl(0.038, 0.038, 0.022, im.puck, Math.cos(a) * rr, 0.295 + (i % 3) * 0.019, Math.sin(a) * rr, 16);
+    p.rotation.set((Math.random() - 0.5) * 0.45, i * 0.7, (Math.random() - 0.5) * 0.45);
+    g.add(p);
   }
   return g;
 }
-const helmetSkirtMat = new THREE.MeshStandardMaterial({ color: im.helmet.color, roughness: 0.35, side: THREE.DoubleSide });
-const helmetHoleMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-const helmetVisorMat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.1, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
-function makeHelmet() {                                      // hockey helmet: smooth egg-shaped shell, ear holes, vents, clear visor, chin strap. Front faces +Z
+const helmetSkirtMat = new THREE.MeshStandardMaterial({ color: im.helmet.color, roughness: 0.28, side: THREE.DoubleSide });
+const helmetHoleMat = new THREE.MeshBasicMaterial({ color: 0x050608 });
+const helmetVisorMat = new THREE.MeshStandardMaterial({ color: 0xc8ebff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
+function makeHelmet() {                                      // pro hockey helmet with crest ridge, rear occipital guard, ear loops & clear visor
   const g = new THREE.Group();
-  const SX = 0.115, SY = 0.125, SZ = 0.15, BASE = 0.045;           // shell half-width, dome height, half-length, and where the dome starts
-  const shell = mesh(new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), im.helmet, 0, BASE, 0);
+  const SX = 0.115, SY = 0.125, SZ = 0.15, BASE = 0.045;
+  const shell = mesh(new THREE.SphereGeometry(1, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), im.helmet, 0, BASE, 0);
   shell.scale.set(SX, SY, SZ); g.add(shell);
-  const skirt = mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), helmetSkirtMat, 0, BASE / 2, 0);   // the lower band of the shell
+  const skirt = mesh(new THREE.CylinderGeometry(1, 1, 1, 22, 1, true), helmetSkirtMat, 0, BASE / 2, 0);
   skirt.scale.set(SX, BASE, SZ); g.add(skirt);
-  const rim = mesh(new THREE.TorusGeometry(1, 0.007, 6, 32), im.strap, 0, 0.004, 0);                     // dark edge round the bottom
+  const rim = mesh(new THREE.TorusGeometry(1, 0.007, 6, 28), im.strap, 0, 0.004, 0);
   rim.scale.set(SX, SZ, 1); rim.rotation.x = Math.PI / 2; g.add(rim);
+  // Top crest ridge & vents
+  g.add(box(0.044, 0.015, 0.20, im.helmet, 0, BASE + SY - 0.002, -0.008));
+  for (const vz of [-0.045, 0.015, 0.065]) g.add(box(0.068, 0.005, 0.013, im.strap, 0, BASE + SY + 0.002, vz));
+  // Front brow pad
+  const brow = mesh(new THREE.CylinderGeometry(1.01, 1.01, 0.022, 18, 1, true, -0.85, 1.7), mat.white, 0, 0.082, 0.003);
+  brow.scale.set(SX, 1, SZ); g.add(brow);
   for (const sx of [-1, 1]) {
-    const hole = mesh(new THREE.CircleGeometry(0.028, 16), helmetHoleMat, sx * (SX - 0.0005), 0.075, 0.005);   // ear hole
+    const hole = mesh(new THREE.CircleGeometry(0.026, 14), helmetHoleMat, sx * (SX - 0.0005), 0.072, 0.005);
     hole.rotation.y = sx * Math.PI / 2; g.add(hole);
-    g.add(box(0.012, 0.05, 0.075, im.strap, sx * (SX + 0.002), 0.048, 0.005));                              // ear pad
-    g.add(box(0.012, 0.004, 0.09, im.strap, sx * 0.095, 0.004, 0.105));                                     // chin strap lying on the floor
-    g.add(mesh(new THREE.SphereGeometry(0.008, 8, 6), im.cage, sx * 0.1, 0.082, 0.092));                      // visor screw
+    const loop = mesh(new THREE.TorusGeometry(0.027, 0.005, 6, 14), im.strap, sx * (SX + 0.003), 0.072, 0.005);
+    loop.rotation.y = Math.PI / 2; g.add(loop);
+    g.add(box(0.012, 0.048, 0.075, im.strap, sx * (SX + 0.002), 0.046, 0.005));
+    g.add(box(0.012, 0.004, 0.09, im.strap, sx * 0.095, 0.004, 0.105));
+    g.add(mesh(new THREE.SphereGeometry(0.008, 8, 6), im.cage, sx * 0.1, 0.082, 0.092));
   }
-  g.add(box(0.075, 0.01, 0.03, im.strap, 0, 0.006, 0.175));                                                  // chin cup
-  for (const vx of [-0.035, 0, 0.035]) g.add(box(0.012, 0.004, 0.05, im.strap, vx, BASE + SY * Math.sqrt(1 - Math.pow(vx / SX, 2) - 0.0044) + 0.001, -0.01));   // top vents
-  g.add(box(0.05, 0.03, 0.012, im.strap, 0, 0.075, -SZ + 0.002));                                           // adjustment tab at the back
-  const visor = mesh(new THREE.CylinderGeometry(1, 1, 0.07, 20, 1, true, -0.95, 1.9), helmetVisorMat, 0, 0.082, 0);   // clear visor over the face
+  g.add(box(0.075, 0.01, 0.03, im.strap, 0, 0.006, 0.175));
+  g.add(box(0.055, 0.032, 0.014, im.strap, 0, 0.075, -SZ + 0.001));
+  const visor = mesh(new THREE.CylinderGeometry(1, 1, 0.072, 20, 1, true, -0.95, 1.9), helmetVisorMat, 0, 0.082, 0.004);
   visor.scale.set(SX + 0.006, 1, SZ + 0.006); g.add(visor);
   return g;
 }
@@ -877,10 +1125,12 @@ function buildNet(w, H, bh, D, r) {                           // goal net, openi
     g.add(tube(P(x, H, 0), P(x, bh, -D), r, mat.redGloss));
     g.add(tube(P(x, 0, 0), P(x, 0, -D), r, mat.redGloss));
     g.add(tube(P(x, 0, -D), P(x, bh, -D), r, mat.redGloss));
+    g.add(mesh(new THREE.SphereGeometry(r * 1.05, 10, 8), mat.redGloss, x, H, 0));
   });
   g.add(tube(P(-w, H, 0), P(w, H, 0), r, mat.redGloss));
   g.add(tube(P(-w, bh, -D), P(w, bh, -D), r, mat.redGloss));
   g.add(tube(P(-w, 0, -D), P(w, 0, -D), r, mat.redGloss));
+  g.add(tube(P(0, 0, -D), P(0, bh, -D), r * 0.75, mat.redGloss));    // center spine
   g.add(quad(P(-w, 0, -D), P(w, 0, -D), P(w, bh, -D), P(-w, bh, -D), mat.net));
   g.add(quad(P(-w, H, 0), P(w, H, 0), P(w, bh, -D), P(-w, bh, -D), mat.net));
   g.add(quad(P(-w, 0, 0), P(-w, H, 0), P(-w, bh, -D), P(-w, 0, -D), mat.net));
@@ -892,8 +1142,9 @@ const makeWideNet = () => buildNet(0.55, 0.42, 0.26, 0.5, 0.022);               
 function makeZamboni() {                                      // ice resurfacer: 1.5 m long, 0.84 m wide, front at +X
   const g = new THREE.Group();
   g.add(box(1.5, 0.2, 0.7, im.zBlue, 0, 0.18, 0));                              // chassis
-  [[0.5, 1], [0.5, -1], [-0.5, 1], [-0.5, -1]].forEach(([x, s]) => {            // wheels
+  [[0.5, 1], [0.5, -1], [-0.5, 1], [-0.5, -1]].forEach(([x, s]) => {            // wheels with steel rims
     const w = cyl(0.12, 0.12, 0.1, im.rubber, x, 0.12, s * 0.37, 20); w.rotation.x = Math.PI / 2; g.add(w);
+    const rim = cyl(0.06, 0.06, 0.104, mat.steel, x, 0.12, s * 0.37, 14); rim.rotation.x = Math.PI / 2; g.add(rim);
   });
   g.add(box(0.5, 0.42, 0.62, im.zWhite, 0.38, 0.49, 0));                        // cab
   g.add(box(0.02, 0.22, 0.5, im.glass, 0.64, 0.53, 0));                         // windscreen
@@ -902,6 +1153,7 @@ function makeZamboni() {                                      // ice resurfacer:
   g.add(cyl(0.04, 0.04, 0.07, im.beacon, 0.38, 0.775, 0, 14));                  // beacon
   g.add(box(0.8, 0.5, 0.66, im.zBlue, -0.3, 0.53, 0));                          // water tank
   g.add(box(0.81, 0.06, 0.67, im.zWhite, -0.3, 0.57, 0));                       // stripe
+  g.add(box(0.81, 0.025, 0.67, mat.red, -0.3, 0.525, 0));                       // red accent stripe
   g.add(box(0.18, 0.22, 0.6, im.zGray, -0.72, 0.2, 0));                         // conditioner
   g.add(box(0.2, 0.07, 0.3, im.zGray, -0.68, 0.36, 0));                         // discharge chute
   g.add(box(0.06, 0.1, 0.72, im.zGray, 0.74, 0.2, 0));                          // bumper
@@ -909,12 +1161,18 @@ function makeZamboni() {                                      // ice resurfacer:
   return g;
 }
 
-function makeBench() {                                       // low team bench, 1.2 m long, front/back along local X
+function makeBench() {                                       // low team bench, 1.2 m long, contoured seat planks & steel frame
   const g = new THREE.Group();
-  g.add(box(1.2, 0.26, 0.28, im.bench, 0, 0.13, 0));
-  g.add(box(1.24, 0.04, 0.32, im.benchTop, 0, 0.28, 0));
-  g.add(box(1.2, 0.2, 0.03, im.bench, 0, 0.4, -0.145));                         // low backrest
-  [-0.5, 0.5].forEach(x => g.add(box(0.05, 0.22, 0.285, im.stickA, x, 0.13, 0)));
+  g.add(box(1.2, 0.24, 0.26, im.bench, 0, 0.12, 0));
+  // Rounded seat planks
+  for (const sz of [-0.08, 0.08]) {
+    g.add(box(1.24, 0.036, 0.145, im.benchTop, 0, 0.278, sz));
+  }
+  g.add(box(1.22, 0.16, 0.028, im.benchTop, 0, 0.40, -0.145));                  // contoured backrest plank
+  [-0.5, 0, 0.5].forEach(x => {
+    g.add(box(0.045, 0.26, 0.285, im.stickA, x, 0.13, 0));
+    g.add(box(0.04, 0.22, 0.032, im.stickA, x, 0.36, -0.152));                  // backrest stanchion
+  });
   return g;
 }
 
