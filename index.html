@@ -44,7 +44,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const BUILD = 'tweaks-18';   // shown on the start screen and panel so you can tell which copy is loaded
+const BUILD = 'tweaks-19';   // shown on the start screen and panel so you can tell which copy is loaded
 document.getElementById('build').textContent = 'build ' + BUILD;
 
 /* ============================== CONFIG ============================== */
@@ -239,7 +239,7 @@ const CONFIG = {
     fig8: { speedMin: 0.5, speedMax: 2.2, centerZ: -0.85,   // a glowing figure 8 on the floor and a ring that travels around it
       perDifficulty: { easy: { a: 0.9, b: 0.45, flipEvery: 0 }, medium: { a: 0.7, b: 0.36, flipEvery: 3 }, hard: { a: 0.5, b: 0.26, flipEvery: 1 } } },
     colorcall: { intervalSlow: 8, intervalFast: 2,          // seconds between colour calls at level 1 and 10
-      padZ: -0.75, padRadius: 0.27, padSpacing: 0.68, boardZ: -3.2, boardY: 1.5, boardW: 1.5, boardH: 0.88,
+      padZ: -0.75, padRadius: 0.27, padSpacing: 0.68, padFill: 0.2, ringWidth: 0.07,   // pads are see-through with a solid ring so the puck stays visible boardZ: -3.2, boardY: 1.5, boardW: 1.5, boardH: 0.88,
       perDifficulty: { easy: { pads: 3, stroop: false }, medium: { pads: 4, stroop: false }, hard: { pads: 4, stroop: true } } }
   },
   toeDrag: {                   // TOE DRAG: flat L shapes slide toward you
@@ -310,6 +310,7 @@ const state = {
   densityDA: 4,                // Dog Attack: how many animals, 1 to 10
   animal: 'dog',               // Dog Attack: dog | shark | trex
   levelSS: CONFIG.sticks.startLevel,   // Stick Traffic speed level
+  nudge: 0, playScale: 1, baseX: 0, baseZ: 0,   // fine centre offset (m, +right) and global play size
   page: 'main',                // main | picker | settings | summary
   pickTab: 'all', favs: [], theme: 'dark', uiSnd: true, haptics: true, fade: true, countdown: true,
   cdT: 0, cdNum: 0, summary: null, pressId: null, panelHot: false, fadeA: 1,
@@ -424,6 +425,8 @@ const SAVE_KEY = 'stickMR.v2';
     if (Number.isInteger(s.levelLV)) state.levelLV = clamp(s.levelLV, CONFIG.minLevel, CONFIG.maxLevel);
     if (Number.isInteger(s.levelSS)) state.levelSS = clamp(s.levelSS, CONFIG.minLevel, CONFIG.maxLevel);
     if (s.levelBeta && typeof s.levelBeta === 'object') for (const k of Object.keys(state.levelBeta)) if (Number.isInteger(s.levelBeta[k])) state.levelBeta[k] = clamp(s.levelBeta[k], CONFIG.minLevel, CONFIG.maxLevel);
+    if (Number.isFinite(s.nudge)) state.nudge = clamp(s.nudge, -0.5, 0.5);
+    if (Number.isFinite(s.playScale)) state.playScale = clamp(s.playScale, 0.6, 1.4);
     if (Array.isArray(s.favs)) state.favs = s.favs.filter(id => GAMES.some(g => g.id === id));
     if (s.theme === 'light' || s.theme === 'dark') state.theme = s.theme;
     for (const k of ['uiSnd', 'haptics', 'fade', 'countdown']) if (typeof s[k] === 'boolean') state[k] = s[k];
@@ -462,6 +465,7 @@ function saveSettings() {
       levelKA: state.levelKA, levelIN: state.levelIN, density: state.density,
       levelHU: state.levelHU, shots: state.shots, levelLV: state.levelLV,
       levelDA: state.levelDA, scaleDA: state.scaleDA, scaleLV: state.scaleLV,
+      nudge: state.nudge, playScale: state.playScale,
       favs: state.favs, theme: state.theme, uiSnd: state.uiSnd, haptics: state.haptics, fade: state.fade, countdown: state.countdown,
       levelBeta: state.levelBeta, levelOV: state.levelOV, levelBW: state.levelBW, bwGap: state.bwGap, levelTD: state.levelTD, tdMode: state.tdMode, tdSize: state.tdSize, tdSpacing: state.tdSpacing, levelSS: state.levelSS, stickMode: state.stickMode, levelGO: state.levelGO, levelST: state.levelST, shooters: state.shooters, densityST: state.densityST, widthST: state.widthST,
       kaDist: state.kaDist, kaShift: state.kaShift, shiftDA: state.shiftDA, shiftLV: state.shiftLV, densityDA: state.densityDA, animal: state.animal, game: state.game, panel: state.panelPose })); } catch (e) {}
@@ -490,6 +494,8 @@ scene.add(sun);
    Inside it: player at origin, forward is -Z, floor is Y = 0. */
 const world = new THREE.Group();
 scene.add(world);
+const uiRoot = new THREE.Group();               // the menu panel and countdown number live here: same place as the play area but never scaled
+scene.add(uiRoot);
 
 /* ---------- floor lane guides (semi-transparent so real tiles stay visible) ---------- */
 const guideMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.18,
@@ -1316,8 +1322,8 @@ function updateTreadmill(dt) {
 /* ============================== INSANITY ============================== */
 /* One wide lane (as wide as the treadmill's 3 lanes) packed with the same objects.
    Objects are scattered at random with a minimum clear gap between neighbours; the gap shrinks and the
-   count grows with the density level. A hidden, gently wandering open path is always kept clear, so even
-   at density 10 there is always a way through, but it needs toe drags and tight hands to follow it. */
+   count grows with the density level. There is no reserved route: the layout is random, so you read the clutter
+   as it comes and pick a way through (or not). Objects never overlap. */
 const IN = { items: [], path: [], nextChunk: 0, travel: 0, pathTarget: null, cover: {}, zamNext: 0, zamPending: false, zamSlots: [] };
 const IN_STRIPS = []; for (let c = -0.7; c < 0.71; c += 0.1) IN_STRIPS.push(Math.round(c * 10) / 10);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1413,7 +1419,7 @@ function tryPlaceInsanity(g, gap, half, forceX, forceD, forceS) {
     : d.xPick ? clamp(d.xPick(), -lim, lim) : (Math.random() * 2 - 1) * lim;
   const s = forceS !== undefined ? forceS + (Math.random() - 0.5) * 0.4 : g + Math.random() * IC.chunkLength;
   const caps = capsAt(d, x, s, th);
-  if (!capsClearOfPath(caps, half)) return false;               // keep the open route clear
+  // (no reserved route any more: objects go anywhere, as long as they never touch a neighbour)
   if (!forceD) for (const z of IN.zamSlots) {                   // keep room free for a Zamboni that is coming up
     if (z.done) continue;
     for (const k of caps) {
@@ -2906,9 +2912,9 @@ function buildColorCall() {
   const grp = new THREE.Group();
   for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) / 2) * C.padSpacing;
-    const pad = new THREE.Mesh(new THREE.CircleGeometry(C.padRadius, 40), new THREE.MeshBasicMaterial({ color: CC_COLORS[CC.order[i]].hex, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(C.padRadius, 40), new THREE.MeshBasicMaterial({ color: CC_COLORS[CC.order[i]].hex, transparent: true, opacity: C.padFill, depthWrite: false, side: THREE.DoubleSide }));
     pad.rotation.x = -Math.PI / 2; pad.position.set(x, 0.003, C.padZ); grp.add(pad);
-    const rg = new THREE.Mesh(new THREE.RingGeometry(C.padRadius * 0.92, C.padRadius, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+    const rg = new THREE.Mesh(new THREE.RingGeometry(C.padRadius - C.ringWidth, C.padRadius, 48), new THREE.MeshBasicMaterial({ color: CC_COLORS[CC.order[i]].hex, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
     rg.rotation.x = -Math.PI / 2; rg.position.set(x, 0.004, C.padZ); grp.add(rg);
   }
   CC.canvas = document.createElement('canvas'); CC.canvas.width = 512; CC.canvas.height = 300; CC.g2 = CC.canvas.getContext('2d');
@@ -3089,8 +3095,8 @@ const THEMES = {
   light: { bg: 'rgba(238,243,250,0.95)', box: '#d6e2f2', btn: '#bccfe8', dis: '#e3eaf4', text: '#14213d', sub: '#44587a', dim: '#6f82a0', accent: '#0b78b8', hoverText: '#ffffff', barOff: '#b3c3db', press: '#8fb2d6', gold: '#9a5b00' }
 };
 let T = THEMES[state.theme] || THEMES.dark;
-const CW = 1024, CH = 786;                       // the layout is designed on this grid; every mode uses the same rows: 372, 454, difficulty 536, buttons 622
-const panelH = () => 786;
+const CW = 1024, CH = 840;                       // the layout is designed on this grid; every mode uses the same rows: 372, 454, difficulty 536, buttons 622
+const panelH = () => 840;
 const UI_SCALE = CONFIG.panelScale;              // the panel is drawn this much bigger, but the text stays the same size in the world
 const canvas = document.createElement('canvas'); canvas.width = Math.round(CW * UI_SCALE); canvas.height = Math.round(CH * UI_SCALE);
 const ctx = canvas.getContext('2d');
@@ -3106,7 +3112,7 @@ const cdCanvas = document.createElement('canvas'); cdCanvas.width = 256; cdCanva
 const cdCtx = cdCanvas.getContext('2d');
 const cdTex = new THREE.CanvasTexture(cdCanvas);
 const cdMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: cdTex, transparent: true, depthTest: false, toneMapped: false }));
-cdMesh.position.set(0, 1.45, -1.8); cdMesh.renderOrder = 20; cdMesh.visible = false; world.add(cdMesh);
+cdMesh.position.set(0, 1.45, -1.8); cdMesh.renderOrder = 20; cdMesh.visible = false; uiRoot.add(cdMesh);
 function drawCdNumber(n) {
   cdCtx.clearRect(0, 0, 256, 256);
   cdCtx.fillStyle = 'rgba(10,18,34,0.72)'; cdCtx.beginPath(); cdCtx.arc(128, 128, 120, 0, Math.PI * 2); cdCtx.fill();
@@ -3124,7 +3130,7 @@ const panel = new THREE.Mesh(
   new THREE.MeshBasicMaterial({ map: panelTex, transparent: true, toneMapped: false, side: THREE.DoubleSide })
 );
 panel.rotation.order = 'YXZ';                  // turn to face you first, then tilt
-world.add(panel);
+uiRoot.add(panel);
 
 const treadmillOnly = () => state.game === 'treadmill';
 const insanityOnly = () => state.game === 'insanity';
@@ -3189,7 +3195,10 @@ const buttons = [
       show: () => hasDifficulty() && !(d === 'pro' && (state.game === 'onevone' || isBeta())) })),
   { id: 'reset',    x: 40,  get y() { return botY(); }, w: 300, h: 80,  label: 'RESET' },
   { id: 'menuhome', x: 356, get y() { return botY(); }, w: 312, h: 80,  label: 'MENU HOME' },
-  { id: 'recenter', x: 684, get y() { return botY(); }, w: 300, h: 80,  label: 'RECENTER' }
+  { id: 'recenter', x: 684, get y() { return botY(); }, w: 300, h: 80,  label: 'RECENTER' },
+  { id: 'nudgel', x: 684, y: 710, w: 92, h: 52, label: '◀' },
+  { id: 'nudgeval', x: 782, y: 710, w: 116, h: 52, label: () => (state.nudge > 0 ? '+' : '') + Math.round(state.nudge * 100) + ' cm' },
+  { id: 'nudger', x: 904, y: 710, w: 80, h: 52, label: '▶' }
 ];
 buttons.forEach(b => { const sh = b.show; b.show = () => state.page === 'main' && (!sh || sh()); });   // these belong to the main page only
 
@@ -3212,8 +3221,11 @@ const pageButtons = [
     { id: 'pick_' + g.id, get x() { return tileX(g.id); }, get y() { return tileY(g.id); }, w: 252, h: 58, label: g.short || g.name, tile: g, sel: () => state.game === g.id, show: () => onPicker() && tileIdx(g.id) >= 0 },
     { id: 'fav_' + g.id, get x() { return tileX(g.id) + 258; }, get y() { return tileY(g.id); }, w: 48, h: 58, label: () => state.favs.includes(g.id) ? '★' : '☆', sel: () => state.favs.includes(g.id), show: () => onPicker() && tileIdx(g.id) >= 0 }
   ]),
-  ...SETROWS.map((r, i) => ({ id: r.id, x: 664, y: 150 + i * 80, w: 320, h: 64, label: r.val, show: () => state.page === 'settings' })),
-  { id: 'pageback', x: 40, y: 640, w: 944, h: 70, label: 'BACK', show: () => state.page === 'picker' || state.page === 'settings' },
+  ...SETROWS.map((r, i) => ({ id: r.id, x: 664, y: 124 + i * 66, w: 320, h: 56, label: r.val, show: () => state.page === 'settings' })),
+  { id: 'play_down', x: 664, y: 124 + 5 * 66, w: 90, h: 56, label: '−', show: () => state.page === 'settings' },
+  { id: 'play_val', x: 760, y: 124 + 5 * 66, w: 136, h: 56, label: () => Math.round(state.playScale * 100) + '%', show: () => state.page === 'settings' },
+  { id: 'play_up', x: 902, y: 124 + 5 * 66, w: 82, h: 56, label: '+', show: () => state.page === 'settings' },
+  { id: 'pageback', x: 40, y: 690, w: 944, h: 70, label: 'BACK', show: () => state.page === 'picker' || state.page === 'settings' },
   { id: 'sumdone', x: 40, y: 560, w: 460, h: 90, label: 'DONE', show: () => state.page === 'summary' },
   { id: 'sumkeep', x: 524, y: 560, w: 460, h: 90, label: 'KEEP GOING', show: () => state.page === 'summary' }
 ];
@@ -3281,12 +3293,14 @@ function drawPage() {
   } else if (state.page === 'settings') {
     title('SETTINGS');
     SETROWS.forEach((r, i) => {
-      ctx.textAlign = 'left'; ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText(r.title, 40, 150 + i * 80 + 24);
-      ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText(r.sub, 40, 150 + i * 80 + 50);
+      ctx.textAlign = 'left'; ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText(r.title, 40, 124 + i * 66 + 22);
+      ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText(r.sub, 40, 124 + i * 66 + 46);
     });
-    drawLogo(86, 584, 1.7);
-    ctx.textAlign = 'left'; ctx.fillStyle = T.text; ctx.font = '800 28px system-ui, sans-serif'; ctx.fillText('SICKMITTS VR', 140, 570);
-    ctx.fillStyle = T.dim; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText('build ' + BUILD + '  ·  Beta modes are still being developed and tested', 140, 600);
+    ctx.textAlign = 'left'; ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText('PLAY SIZE', 40, 124 + 5 * 66 + 22);
+    ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText('stretches every game sideways and in depth (tap the % to reset)', 40, 124 + 5 * 66 + 46);
+    drawLogo(86, 612, 1.7);
+    ctx.textAlign = 'left'; ctx.fillStyle = T.text; ctx.font = '800 28px system-ui, sans-serif'; ctx.fillText('SICKMITTS VR', 140, 600);
+    ctx.fillStyle = T.dim; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText('build ' + BUILD + '  ·  Beta modes are still being developed and tested', 140, 630);
     ctx.textAlign = 'center';
   } else if (state.page === 'summary' && state.summary) {
     const m = state.summary;
@@ -3372,7 +3386,9 @@ function drawPanel() {
   ctx.fillText('Level ' + curLevel() + '  ·  ' + (state.game === 'colorcall' ? 'every ' + ccInterval(curLevel()).toFixed(1) + ' s' : shownSpeed().toFixed(1) + ' m/s') + '  ·  ' + extra, CW / 2, 236);
 
   ctx.fillStyle = T.dim; ctx.font = '500 20px system-ui, sans-serif';
-  if (!(ov || isBeta())) { ctx.font = '500 20px system-ui, sans-serif'; ctx.fillText(HELP[state.game][1], CW / 2, PH - 38); }
+  ctx.textAlign = 'right'; ctx.fillStyle = T.sub; ctx.font = '600 20px system-ui, sans-serif'; ctx.fillText('FINE-TUNE THE CENTER AFTER RECENTER', 664, 742);
+  ctx.textAlign = 'center'; ctx.fillStyle = T.dim;
+  if (!(ov || isBeta())) { ctx.font = '500 20px system-ui, sans-serif'; ctx.fillText(HELP[state.game][1], CW / 2, PH - 34); }
 
   ctx.textAlign = 'left'; ctx.fillStyle = T.sub;
   if (ka) {
@@ -3581,6 +3597,10 @@ function pagePress(id) {                                  // menu pages and head
   else if (id === 'set_haptics') { state.haptics = !state.haptics; saveSettings(); }
   else if (id === 'set_fade') { state.fade = !state.fade; saveSettings(); }
   else if (id === 'set_countdown') { state.countdown = !state.countdown; saveSettings(); }
+  else if (id === 'nudgel' || id === 'nudger') { state.nudge = clamp(Math.round((state.nudge + (id === 'nudger' ? 0.02 : -0.02)) * 100) / 100, -0.5, 0.5); applyWorldPose(); saveSettings(); }
+  else if (id === 'nudgeval') { state.nudge = 0; applyWorldPose(); saveSettings(); }
+  else if (id === 'play_down' || id === 'play_up') { state.playScale = clamp(Math.round((state.playScale + (id === 'play_up' ? 0.05 : -0.05)) * 100) / 100, 0.6, 1.4); applyPlayScale(); saveSettings(); }
+  else if (id === 'play_val') { state.playScale = 1; applyPlayScale(); saveSettings(); }
   else if (id === 'sumdone') { state.page = 'main'; state.summary = null; resetRun(); }
   else if (id === 'sumkeep') { state.page = 'main'; state.summary = null; }
   else hit = false;
@@ -3793,7 +3813,7 @@ function rayLocal(ctrl) {                       // controller ray in play-area c
   _ro.setFromMatrixPosition(ctrl.matrixWorld);
   _rd.set(0, 0, -1).applyMatrix4(tmpMat);
   _re.copy(_ro).add(_rd);
-  world.worldToLocal(_ro); world.worldToLocal(_re);
+  uiRoot.worldToLocal(_ro); uiRoot.worldToLocal(_re);
   _rd.copy(_re).sub(_ro);
 }
 function facePanel(hx, hy, hz) {                // turn the panel toward your head
@@ -3810,7 +3830,7 @@ function startDrag(c) {
   const h = pickButton(c);
   if (!h.onPanel || h.id) return false;         // only the background grabs; buttons still press normally
   rayLocal(c);
-  const hp = world.worldToLocal(h.point.clone());
+  const hp = uiRoot.worldToLocal(h.point.clone());
   drag.c = c; drag.dist = clamp(hp.distanceTo(_ro), 0.3, 4);
   drag.off.copy(panel.position).sub(hp);
   state.dragging = true; drawPanel();
@@ -3863,6 +3883,11 @@ for (let i = 0; i < 2; i++) {
 
 /* ============================== PLACEMENT ============================== */
 const _p = new THREE.Vector3(), _d = new THREE.Vector3();
+function applyWorldPose() {                      // play area = where you centred, shifted sideways by the fine-tune offset
+  const yaw = world.rotation.y;
+  world.position.set(state.baseX + Math.cos(yaw) * state.nudge, 0, state.baseZ - Math.sin(yaw) * state.nudge);
+}
+function applyPlayScale() { world.scale.set(state.playScale, 1, state.playScale); }   // global play size: width and depth, not height
 function placeWorld() {
   const cam = renderer.xr.getCamera();
   cam.getWorldPosition(_p);
@@ -3870,11 +3895,15 @@ function placeWorld() {
   if (_p.y < 0.3) return;                        // tracking not ready yet
   const yaw = Math.atan2(-_d.x, -_d.z);
   state.eyeHeight = clamp(_p.y, 1.0, 2.1);
-  world.position.set(_p.x, 0, _p.z);
+  state.baseX = _p.x; state.baseZ = _p.z;
+  uiRoot.position.set(_p.x, 0, _p.z); uiRoot.rotation.set(0, yaw, 0);
   world.rotation.set(0, yaw, 0);
+  applyWorldPose();
   placePanel(_p.y);
   state.needsPlace = false;
 }
+
+applyPlayScale();
 
 /* ============================== MAIN LOOP ============================== */
 const clock = new THREE.Clock();

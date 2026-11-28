@@ -15,6 +15,11 @@ The floating panel has the same layout in every game: the game name and speed co
 - **Session summary:** RESET after a run of 3 seconds or more shows a summary with the **time**, the game, the level and the difficulty. There is no puck tracking, so time is the only thing measured. **DONE** resets, **KEEP GOING** goes back to the paused run.
 - **Sounds and buzz:** a small click for each press, a rising tone for start and a falling tone for stop. The controller buzzes lightly when you point at a button and more firmly when you press.
 
+### Fine-tuning the center and play size
+
+- **Fine-tune the center:** under RECENTER there are ◀ and ▶ buttons. Recenter first, then nudge the play area 2 cm per press (up to 50 cm each way). The middle button shows the offset and resets it to 0. It is saved.
+- **Play size** (Settings page): 60% to 140% in 5% steps. It scales every game's play area sideways and in depth (not in height), so a game that stretches too wide can be shrunk in one place. Speeds scale with it. The menu and countdown number are not affected. It is saved.
+
 ## Game modes
 
 Use the ◀ ▶ arrows at the top of the floating panel to switch modes, or tap the game name for the picker (see **The menu**). Each mode remembers its own speed setting.
@@ -70,7 +75,7 @@ These four are marked **(BETA)** in the menu because they are new and still bein
 | **Slalom (Beta)** | Cones slide toward you, alternating left and right of your line. Weave the puck around each one. Speed 0.6 to 2.4 m/s. | Spacing 1.7 / 1.3 / 1.0 m and cones 0.40 / 0.34 / 0.28 m off centre. Hard picks sides at random. |
 | **Gates (Beta)** | Pairs of posts (red and blue) with a white tape across the gap slide toward you. Pull the puck through. Speed 0.6 to 2.2 m/s. | Gap 75 / 58 / 42 cm. Gates wander 0.5 / 0.65 / 0.8 m sideways and are angled 0 / 14 / 31 degrees. |
 | **Figure 8 (Beta)** | A cyan figure 8 lies on the floor about 0.85 m ahead and a yellow ring travels around it at a steady speed (0.5 to 2.2 m/s). Keep your puck on the ring. Nothing flashes. | Big / medium / tight 8. The ring reverses direction never / every 3 laps / every lap. |
-| **Color Call (Beta)** | Coloured pads lie on the floor in front of you. A board at the far end (3.2 m, eye height) shows a colour. Look up, then take the puck to the pad of that colour. A new colour every 8 s at level 1 down to every 2 s at level 10. Pad order is shuffled each reset. | 3 pads / 4 pads / 4 pads where the board shows a colour WORD in a different ink colour: go to the colour the word says. |
+| **Color Call (Beta)** | Coloured pads lie on the floor in front of you. A board at the far end (3.2 m, eye height) shows a colour. Look up, then take the puck to the pad of that colour. A new colour every 8 s at level 1 down to every 2 s at level 10. Pad order is shuffled each reset. The pads are see-through with a solid coloured ring (fill 20%, `padFill` and `ringWidth` in `CONFIG.beta.colorcall`), so you can still see your puck as it crosses them. | 3 pads / 4 pads / 4 pads where the board shows a colour WORD in a different ink colour: go to the colour the word says. |
 
 Tunables: `CONFIG.beta` (per-mode speeds, spacing, gap sizes, figure 8 size, pad and board placement).
 
@@ -119,9 +124,9 @@ The circle starts 3 ft in front of you. The **CIRCLE − / +** buttons move it c
 
 ### Insanity
 
-The guaranteed route through the clutter zig-zags across the lane and is kept narrow, and a guard watches every 0.35 m strip of the lane, adding a filler object whenever a strip has been empty too long. At the default density the longest empty stretch is about 3 to 8 m, instead of 40 to 50 m before, so there is no hiding in the middle.
+Objects are placed completely at random and never touch each other (at least 4 cm clear between neighbours at the busiest setting). There is no reserved route through the clutter any more, so you read it as it comes and choose your own way. A guard still watches every 0.35 m strip of the lane and adds a filler object whenever a strip has been empty too long, so there are no long open stretches.
 
-The **Zamboni** takes half the lane. It is placed on purpose: every 250 m or so of travel (about every 2 to 8 minutes, depending on speed) the open route swings out to one side and holds there, and a Zamboni goes in on the other half. That means it shows up at any density. It used to be picked at random like the other objects, but the winding route blocked almost every random spot, so it had practically stopped appearing. Tune with `insanity.zamEvery` (metres between Zambonis) and `zamFirst`.
+The **Zamboni** takes half the lane. It is placed on purpose: every 250 m or so of travel (about every 2 to 8 minutes, depending on speed) the layout holds one half of the lane clear and a Zamboni goes in on the other half. That means it shows up at any density. It used to be picked at random like the other objects, but the winding route blocked almost every random spot, so it had practically stopped appearing. Tune with `insanity.zamEvery` (metres between Zambonis) and `zamFirst`.
 
 One lane, as wide as three treadmill lanes (1.65 m), packed with objects of every size. Instead of switching lanes, you have to work through the clutter with toe drags and fancy handles.
 
