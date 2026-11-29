@@ -1040,120 +1040,205 @@ const im = {
   beacon: new THREE.MeshStandardMaterial({ color: 0xffa200, emissive: 0xff7a00, emissiveIntensity: 1.5 })
 };
 
-/* Curved flat hockey stick blade geometry (lying on XZ plane, pointing +X) */
+/* Curved L-shaped hockey stick blade geometry (heel at (0,0,0), blade bends ~72 deg off shaft along +Z/-X,
+   standing on its thin edge on Y=0 like a real stick resting on the ice) */
 const flatBladeGeo = (() => {
   const s = new THREE.Shape();
-  s.moveTo(0, -0.025);
-  s.lineTo(0.24, -0.036);
-  s.quadraticCurveTo(0.298, -0.032, 0.298, 0.002);
-  s.quadraticCurveTo(0.294, 0.036, 0.235, 0.038);
-  s.lineTo(0.01, 0.034);
-  s.quadraticCurveTo(-0.015, 0.028, -0.018, 0.0);
+  s.moveTo(0, 0);
+  s.lineTo(0.21, 0.002);
+  s.quadraticCurveTo(0.265, 0.008, 0.275, 0.042);
+  s.quadraticCurveTo(0.275, 0.068, 0.225, 0.072);
+  s.lineTo(0.015, 0.068);
+  s.quadraticCurveTo(-0.012, 0.064, -0.015, 0.025);
   s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.013, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
-  g.rotateX(Math.PI / 2);
-  g.translate(0, 0.014, 0);
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: 0.012,
+    bevelEnabled: true,
+    bevelThickness: 0.002,
+    bevelSize: 0.002,
+    bevelSegments: 2
+  });
+  g.translate(0, 0, -0.006);
   return g;
 })();
 const flatBladeTapeGeo = (() => {
   const s = new THREE.Shape();
-  s.moveTo(0.06, -0.028);
-  s.lineTo(0.24, -0.037);
-  s.quadraticCurveTo(0.299, -0.033, 0.299, 0.002);
-  s.quadraticCurveTo(0.295, 0.037, 0.235, 0.039);
-  s.lineTo(0.06, 0.035);
+  s.moveTo(0.055, -0.001);
+  s.lineTo(0.21, 0.001);
+  s.quadraticCurveTo(0.266, 0.007, 0.276, 0.042);
+  s.quadraticCurveTo(0.276, 0.069, 0.225, 0.073);
+  s.lineTo(0.055, 0.069);
   s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelEnabled: false });
-  g.rotateX(Math.PI / 2);
-  g.translate(0, 0.0155, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.015, bevelEnabled: false });
+  g.translate(0, 0, -0.0075);
   return g;
 })();
 
-function makeStick(L, shaftMat, bladeMat) {                  // a stick lying flat, handle at -X, blade at +X
-  const g = new THREE.Group(), ls = L - 0.26;
-  g.add(box(ls, 0.024, 0.032, shaftMat, -L / 2 + ls / 2, 0.012, 0));
-  g.add(box(0.14, 0.03, 0.038, im.tape, -L / 2 + 0.07, 0.015, 0));              // tape on the butt end
-  // Tapered hosel neck
-  g.add(box(0.09, 0.02, 0.036, shaftMat, -L / 2 + ls + 0.03, 0.010, 0.004));
+function makeStick(L, shaftMat, bladeMat) {                  // L-shaped stick lying on floor: shaft along X, blade bent ~72 deg off shaft
+  const g = new THREE.Group();
+  const ls = L * 0.78;
+  const shaft = box(ls, 0.024, 0.032, shaftMat, -L / 2 + ls / 2, 0.012, 0);
+  g.add(shaft);
+  g.add(box(0.13, 0.03, 0.038, im.tape, -L / 2 + 0.065, 0.015, 0));              // butt-end tape
+  const heelX = -L / 2 + ls;
+  const hosel = box(0.08, 0.022, 0.034, shaftMat, heelX + 0.025, 0.011, 0);
+  g.add(hosel);
+
   const blade = new THREE.Group();
-  blade.position.set(-L / 2 + ls + 0.06, 0, 0.005);
-  blade.rotation.y = 0.22;
+  blade.position.set(heelX + 0.055, 0.006, 0.004);
+  blade.rotation.y = -1.25;                                                    // ~72 deg bend off the +X shaft axis
   blade.add(new THREE.Mesh(flatBladeGeo, bladeMat));
   blade.add(new THREE.Mesh(flatBladeTapeGeo, im.tape));
   g.add(blade);
+
+  g.scale.setScalar(0.8);                                                      // 20% smaller
   return g;
 }
-function makeGoalieStick() {                                  // long shaft, contoured shoulder & wide flat paddle
-  const L = 1.55, g = new THREE.Group();
-  g.add(box(0.95, 0.028, 0.038, im.stickB, -L / 2 + 0.475, 0.014, 0));
-  g.add(box(0.15, 0.034, 0.044, im.tape, -L / 2 + 0.08, 0.017, 0));
-  g.add(box(0.09, 0.026, 0.042, im.tapeBlack, -L / 2 + 0.92, 0.013, 0));        // grip tape at paddle shoulder
-  // Contoured paddle & blade
+
+function makeGoalieStick() {                                  // L-shaped goalie stick with shaft, paddle & wide blade, 20% smaller
+  const L = 1.45, g = new THREE.Group();
+  const shaftLen = 0.88;
+  g.add(box(shaftLen, 0.028, 0.038, im.stickB, -L / 2 + shaftLen / 2, 0.014, 0));
+  g.add(box(0.14, 0.034, 0.044, im.tape, -L / 2 + 0.07, 0.017, 0));
+  g.add(box(0.08, 0.026, 0.042, im.tapeBlack, -L / 2 + shaftLen - 0.02, 0.013, 0));
+
   const paddleShape = new THREE.Shape();
   paddleShape.moveTo(0, -0.022);
   paddleShape.lineTo(0.08, -0.072);
   paddleShape.lineTo(0.42, -0.074);
-  paddleShape.lineTo(0.62, -0.055);
-  paddleShape.quadraticCurveTo(0.66, -0.01, 0.64, 0.068);
-  paddleShape.lineTo(0.40, 0.074);
+  paddleShape.lineTo(0.58, -0.055);
+  paddleShape.quadraticCurveTo(0.62, -0.01, 0.58, 0.068);
+  paddleShape.lineTo(0.38, 0.074);
   paddleShape.lineTo(0.08, 0.072);
   paddleShape.lineTo(0, 0.022);
   paddleShape.closePath();
-  const paddleGeo = new THREE.ExtrudeGeometry(paddleShape, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
+  const paddleGeo = new THREE.ExtrudeGeometry(paddleShape, {
+    depth: 0.018, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2
+  });
   paddleGeo.rotateX(Math.PI / 2);
   paddleGeo.translate(0, 0.019, 0);
-  g.add(mesh(paddleGeo, im.wood, L / 2 - 0.64, 0, 0));
-  g.add(box(0.04, 0.024, 0.152, im.tapeBlack, L / 2 - 0.5, 0.012, 0));
-  g.add(box(0.14, 0.024, 0.135, im.tapeBlack, L / 2 - 0.09, 0.012, 0.005));
+  g.add(mesh(paddleGeo, im.wood, -L / 2 + shaftLen, 0, 0));
+
+  const bladeGrp = new THREE.Group();
+  bladeGrp.position.set(-L / 2 + shaftLen + 0.54, 0, 0.04);
+  bladeGrp.rotation.y = -1.28;
+  bladeGrp.add(box(0.28, 0.088, 0.018, im.wood, 0.14, 0.044, 0));
+  bladeGrp.add(box(0.22, 0.092, 0.022, im.tapeBlack, 0.17, 0.046, 0));
+  g.add(bladeGrp);
+
+  g.scale.setScalar(0.8);                                                      // 20% smaller
   return g;
 }
-function makeCrossedSticks() {                                // two sticks lying across each other
+
+function makeCrossedSticks() {                                // two L-shaped sticks crossed over each other, 20% smaller
   const g = new THREE.Group();
-  const a = makeStick(1.4, im.stickA, im.stickA); a.rotation.y = 0.5; g.add(a);
-  const b = makeStick(1.3, im.stickB, im.stickC); b.rotation.y = -0.5; b.position.y = 0.026; g.add(b);
+  const a = makeStick(1.35, im.stickA, im.stickA);
+  a.rotation.y = 0.52;
+  g.add(a);
+  const b = makeStick(1.28, im.stickB, im.stickC);
+  b.rotation.y = -0.52;
+  b.position.y = 0.022;
+  g.add(b);
+  g.scale.setScalar(0.8);                                                      // 20% smaller
   return g;
 }
-function makeBag(bodyMat) {                                   // big hockey duffel, 0.95 m long, end pockets & carry straps
-  const g = new THREE.Group(), R = 0.17;
-  const body = cyl(R, R, 0.56, bodyMat, 0, R, 0, 20); body.rotation.z = Math.PI / 2; g.add(body);
-  // Side skate pockets with piping
-  [-0.28, 0.28].forEach(x => {
-    g.add(mesh(new THREE.SphereGeometry(R, 18, 12), bodyMat, x, R, 0));
-    const pipe = mesh(new THREE.TorusGeometry(R * 0.99, 0.007, 6, 20), mat.white, x, R, 0);
-    pipe.rotation.y = Math.PI / 2; g.add(pipe);
-  });
-  // Top U-flap zipper trim & webbing straps
-  g.add(box(0.42, 0.01, 0.16, im.strap, 0, R * 2 - 0.002, 0));
-  [-0.15, 0.15].forEach(x => {
-    const t = mesh(new THREE.TorusGeometry(R + 0.004, 0.012, 8, 22), im.strap, x, R, 0); t.rotation.y = Math.PI / 2; g.add(t);
-  });
-  // Padded Velcro handle wrap
-  const wrap = cyl(0.022, 0.022, 0.16, im.strap, 0, R * 2 + 0.022, 0, 10);
-  wrap.rotation.z = Math.PI / 2; g.add(wrap);
-  g.add(box(0.16, 0.09, 0.012, mat.white, 0, R + 0.02, R + 0.004));
-  g.scale.set(1, 0.85, 1.15);
-  return g;
-}
-function makeGoaliePad() {                                    // contoured pro goalie leg pad with knee rolls, thigh rise & boot channel
+
+function makeBag(bodyMat) {                                   // hockey locker bag: boxy profile, U-zipper, end pockets & straps
   const g = new THREE.Group();
-  // Main pad profile with slight curve at boot and thigh
-  g.add(box(0.88, 0.075, 0.29, im.padWhite, 0.02, 0.042, 0));
-  // Boot break angled tip (+X end)
-  const boot = box(0.16, 0.072, 0.28, im.padWhite, 0.44, 0.052, 0);
-  boot.rotation.z = 0.22; g.add(boot);
-  // Vertical outer roll bolsters
+  const W = 0.88, H = 0.30, D = 0.42, r = 0.045;
+  // Rounded-corner box extrusion for main bag body
+  const bagShape = new THREE.Shape();
+  const hw = W / 2 - 0.06, hd = D / 2 - 0.02, cr = 0.05;
+  bagShape.moveTo(-hw + cr, -hd);
+  bagShape.lineTo(hw - cr, -hd); bagShape.quadraticCurveTo(hw, -hd, hw, -hd + cr);
+  bagShape.lineTo(hw, hd - cr); bagShape.quadraticCurveTo(hw, hd, hw - cr, hd);
+  bagShape.lineTo(-hw + cr, hd); bagShape.quadraticCurveTo(-hw, hd, -hw, hd - cr);
+  bagShape.lineTo(-hw, -hd + cr); bagShape.quadraticCurveTo(-hw, -hd, -hw + cr, -hd);
+  const bodyGeo = new THREE.ExtrudeGeometry(bagShape, {
+    depth: H - 0.03, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3
+  });
+  bodyGeo.rotateX(-Math.PI / 2);
+  g.add(mesh(bodyGeo, bodyMat, 0, 0.015, 0));
+
+  // Bottom skid rails & rear wheels
+  for (const sz of [-0.15, 0.15]) {
+    g.add(box(W * 0.86, 0.014, 0.028, im.strap, 0, 0.007, sz));
+    const wh = cyl(0.032, 0.032, 0.024, im.rubber, -W / 2 + 0.06, 0.032, sz, 16);
+    wh.rotation.x = Math.PI / 2; g.add(wh);
+  }
+
+  // Left & right end pockets (slightly raised & distinct)
+  for (const sx of [-1, 1]) {
+    g.add(box(0.09, H * 0.78, D * 0.84, bodyMat, sx * (W / 2 + 0.025), H * 0.43, 0));
+    g.add(box(0.014, H * 0.68, D * 0.74, mat.white, sx * (W / 2 + 0.072), H * 0.44, 0));
+    g.add(box(0.06, 0.016, 0.08, im.strap, sx * (W / 2 + 0.025), H * 0.86, 0)); // end pull loop
+  }
+
+  // U-shaped top zipper track & center crest stripe
+  g.add(box(W * 0.74, 0.012, 0.018, mat.white, 0, H + 0.012, -D * 0.16));
+  g.add(box(W * 0.74, 0.012, 0.018, mat.white, 0, H + 0.012, D * 0.16));
+  g.add(box(0.018, 0.012, D * 0.34, mat.white, -W * 0.37, H + 0.012, 0));
+  g.add(box(0.018, 0.012, D * 0.34, mat.white, W * 0.37, H + 0.012, 0));
+  g.add(box(0.036, 0.014, 0.036, im.strap, 0.14, H + 0.018, D * 0.16)); // zipper pull
+
+  // Two clean carry straps wrapping over top & sides with Velcro handle grip
+  for (const sx of [-0.22, 0.22]) {
+    g.add(box(0.036, 0.014, D + 0.024, im.strap, sx, H + 0.016, 0));
+    g.add(box(0.036, H + 0.01, 0.014, im.strap, sx, (H + 0.01) / 2, D / 2 + 0.01));
+    g.add(box(0.036, H + 0.01, 0.014, im.strap, sx, (H + 0.01) / 2, -D / 2 - 0.01));
+  }
+  // Padded Velcro handle connecting the two straps on top
+  g.add(box(0.48, 0.018, 0.052, im.strap, 0, H + 0.026, 0));
+  g.add(box(0.16, 0.010, 0.024, mat.white, 0, H + 0.034, 0));
+
+  // Front ID / team badge window
+  g.add(box(0.18, 0.085, 0.014, mat.white, 0, H * 0.52, D / 2 + 0.012));
+  g.add(box(0.15, 0.058, 0.016, im.strap, 0, H * 0.52, D / 2 + 0.013));
+
+  g.scale.setScalar(0.95);
+  return g;
+}
+function makeGoaliePad() {                                    // hockey goalie leg pad: thigh rise, knee cradle, breaks & straps
+  const g = new THREE.Group();
+  // Main pad slab (laid flat on floor, extending along +X from thigh top to angled toe/boot)
+  const padShape = new THREE.Shape();
+  padShape.moveTo(-0.44, -0.145);
+  padShape.lineTo(0.34, -0.145);
+  padShape.lineTo(0.46, -0.09);
+  padShape.lineTo(0.46, 0.09);
+  padShape.lineTo(0.34, 0.145);
+  padShape.lineTo(-0.44, 0.145);
+  padShape.quadraticCurveTo(-0.47, 0, -0.44, -0.145);
+  const padGeo = new THREE.ExtrudeGeometry(padShape, {
+    depth: 0.068, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.012, bevelSegments: 3
+  });
+  padGeo.rotateX(-Math.PI / 2);
+  g.add(mesh(padGeo, im.padWhite, 0, 0.014, 0));
+
+  // Colored graphic panels & break lines across the face of the pad
+  g.add(box(0.24, 0.012, 0.275, mat.red, -0.26, 0.088, 0));       // thigh / upper shin graphic
+  g.add(box(0.016, 0.014, 0.285, im.strap, -0.12, 0.089, 0));     // knee break crease line
+  g.add(box(0.26, 0.012, 0.275, im.zBlue, 0.04, 0.088, 0));       // mid-shin graphic panel
+  g.add(box(0.016, 0.014, 0.285, im.strap, 0.20, 0.089, 0));      // lower break crease line
+  g.add(box(0.14, 0.012, 0.265, mat.red, 0.29, 0.088, 0));        // boot channel graphic
+
+  // Contoured knee cradle landing block on the face
+  const kneeBlock = box(0.16, 0.028, 0.21, im.padTan, -0.04, 0.096, 0);
+  kneeBlock.rotation.y = 0.04; g.add(kneeBlock);
+  g.add(box(0.12, 0.030, 0.07, im.padWhite, -0.04, 0.102, 0));
+
+  // Side outer roll & inner roll bolsters for realistic pad thickness
   for (const sz of [-1, 1]) {
-    const bolster = cyl(0.024, 0.024, 0.88, im.padWhite, 0.02, 0.072, sz * 0.132, 10);
+    const bolster = cyl(0.026, 0.026, 0.88, im.padWhite, -0.01, 0.056, sz * 0.148, 12);
     bolster.rotation.z = Math.PI / 2; g.add(bolster);
   }
-  // 4-roll knee stack & red/navy graphic accents
-  for (let i = 0; i < 4; i++) {
-    const roll = cyl(0.022, 0.022, 0.24, im.padTan, -0.34 + i * 0.045, 0.082, 0, 10);
-    roll.rotation.x = Math.PI / 2; g.add(roll);
-  }
-  g.add(box(0.32, 0.01, 0.24, mat.red, 0.12, 0.082, 0));
-  // Leather calf & knee straps
-  [-0.14, 0.06, 0.26].forEach(x => g.add(box(0.028, 0.088, 0.305, im.strap, x, 0.045, 0)));
+
+  // Straps & buckles along side edge
+  [-0.26, -0.04, 0.16, 0.34].forEach(x => {
+    g.add(box(0.032, 0.022, 0.32, im.strap, x, 0.052, 0));
+    g.add(box(0.042, 0.028, 0.038, mat.steel, x, 0.056, 0.155));
+  });
+
   return g;
 }
 function makeBucket() {                                       // heavy-duty puck bucket with padded lid rim, wire bail handle & pucks
@@ -1179,34 +1264,56 @@ function makeBucket() {                                       // heavy-duty puck
 const helmetSkirtMat = new THREE.MeshStandardMaterial({ color: im.helmet.color, roughness: 0.28, side: THREE.DoubleSide });
 const helmetHoleMat = new THREE.MeshBasicMaterial({ color: 0x050608 });
 const helmetVisorMat = new THREE.MeshStandardMaterial({ color: 0xc8ebff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
-function makeHelmet() {                                      // pro hockey helmet with crest ridge, rear occipital guard, ear loops & clear visor
+function makeHelmet() {                                      // hockey helmet: 2-piece adjustable shell, vents, ear loops & visor
   const g = new THREE.Group();
-  const SX = 0.115, SY = 0.125, SZ = 0.15, BASE = 0.045;
-  const shell = mesh(new THREE.SphereGeometry(1, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), im.helmet, 0, BASE, 0);
-  shell.scale.set(SX, SY, SZ); g.add(shell);
-  const skirt = mesh(new THREE.CylinderGeometry(1, 1, 1, 22, 1, true), helmetSkirtMat, 0, BASE / 2, 0);
-  skirt.scale.set(SX, BASE, SZ); g.add(skirt);
-  const rim = mesh(new THREE.TorusGeometry(1, 0.007, 6, 28), im.strap, 0, 0.004, 0);
-  rim.scale.set(SX, SZ, 1); rim.rotation.x = Math.PI / 2; g.add(rim);
-  // Top crest ridge & vents
-  g.add(box(0.044, 0.015, 0.20, im.helmet, 0, BASE + SY - 0.002, -0.008));
-  for (const vz of [-0.045, 0.015, 0.065]) g.add(box(0.068, 0.005, 0.013, im.strap, 0, BASE + SY + 0.002, vz));
-  // Front brow pad
-  const brow = mesh(new THREE.CylinderGeometry(1.01, 1.01, 0.022, 18, 1, true, -0.85, 1.7), mat.white, 0, 0.082, 0.003);
-  brow.scale.set(SX, 1, SZ); g.add(brow);
-  for (const sx of [-1, 1]) {
-    const hole = mesh(new THREE.CircleGeometry(0.026, 14), helmetHoleMat, sx * (SX - 0.0005), 0.072, 0.005);
-    hole.rotation.y = sx * Math.PI / 2; g.add(hole);
-    const loop = mesh(new THREE.TorusGeometry(0.027, 0.005, 6, 14), im.strap, sx * (SX + 0.003), 0.072, 0.005);
-    loop.rotation.y = Math.PI / 2; g.add(loop);
-    g.add(box(0.012, 0.048, 0.075, im.strap, sx * (SX + 0.002), 0.046, 0.005));
-    g.add(box(0.012, 0.004, 0.09, im.strap, sx * 0.095, 0.004, 0.105));
-    g.add(mesh(new THREE.SphereGeometry(0.008, 8, 6), im.cage, sx * 0.1, 0.082, 0.092));
+  const baseMat = im.helmet;
+  const linerMat = im.strap;
+
+  // Main front shell dome (elongated front-to-back like a hockey helmet, no hard-hat brim)
+  const frontDome = mesh(new THREE.SphereGeometry(0.118, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), baseMat, 0, 0.068, 0.018);
+  frontDome.scale.set(0.96, 0.92, 1.16);
+  g.add(frontDome);
+
+  // Rear overlapping shell dome (slides for helmet sizing)
+  const rearDome = mesh(new THREE.SphereGeometry(0.114, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), baseMat, 0, 0.066, -0.022);
+  rearDome.scale.set(0.94, 0.90, 1.08);
+  g.add(rearDome);
+
+  // Lower perimeter rim & dark comfort foam liner inside
+  const rim = mesh(new THREE.TorusGeometry(0.114, 0.008, 8, 28), linerMat, 0, 0.066, 0.002);
+  rim.scale.set(0.96, 1.14, 1); rim.rotation.x = Math.PI / 2; g.add(rim);
+  const innerFoam = mesh(new THREE.CylinderGeometry(0.104, 0.104, 0.055, 20, 1, true), linerMat, 0, 0.04, 0.005);
+  innerFoam.scale.set(0.94, 1, 1.10); g.add(innerFoam);
+
+  // Top ventilation channels (recessed dark slots along crown)
+  for (const vz of [-0.045, -0.01, 0.025, 0.06]) {
+    g.add(box(0.062, 0.008, 0.014, linerMat, 0, 0.172, vz));
   }
-  g.add(box(0.075, 0.01, 0.03, im.strap, 0, 0.006, 0.175));
-  g.add(box(0.055, 0.032, 0.014, im.strap, 0, 0.075, -SZ + 0.001));
-  const visor = mesh(new THREE.CylinderGeometry(1, 1, 0.072, 20, 1, true, -0.95, 1.9), helmetVisorMat, 0, 0.082, 0.004);
-  visor.scale.set(SX + 0.006, 1, SZ + 0.006); g.add(visor);
+  // Center crown ridge
+  g.add(box(0.024, 0.008, 0.15, baseMat, 0, 0.175, 0.008));
+
+  // Left & right side sizing dials + ear guard loops
+  for (const sx of [-1, 1]) {
+    // Side adjustment screw / dial
+    const dial = cyl(0.015, 0.015, 0.012, mat.steel, sx * 0.114, 0.095, -0.005, 14);
+    dial.rotation.z = Math.PI / 2; g.add(dial);
+    // Ear guard loop & dark ear opening
+    const earPad = mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.01, 14), helmetHoleMat, sx * 0.110, 0.068, 0.005);
+    earPad.rotation.z = Math.PI / 2; g.add(earPad);
+    const earLoop = mesh(new THREE.TorusGeometry(0.026, 0.005, 6, 16), linerMat, sx * 0.115, 0.068, 0.005);
+    earLoop.rotation.y = Math.PI / 2; g.add(earLoop);
+    // Chin strap dangling from ear guard
+    g.add(tube([sx * 0.11, 0.055, 0.01], [sx * 0.04, 0.008, 0.075], 0.004, linerMat));
+  }
+
+  // Curved polycarbonate visor in front (+Z)
+  const visorGeo = new THREE.CylinderGeometry(0.116, 0.110, 0.068, 22, 1, true, -0.78, 1.56);
+  const visor = mesh(visorGeo, helmetVisorMat, 0, 0.062, 0.022);
+  visor.scale.set(0.98, 1, 1.12);
+  visor.rotation.x = -0.14;
+  g.add(visor);
+
+  g.scale.setScalar(1.15);
   return g;
 }
 function buildNet(w, H, bh, D, r) {                           // goal net, opening toward +Z, centred on the origin
