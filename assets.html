@@ -190,6 +190,9 @@ const CONFIG = {
   sticks: { shaftLength: 1.1, bladeLength: 0.3, bladeAngle: 0.62, thickness: 0.03, shaftWidth: 0.032, bladeWidth: 0.075 }
 };
 const HC = CONFIG.headsUp, GC = CONFIG.getOut, SC = CONFIG.storm, BWC = CONFIG.bricks, TDC = CONFIG.toeDrag, STC = CONFIG.sticks;
+const HIP = 0.84;
+const _bladeP = { x: 0.16, y: 0.035, z: 0.96 };
+const lerp = (a, b, t) => a + (b - a) * t;
 const std = (color, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55 }, extra));
 const shadowGeo = new THREE.CircleGeometry(1, 28);
 
@@ -482,13 +485,7 @@ function makeMiniNet() {
     g.add(tube(P(x, H, 0), P(x, bh, -D), r, mat.redGloss));          // top side bars
     g.add(tube(P(x, 0, 0), P(x, 0, -D), r, mat.redGloss));           // base side bars
     g.add(tube(P(x, 0, -D), P(x, bh, -D), r, mat.redGloss));         // back posts
-    g.add(mesh(new THREE.SphereGeometry(r * 1.05, 10, 8), mat.redGloss, x, H, 0));
-  });
-  g.add(tube(P(-w, H, 0), P(w, H, 0), r, mat.redGloss));             // crossbar
-  g.add(tube(P(-w, bh, -D), P(w, bh, -D), r, mat.redGloss));         // back top bar
-  g.add(tube(P(-w, 0, -D), P(w, 0, -D), r, mat.redGloss));           // back base bar
-  g.add(tube(P(0, 0, -D), P(0, bh, -D), r * 0.75, mat.redGloss));    // center spine
-  // White twine skirt & netting
+
   g.add(quad(P(-w, 0, -D), P(w, 0, -D), P(w, bh, -D), P(-w, bh, -D), mat.net));
   g.add(quad(P(-w, H, 0), P(w, H, 0), P(w, bh, -D), P(-w, bh, -D), mat.net));
   g.add(quad(P(-w, 0, 0), P(-w, H, 0), P(-w, bh, -D), P(-w, 0, -D), mat.net));
@@ -500,7 +497,7 @@ function makeMiniNet() {
 }
 
 /* ---------- build templates once, clone per spawn (clones share geometry/materials) ---------- */
-const shadowGeo = new THREE.CircleGeometry(1, 28);
+
 const templates = [makeWaterBottle, makePylon, makeDynamite, makeSkates, makeGloves, makeMiniNet].map(fn => {
   const { obj, shadow } = fn();
   const s = new THREE.Mesh(shadowGeo, mat.shadow);
@@ -1181,6 +1178,12 @@ function makeDogModel(opts = {}) {
   barrel.add(spark);
   muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, 0.3); barrel.add(muzzle);
   barrel.rotation.order = 'YXZ';
+  }
+
+  const sh = new THREE.Mesh(shadowGeo, mat.shadow);
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sh.scale.setScalar(0.28); root.add(sh);
+  return { root, inner, head, ears, tail, legs, barrel, muzzle, spark };
+}
 
 /* ---------- the animals: each faces +Z with its feet on Y = 0 ---------- */
 const am = {
