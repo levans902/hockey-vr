@@ -52,7 +52,7 @@ window.addEventListener('error', function(e) {
 <script type="module">
 import * as THREE from 'three';
 
-const BUILD = 'tweaks-25';   // shown on the start screen and panel so you can tell which copy is loaded
+const BUILD = 'tweaks-26';   // shown on the start screen and panel so you can tell which copy is loaded
 document.getElementById('build').textContent = 'build ' + BUILD;
 
 /* ============================== CONFIG ============================== */
@@ -439,6 +439,7 @@ const GAME_META = {            // picker category (hands | deke | head | fun), s
   dogattack: { cat: 'fun' }, lava: { cat: 'fun', short: 'FLOOR IS LAVA' }
 };
 GAMES.forEach(g => Object.assign(g, GAME_META[g.id]));
+const SKILL_IDS = ['slalom', 'gates', 'fig8', 'colorcall', 'reach', 'cadence', 'memory', 'fakeescape', 'onehand'];
 const IC = CONFIG.insanity;
 const HC = CONFIG.headsUp;
 const curLevel = () => (state.game === 'keepaway' ? state.levelKA : state.game === 'insanity' ? state.levelIN
@@ -692,7 +693,7 @@ function applyKaCircle() {
 world.add(kaCircle);
 function applyGameVisuals() {
   rebuildLanes();                                   // N lanes, or one wide lane for Insanity
-  laneGroup.visible = !['keepaway', 'lava', 'dogattack', 'goaway', 'onevone', 'slalom', 'gates', 'fig8', 'colorcall'].includes(state.game);
+  laneGroup.visible = !(['keepaway', 'lava', 'dogattack', 'goaway', 'onevone'].includes(state.game) || isBeta());
   kaRing.visible = state.game === 'keepaway';
   kaCircle.visible = state.game === 'keepaway';
   applyKaCircle();
@@ -3480,7 +3481,6 @@ resetOneVsOne();
    FAKE & ESCAPE (Beta): a defender closes in with a set stick angle; fake one way and snap across.
    ONE-HAND CONTROL (Beta): smooth top-hand/one-hand weaves through flowing puck gates. */
 const BC = CONFIG.beta;
-const SKILL_IDS = ['slalom', 'gates', 'fig8', 'colorcall', 'reach', 'cadence', 'memory', 'fakeescape', 'onehand'];
 function isBeta() { return SKILL_IDS.includes(state.game); }
 function betaDiff() { return state.difficulty === 'easy' || state.difficulty === 'medium' ? state.difficulty : 'hard'; }   // PRO counts as hard
 function bSpeed(id, lvl) { return lerp(BC[id].speedMin, BC[id].speedMax, (clamp(lvl, 1, 10) - 1) / 9); }
