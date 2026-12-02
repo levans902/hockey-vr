@@ -233,6 +233,7 @@ const CONFIG = {
     startLevel: 3,
     speedMin: 0.6, speedMax: 2.6,              // m/s at level 1 and 10 (the defender's cruising speed)
     spawnDist: 5.5, exitZ: 1.6,                // metres ahead where he appears / metres behind you where he is removed
+    commitDist: 0.9144,                        // 3 ft in front of you: lock lateral target and stop chasing
     pauseMin: 0.5, pauseMax: 1.2,              // seconds of empty ice between defenders (shrinks a little at high levels)
     scale: 1.0,                                // defender size
     perDifficulty: {
@@ -1074,7 +1075,44 @@ const flatBladeTapeGeo = (() => {
   return g;
 })();
 
-function makeStick(L, shaftMat, bladeMat) {                  // L-shaped stick lying on floor: shaft along X, blade bent ~72 deg off shaft
+const aidPipeMat = std(0x1f75fe, { roughness: 0.38, metalness: 0.2 });
+function makeStickhandlingAid() {
+  const hc = (typeof HC !== 'undefined' && HC) || CONFIG.headsUp;
+  const g = new THREE.Group();
+  const h = hc.podHeight, r = hc.podRadius, L = hc.aidLength;
+  const lipGeo = new THREE.RingGeometry(0.03, 0.04, 20);
+  const holeGeo = new THREE.CircleGeometry(0.03, 20);
+  const sLipGeo = new THREE.RingGeometry(0.02, 0.028, 16);
+  const sHoleGeo = new THREE.CircleGeometry(0.02, 16);
+  const blackPodMat = std(0x1a1d23, { roughness: 0.45 });
+  const rimMat = std(0x2d3139, { roughness: 0.5 });
+  const holeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+
+  for (const sg of [-1, 1]) {
+    const p = new THREE.Group();
+    p.add(cyl(r, r, h, blackPodMat, 0, h / 2, 0, 28));
+    const lip = mesh(lipGeo, rimMat, 0, h + 0.001, 0);
+    lip.rotation.x = -Math.PI / 2; p.add(lip);
+    const hole = mesh(holeGeo, holeMat, 0, h + 0.0015, 0);
+    hole.rotation.x = -Math.PI / 2; p.add(hole);
+    const sLip = mesh(sLipGeo, rimMat, r + 0.001, h * 0.45, 0);
+    sLip.rotation.y = Math.PI / 2; p.add(sLip);
+    const sHole = mesh(sHoleGeo, holeMat, r + 0.0015, h * 0.45, 0);
+    sHole.rotation.y = Math.PI / 2; p.add(sHole);
+    const sh = new THREE.Mesh(shadowGeo, mat.shadow);
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sh.scale.setScalar(r * 1.5);
+    p.add(sh);
+    p.position.x = sg * L / 2;
+    p.rotation.y = Math.random() * Math.PI * 2;
+    g.add(p);
+  }
+  const rod = cyl(hc.rodRadius, hc.rodRadius, L, aidPipeMat, 0, hc.rodHeight, 0, 14);
+  rod.rotation.z = Math.PI / 2;
+  g.add(rod);
+  return g;
+}
+
+function makeStick(L, shaftMat, bladeMat) {                  // L-shaped stick flat on floor: shaft along X, blade flat on XZ bent ~72 deg off shaft
   const g = new THREE.Group();
   const ls = L * 0.78;
   const shaft = box(ls, 0.024, 0.032, shaftMat, -L / 2 + ls / 2, 0.012, 0);
@@ -1084,18 +1122,24 @@ function makeStick(L, shaftMat, bladeMat) {                  // L-shaped stick l
   const hosel = box(0.08, 0.022, 0.034, shaftMat, heelX + 0.025, 0.011, 0);
   g.add(hosel);
 
+  // Rotate blade mesh (-Math.PI / 2 around X) so its wide face lies flat on the XZ ground plane like the shaft
   const blade = new THREE.Group();
-  blade.position.set(heelX + 0.055, 0.006, 0.004);
-  blade.rotation.y = -1.25;                                                    // ~72 deg bend off the +X shaft axis
-  blade.add(new THREE.Mesh(flatBladeGeo, bladeMat));
-  blade.add(new THREE.Mesh(flatBladeTapeGeo, im.tape));
+  blade.position.set(heelX + 0.055, 0.008, 0.004);
+  blade.rotation.y = -1.25;                                                    // ~72 deg L-bend off the +X shaft axis
+  const bMesh = new THREE.Mesh(flatBladeGeo, bladeMat);
+  bMesh.rotation.x = -Math.PI / 2;
+  bMesh.position.y = 0.006;
+  const bTape = new THREE.Mesh(flatBladeTapeGeo, im.tape);
+  bTape.rotation.x = -Math.PI / 2;
+  bTape.position.y = 0.0075;
+  blade.add(bMesh, bTape);
   g.add(blade);
 
   g.scale.setScalar(0.8);                                                      // 20% smaller
   return g;
 }
 
-function makeGoalieStick() {                                  // L-shaped goalie stick with shaft, paddle & wide blade, 20% smaller
+function makeGoalieStick() {                                  // L-shaped goalie stick flat on floor, 20% smaller
   const L = 1.45, g = new THREE.Group();
   const shaftLen = 0.88;
   g.add(box(shaftLen, 0.028, 0.038, im.stickB, -L / 2 + shaftLen / 2, 0.014, 0));
@@ -1119,11 +1163,12 @@ function makeGoalieStick() {                                  // L-shaped goalie
   paddleGeo.translate(0, 0.019, 0);
   g.add(mesh(paddleGeo, im.wood, -L / 2 + shaftLen, 0, 0));
 
+  // Blade laid flat on its wide face against the ground plane (0.088 wide across XZ, 0.018 thick along Y)
   const bladeGrp = new THREE.Group();
   bladeGrp.position.set(-L / 2 + shaftLen + 0.54, 0, 0.04);
   bladeGrp.rotation.y = -1.28;
-  bladeGrp.add(box(0.28, 0.088, 0.018, im.wood, 0.14, 0.044, 0));
-  bladeGrp.add(box(0.22, 0.092, 0.022, im.tapeBlack, 0.17, 0.046, 0));
+  bladeGrp.add(box(0.28, 0.018, 0.088, im.wood, 0.14, 0.009, 0));
+  bladeGrp.add(box(0.22, 0.022, 0.092, im.tapeBlack, 0.17, 0.011, 0));
   g.add(bladeGrp);
 
   g.scale.setScalar(0.8);                                                      // 20% smaller
@@ -1167,12 +1212,6 @@ function makeBag(bodyMat) {                                   // hockey locker b
     wh.rotation.x = Math.PI / 2; g.add(wh);
   }
 
-  // Left & right end pockets (slightly raised & distinct)
-  for (const sx of [-1, 1]) {
-    g.add(box(0.09, H * 0.78, D * 0.84, bodyMat, sx * (W / 2 + 0.025), H * 0.43, 0));
-    g.add(box(0.014, H * 0.68, D * 0.74, mat.white, sx * (W / 2 + 0.072), H * 0.44, 0));
-    g.add(box(0.06, 0.016, 0.08, im.strap, sx * (W / 2 + 0.025), H * 0.86, 0)); // end pull loop
-  }
 
   // U-shaped top zipper track & center crest stripe
   g.add(box(W * 0.74, 0.012, 0.018, mat.white, 0, H + 0.012, -D * 0.16));
@@ -1198,47 +1237,91 @@ function makeBag(bodyMat) {                                   // hockey locker b
   g.scale.setScalar(0.95);
   return g;
 }
-function makeGoaliePad() {                                    // hockey goalie leg pad: thigh rise, knee cradle, breaks & straps
+function makeStanleyCup() {                                 // Tall Stanley Cup trophy with stacked lower tiers, engraved rings & flared bowl
   const g = new THREE.Group();
-  // Main pad slab (laid flat on floor, extending along +X from thigh top to angled toe/boot)
-  const padShape = new THREE.Shape();
-  padShape.moveTo(-0.44, -0.145);
-  padShape.lineTo(0.34, -0.145);
-  padShape.lineTo(0.46, -0.09);
-  padShape.lineTo(0.46, 0.09);
-  padShape.lineTo(0.34, 0.145);
-  padShape.lineTo(-0.44, 0.145);
-  padShape.quadraticCurveTo(-0.47, 0, -0.44, -0.145);
-  const padGeo = new THREE.ExtrudeGeometry(padShape, {
-    depth: 0.068, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.012, bevelSegments: 3
+  const cupSilver = std(0xe6edf4, { metalness: 0.92, roughness: 0.16 });
+  const cupBandMetal = std(0xb8c3cf, { metalness: 0.90, roughness: 0.22 });
+  const cupLipMetal = std(0xf2f6fa, { metalness: 0.94, roughness: 0.14 });
+
+  // Engraved names/lines texture for the stacked lower barrel rings
+  const ec = document.createElement('canvas'); ec.width = 256; ec.height = 64;
+  const eg = ec.getContext('2d');
+  eg.fillStyle = '#dde4ec'; eg.fillRect(0, 0, 256, 64);
+  eg.fillStyle = 'rgba(70, 82, 96, 0.32)';
+  for (let y = 8; y < 60; y += 7) {
+    for (let x = 8; x < 248; x += 26) {
+      eg.fillRect(x, y, 18, 2.2);
+    }
+  }
+  const engraveTex = new THREE.CanvasTexture(ec);
+  engraveTex.wrapS = engraveTex.wrapT = THREE.RepeatWrapping;
+  engraveTex.repeat.set(3, 1);
+  engraveTex.colorSpace = THREE.SRGBColorSpace;
+  const engraveMat = new THREE.MeshStandardMaterial({
+    map: engraveTex, metalness: 0.88, roughness: 0.24
   });
-  padGeo.rotateX(-Math.PI / 2);
-  g.add(mesh(padGeo, im.padWhite, 0, 0.014, 0));
 
-  // Colored graphic panels & break lines across the face of the pad
-  g.add(box(0.24, 0.012, 0.275, mat.red, -0.26, 0.088, 0));       // thigh / upper shin graphic
-  g.add(box(0.016, 0.014, 0.285, im.strap, -0.12, 0.089, 0));     // knee break crease line
-  g.add(box(0.26, 0.012, 0.275, im.zBlue, 0.04, 0.088, 0));       // mid-shin graphic panel
-  g.add(box(0.016, 0.014, 0.285, im.strap, 0.20, 0.089, 0));      // lower break crease line
-  g.add(box(0.14, 0.012, 0.265, mat.red, 0.29, 0.088, 0));        // boot channel graphic
+  // Tall profile (~0.56 m tall before scale): stepped base -> tall stacked barrel tiers -> neck -> flared bowl
+  const cupPts = [
+    [0.001, 0.000],
+    [0.128, 0.000],
+    [0.128, 0.018],
+    [0.114, 0.028],
+    [0.106, 0.042],
+    // Tier 1 (lowest wide barrel ring)
+    [0.108, 0.108],
+    [0.102, 0.116],
+    // Tier 2
+    [0.104, 0.182],
+    [0.098, 0.190],
+    // Tier 3
+    [0.100, 0.256],
+    [0.094, 0.264],
+    // Tier 4
+    [0.096, 0.326],
+    [0.088, 0.336],
+    // Upper tapered transition into narrow stem/neck
+    [0.056, 0.376],
+    [0.032, 0.405],
+    [0.030, 0.445],
+    [0.044, 0.465],
+    // Flared upper bowl
+    [0.098, 0.505],
+    [0.132, 0.548],
+    [0.138, 0.560],
+    [0.128, 0.562],
+    [0.092, 0.514],
+    [0.001, 0.502]
+  ];
+  g.add(latheMesh(cupPts, cupSilver, 32));
 
-  // Contoured knee cradle landing block on the face
-  const kneeBlock = box(0.16, 0.028, 0.21, im.padTan, -0.04, 0.096, 0);
-  kneeBlock.rotation.y = 0.04; g.add(kneeBlock);
-  g.add(box(0.12, 0.030, 0.07, im.padWhite, -0.04, 0.102, 0));
-
-  // Side outer roll & inner roll bolsters for realistic pad thickness
-  for (const sz of [-1, 1]) {
-    const bolster = cyl(0.026, 0.026, 0.88, im.padWhite, -0.01, 0.056, sz * 0.148, 12);
-    bolster.rotation.z = Math.PI / 2; g.add(bolster);
+  // Stacked barrel ring sleeves & seam divider rings along the tall lower body
+  const tierHeights = [
+    [0.075, 0.062, 0.1085],
+    [0.149, 0.062, 0.1055],
+    [0.223, 0.062, 0.1015],
+    [0.295, 0.056, 0.0975]
+  ];
+  for (const [cy, th, rad] of tierHeights) {
+    g.add(cyl(rad, rad, th, engraveMat, 0, cy, 0, 28));
   }
 
-  // Straps & buckles along side edge
-  [-0.26, -0.04, 0.16, 0.34].forEach(x => {
-    g.add(box(0.032, 0.022, 0.32, im.strap, x, 0.052, 0));
-    g.add(box(0.042, 0.028, 0.038, mat.steel, x, 0.056, 0.155));
-  });
+  // Seam divider rings between every tier and upper neck collar
+  const seamYs = [0.042, 0.112, 0.186, 0.260, 0.331, 0.415, 0.455];
+  for (let i = 0; i < seamYs.length; i++) {
+    const sy = seamYs[i];
+    const sr = i < 4 ? (0.109 - i * 0.003) : (i === 4 ? 0.096 : 0.036);
+    const seam = mesh(new THREE.TorusGeometry(sr, 0.0042, 8, 32), cupBandMetal, 0, sy, 0);
+    seam.rotation.x = Math.PI / 2;
+    g.add(seam);
+  }
 
+  // Rolled lip rim at top of bowl
+  const lipRim = mesh(new THREE.TorusGeometry(0.133, 0.0055, 10, 36), cupLipMetal, 0, 0.561, 0);
+  lipRim.rotation.x = Math.PI / 2;
+  g.add(lipRim);
+
+  g.scale.setScalar(0.92);
   return g;
 }
 function makeBucket() {                                       // heavy-duty puck bucket with padded lid rim, wire bail handle & pucks
@@ -1264,56 +1347,119 @@ function makeBucket() {                                       // heavy-duty puck
 const helmetSkirtMat = new THREE.MeshStandardMaterial({ color: im.helmet.color, roughness: 0.28, side: THREE.DoubleSide });
 const helmetHoleMat = new THREE.MeshBasicMaterial({ color: 0x050608 });
 const helmetVisorMat = new THREE.MeshStandardMaterial({ color: 0xc8ebff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
-function makeHelmet() {                                      // hockey helmet: 2-piece adjustable shell, vents, ear loops & visor
+function makeHockeyJersey() {                               // Red hockey jersey with outward 3/4 sleeves, black double stripes & Canada crest
   const g = new THREE.Group();
-  const baseMat = im.helmet;
-  const linerMat = im.strap;
+  const redCloth = std(0xb8141e, { roughness: 0.68 });
+  const redTrim = std(0x9c0f18, { roughness: 0.62 });
+  const blackStripe = std(0x12151c, { roughness: 0.65 });
+  const cuffMat = std(0x161922, { roughness: 0.72 });
 
-  // Main front shell dome (elongated front-to-back like a hockey helmet, no hard-hat brim)
-  const frontDome = mesh(new THREE.SphereGeometry(0.118, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), baseMat, 0, 0.068, 0.018);
-  frontDome.scale.set(0.96, 0.92, 1.16);
-  g.add(frontDome);
+  // Torso body (contoured hockey sweater cut with slight taper & rounded hem)
+  const torsoPts = [
+    [0.001, 0.00], [0.235, 0.01], [0.245, 0.06], [0.222, 0.18],
+    [0.212, 0.34], [0.248, 0.48], [0.236, 0.56], [0.112, 0.60], [0.001, 0.60]
+  ];
+  g.add(latheMesh(torsoPts, redCloth, 24, 1.08, 0.64));
 
-  // Rear overlapping shell dome (slides for helmet sizing)
-  const rearDome = mesh(new THREE.SphereGeometry(0.114, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), baseMat, 0, 0.066, -0.022);
-  rearDome.scale.set(0.94, 0.90, 1.08);
-  g.add(rearDome);
+  // Black double stripes near lower hem
+  const hemBand1 = latheMesh([[0.246, 0.045], [0.241, 0.072]], redCloth, 24, 1.09, 0.65);
+  hemBand1.material = blackStripe;
+  g.add(hemBand1);
+  const hemBand2 = latheMesh([[0.239, 0.092], [0.234, 0.118]], redCloth, 24, 1.09, 0.65);
+  hemBand2.material = blackStripe;
+  g.add(hemBand2);
 
-  // Lower perimeter rim & dark comfort foam liner inside
-  const rim = mesh(new THREE.TorusGeometry(0.114, 0.008, 8, 28), linerMat, 0, 0.066, 0.002);
-  rim.scale.set(0.96, 1.14, 1); rim.rotation.x = Math.PI / 2; g.add(rim);
-  const innerFoam = mesh(new THREE.CylinderGeometry(0.104, 0.104, 0.055, 20, 1, true), linerMat, 0, 0.04, 0.005);
-  innerFoam.scale.set(0.94, 1, 1.10); g.add(innerFoam);
+  // Contoured collar ring at neckline
+  const collar = mesh(new THREE.TorusGeometry(0.105, 0.016, 10, 24), redTrim, 0, 0.592, 0.008);
+  collar.rotation.x = Math.PI / 2 + 0.15;
+  g.add(collar);
 
-  // Top ventilation channels (recessed dark slots along crown)
-  for (const vz of [-0.045, -0.01, 0.025, 0.06]) {
-    g.add(box(0.062, 0.008, 0.014, linerMat, 0, 0.172, vz));
-  }
-  // Center crown ridge
-  g.add(box(0.024, 0.008, 0.15, baseMat, 0, 0.175, 0.008));
-
-  // Left & right side sizing dials + ear guard loops
+  // Left & right sleeves angled OUTWARD (~28 deg) and reaching ~3/4 down the jersey
   for (const sx of [-1, 1]) {
-    // Side adjustment screw / dial
-    const dial = cyl(0.015, 0.015, 0.012, mat.steel, sx * 0.114, 0.095, -0.005, 14);
-    dial.rotation.z = Math.PI / 2; g.add(dial);
-    // Ear guard loop & dark ear opening
-    const earPad = mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.01, 14), helmetHoleMat, sx * 0.110, 0.068, 0.005);
-    earPad.rotation.z = Math.PI / 2; g.add(earPad);
-    const earLoop = mesh(new THREE.TorusGeometry(0.026, 0.005, 6, 16), linerMat, sx * 0.115, 0.068, 0.005);
-    earLoop.rotation.y = Math.PI / 2; g.add(earLoop);
-    // Chin strap dangling from ear guard
-    g.add(tube([sx * 0.11, 0.055, 0.01], [sx * 0.04, 0.008, 0.075], 0.004, linerMat));
+    const sleeveGrp = new THREE.Group();
+    sleeveGrp.position.set(sx * 0.248, 0.51, 0);
+    sleeveGrp.rotation.z = sx * 0.48;   // +sx tilts -Y outward toward sx * +X
+    sleeveGrp.rotation.x = 0.06;
+
+    // Rounded shoulder cap so the sleeve joins the shoulder smoothly
+    const shCap = mesh(new THREE.SphereGeometry(0.080, 16, 12), redCloth, 0, 0, 0);
+    shCap.scale.set(1.0, 0.9, 0.92);
+    sleeveGrp.add(shCap);
+
+    // Tapered sleeve cylinder (0.36 m long -> ~3/4 down the torso)
+    const slv = cyl(0.080, 0.062, 0.36, redCloth, 0, -0.18, 0, 18);
+    slv.scale.z = 0.92;
+    sleeveGrp.add(slv);
+
+    // Double black stripes around mid/lower sleeve
+    const sBand1 = cyl(0.072, 0.069, 0.026, blackStripe, 0, -0.195, 0, 18);
+    sBand1.scale.z = 0.93;
+    const sBand2 = cyl(0.068, 0.065, 0.024, blackStripe, 0, -0.238, 0, 18);
+    sBand2.scale.z = 0.93;
+    sleeveGrp.add(sBand1, sBand2);
+
+    // Ribbed cuff at sleeve end
+    const cuff = cyl(0.062, 0.064, 0.038, cuffMat, 0, -0.37, 0, 18);
+    cuff.scale.z = 0.92;
+    sleeveGrp.add(cuff);
+
+    g.add(sleeveGrp);
   }
 
-  // Curved polycarbonate visor in front (+Z)
-  const visorGeo = new THREE.CylinderGeometry(0.116, 0.110, 0.068, 22, 1, true, -0.78, 1.56);
-  const visor = mesh(visorGeo, helmetVisorMat, 0, 0.062, 0.022);
-  visor.scale.set(0.98, 1, 1.12);
-  visor.rotation.x = -0.14;
-  g.add(visor);
+  // Front Canada crest emblem (maple leaf + CANADA lettering on chest)
+  const cc = document.createElement('canvas'); cc.width = 256; cc.height = 256;
+  const cg = cc.getContext('2d');
+  cg.clearRect(0, 0, 256, 256);
 
-  g.scale.setScalar(1.15);
+  // White & red shield crest background
+  cg.fillStyle = '#f8fafc';
+  cg.beginPath();
+  cg.arc(128, 122, 86, 0, Math.PI * 2);
+  cg.fill();
+  cg.lineWidth = 8;
+  cg.strokeStyle = '#111827';
+  cg.stroke();
+
+  // Red maple leaf silhouette in center of crest
+  cg.fillStyle = '#d91624';
+  cg.beginPath();
+  cg.moveTo(128, 52);
+  cg.lineTo(142, 84);
+  cg.lineTo(166, 76);
+  cg.lineTo(158, 104);
+  cg.lineTo(186, 110);
+  cg.lineTo(162, 132);
+  cg.lineTo(170, 154);
+  cg.lineTo(134, 144);
+  cg.lineTo(134, 174);
+  cg.lineTo(122, 174);
+  cg.lineTo(122, 144);
+  cg.lineTo(86, 154);
+  cg.lineTo(94, 132);
+  cg.lineTo(70, 110);
+  cg.lineTo(98, 104);
+  cg.lineTo(90, 76);
+  cg.lineTo(114, 84);
+  cg.closePath();
+  cg.fill();
+
+  // "CANADA" banner text inside bottom of crest
+  cg.fillStyle = '#111827';
+  cg.font = '900 22px Arial, sans-serif';
+  cg.textAlign = 'center';
+  cg.textBaseline = 'middle';
+  cg.fillText('CANADA', 128, 184);
+
+  const crestTex = new THREE.CanvasTexture(cc);
+  crestTex.colorSpace = THREE.SRGBColorSpace;
+  const crestMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.16, 0.16),
+    new THREE.MeshStandardMaterial({ map: crestTex, transparent: true, roughness: 0.45 })
+  );
+  crestMesh.position.set(0, 0.37, 0.172);
+  g.add(crestMesh);
+
+  g.scale.setScalar(0.95);
   return g;
 }
 function buildNet(w, H, bh, D, r) {                           // goal net, opening toward +Z, centred on the origin
@@ -1407,16 +1553,17 @@ templates.forEach((tpl, i) => {
   { obj: () => makeStick(1.0, im.stickB, im.stickA), L: 1.0, r: 0.06, ang: angStick, weight: 1.0, sh: [0.5, 0.06] },
   { obj: makeGoalieStick, L: 1.55, r: 0.075, ang: angStick, weight: 1.0, sh: [0.78, 0.08] },
   { obj: makeCrossedSticks, caps: crossCaps, ang: angAny, weight: 1.1, sh: [0.7, 0.55] },
-  { obj: () => makeBag(im.bagRed), L: 1.0, r: 0.2, ang: angAny, weight: 1.0, sh: [0.5, 0.25] },
-  { obj: () => makeBag(im.bagNavy), L: 1.0, r: 0.2, ang: angAny, weight: 1.0, sh: [0.5, 0.25] },
-  { obj: makeGoaliePad, L: 0.96, r: 0.155, ang: angAny, weight: 1.2, sh: [0.5, 0.18] },
+  { obj: () => makeBag(im.bagRed), L: 0.88, r: 0.2, ang: angAny, weight: 1.0, sh: [0.46, 0.25] },
+  { obj: () => makeBag(im.bagNavy), L: 0.88, r: 0.2, ang: angAny, weight: 1.0, sh: [0.46, 0.25] },
+  { obj: makeStanleyCup, L: 0.26, r: 0.13, ang: angAny, weight: 1.2, sh: [0.17, 0.17] },
   { obj: makeBench, L: 1.24, r: 0.16, ang: angStick, weight: 1.0, sh: [0.65, 0.2] },
   { obj: makeBucket, caps: [{ x0: 0, z0: 0, x1: 0, z1: 0, r: 0.18 }], ang: angAny, weight: 0.5, sh: [0.21, 0.21] },
-  { obj: makeHelmet, caps: [{ x0: 0, z0: 0, x1: 0, z1: 0, r: 0.15 }], ang: angAny, weight: 0.5, sh: [0.19, 0.19] },
+  { obj: makeStickhandlingAid, L: 0.88, r: 0.105, ang: angStick, weight: 0.9, sh: [0.46, 0.14] },
+  { obj: makeHockeyJersey, L: 0.72, r: 0.16, ang: angAny, weight: 0.65, sh: [0.36, 0.18] },
   { obj: makeWideNet, L: 1.1, r: 0.25, ang: angNet, weight: 1.5, sh: [0.6, 0.3] },
   { obj: makeZamboni, L: 1.5, r: 0.42, ang: angZam, weight: 0, sh: [0.8, 0.46],   // placed on purpose beside a held stretch of the route, never at random
     xPick: () => (Math.random() < 0.5 ? -1 : 1) * IC.laneWidth / 4 + (Math.random() - 0.5) * 0.08 }    // fills one half of the lane
-].forEach(d => INS.push({ tpl: inTpl(d.obj(), d.sh[0], d.sh[1]), caps: d.caps || capLine(d.L, d.r), ang: d.ang, weight: d.weight, xPick: d.xPick, small: d.obj === makeBucket || d.obj === makeHelmet }));
+].forEach(d => INS.push({ tpl: inTpl(d.obj(), d.sh[0], d.sh[1]), caps: d.caps || capLine(d.L, d.r), ang: d.ang, weight: d.weight, xPick: d.xPick, small: d.obj === makeBucket || d.obj === makeHockeyJersey }));
 const ZAM_D = INS[INS.length - 1];
 const insW = d => d.weight * (d.small ? lerp(1, IC.smallMul, (state.density - 1) / 9) : lerp(1, IC.bigMul, (state.density - 1) / 9));   // the mix shifts to small objects as density climbs
 const pickIns = () => { let tot = 0; for (const d of INS) tot += insW(d); let r = Math.random() * tot; for (const d of INS) { r -= insW(d); if (r <= 0) return d; } return INS[INS.length - 1]; };
@@ -2237,10 +2384,7 @@ const rodGeo = new THREE.CylinderGeometry(HC.rodRadius, HC.rodRadius, 1, 8);
    you one at a time, at random angles and spots, so you dangle around each one in turn. They are spaced so only one
    is ever crossing your line at once. */
 function makeAidPiece() {
-  const g = new THREE.Group(), L = HC.aidLength;
-  [-1, 1].forEach(sg => { const p = podTemplate.clone(); p.position.x = sg * L / 2; p.rotation.y = Math.random() * Math.PI * 2; g.add(p); });
-  const rod = new THREE.Mesh(rodGeo, hm.rubber); rod.rotation.z = Math.PI / 2; rod.scale.set(1, L, 1); rod.position.y = HC.rodHeight; g.add(rod);
-  return g;
+  return makeStickhandlingAid();
 }
 const aidPiece = makeAidPiece();
 const aidGap = () => HC.aidRowMin + Math.random() * (HC.aidRowMax - HC.aidRowMin);
@@ -3530,7 +3674,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 function spawnOvDefender() {
   const cfg = ovDiff(), pl = playerLocal(), m = makeDefenderModel();
   const d = Object.assign(m, { x: clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2), z: -OVC.spawnDist, tx: clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2), retarget: rnd(cfg.retarget[0], cfg.retarget[1]), age: 0, phase: Math.random() * 6,
-    wave: Math.random() * 6, wave2: Math.random() * 6, stallT: 0, stalled: false, stallDone: !(Math.random() < cfg.stall), burstT: 0, vx: 0, vz: 0, counted: false });
+    wave: Math.random() * 6, wave2: Math.random() * 6, stallT: 0, stalled: false, stallDone: !(Math.random() < cfg.stall), burstT: 0, vx: 0, vz: 0, counted: false, committed: false });
   d.root.position.set(d.x, 0, d.z); d.root.scale.setScalar(0.01);
   world.add(d.root); OV.cur = d;
 }
@@ -3545,12 +3689,22 @@ function updateOneVsOne(dt) {
   }
   const d = OV.cur, pl = playerLocal();
   d.age += dt;
-  // where he is heading sideways: at you, plus a wander that grows with difficulty. He stops adjusting when he is close.
-  d.retarget -= dt;
-  if (d.z < -1.6 && d.retarget <= 0) {
-    d.retarget = rnd(cfg.retarget[0], cfg.retarget[1]);
-    d.tx = clamp(pl.x + (cfg.lateral ? rnd(-cfg.lateral, cfg.lateral) : 0), -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
-  } else if (d.z < -1.6 && !cfg.lateral) d.tx = clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
+  // Track until ~3 ft (0.9144 m) in front of the player, then commit to the locked lateral spot so you can deke around
+  const commitZ = pl.z - (OVC.commitDist || 0.9144);
+  if (!d.committed) {
+    if (d.z >= commitZ) {
+      d.committed = true;
+      d.tx = clamp(d.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
+    } else {
+      d.retarget -= dt;
+      if (!cfg.lateral) {
+        d.tx = clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
+      } else if (d.retarget <= 0) {
+        d.retarget = rnd(cfg.retarget[0], cfg.retarget[1]);
+        d.tx = clamp(pl.x + rnd(-cfg.lateral, cfg.lateral), -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
+      }
+    }
+  }
   // speed: cruise, maybe one near-stop on the way in, then a burst past you
   let sp = base;
   if (!d.stallDone && d.z > -2.9 && d.z < -1.2) { d.stalled = true; d.stallDone = true; d.stallT = rnd(cfg.stallTime[0], cfg.stallTime[1]); }
