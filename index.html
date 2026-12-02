@@ -229,17 +229,17 @@ const CONFIG = {
     maxSameSide: 3,            // RANDOM never puts more than this many walls in a row on the same side
     startLevel: 2
   },
-  oneVsOne: {                  // ONE VS ONE: defencemen skate at you one at a time, waving their sticks
+  oneVsOne: {                  // ONE VS ONE: defencemen skate straight at you, reacting to your dekes with built-in delay & capped lateral speed
     startLevel: 3,
-    speedMin: 0.6, speedMax: 2.6,              // m/s at level 1 and 10 (the defender's cruising speed)
+    speedMin: 0.6, speedMax: 2.6,              // m/s at level 1 and 10 (forward skating speed)
     spawnDist: 5.5, exitZ: 1.6,                // metres ahead where he appears / metres behind you where he is removed
-    commitDist: 0.9144,                        // 3 ft in front of you: lock lateral target and stop chasing
+    commitDist: 0.85,                          // metres in front of you: stops reacting at the very last moment so a late deke can beat him
     pauseMin: 0.5, pauseMax: 1.2,              // seconds of empty ice between defenders (shrinks a little at high levels)
     scale: 1.0,                                // defender size
     perDifficulty: {
-      easy:   { lateral: 0.0,  retarget: [9, 9],       slew: 0.7, stall: 0,    stallSpeed: 1,    stallTime: [0, 0],     burst: 1,    wave: 1.0 },
-      medium: { lateral: 0.45, retarget: [0.9, 1.5],   slew: 1.0, stall: 0.5,  stallSpeed: 0.45, stallTime: [0.3, 0.6], burst: 1.15, wave: 1.25 },
-      hard:   { lateral: 0.9,  retarget: [0.5, 1.0],   slew: 1.7, stall: 1.0,  stallSpeed: 0.07, stallTime: [0.6, 1.1], burst: 1.5,  wave: 1.5 }
+      easy:   { reactionDelay: 0.55, maxLatSpeed: 0.55, latAccel: 1.3, wave: 0.95 },
+      medium: { reactionDelay: 0.30, maxLatSpeed: 0.95, latAccel: 2.4, wave: 1.15 },
+      hard:   { reactionDelay: 0.14, maxLatSpeed: 1.45, latAccel: 4.2, wave: 1.35 }
     }
   },
   beta: {                      // BETA modes: SLALOM, GATES, FIGURE 8, COLOR CALL
@@ -270,12 +270,6 @@ const CONFIG = {
         easy:   { len: 2, pads: 3, showTime: 2.2 },
         medium: { len: 3, pads: 4, showTime: 2.0 },
         hard:   { len: 4, pads: 4, showTime: 1.7 }
-      } },
-    fakeescape: { speedMin: 0.65, speedMax: 2.4, spawnDist: 5.2, exitZ: 1.5, pauseMin: 0.6, pauseMax: 1.2,
-      perDifficulty: {
-        easy:   { commitZ: 2.2, shiftDist: 0.42, fakeChance: 0.0 },
-        medium: { commitZ: 1.85, shiftDist: 0.52, fakeChance: 0.35 },
-        hard:   { commitZ: 1.55, shiftDist: 0.62, fakeChance: 0.65 }
       } },
     onehand: { speedMin: 0.35, speedMax: 1.35, spawnDist: 4.6,
       perDifficulty: {
@@ -356,7 +350,7 @@ const state = {
   page: 'main',                // main | picker | settings | summary
   pickTab: 'all', favs: [], theme: 'dark', uiSnd: true, haptics: true, fade: true, countdown: true,
   cdT: 0, cdNum: 0, summary: null, pressId: null, panelHot: false, fadeA: 1,
-  levelBeta: { colorcall: CONFIG.beta.startLevel, gates: CONFIG.beta.startLevel, fig8: CONFIG.beta.startLevel, slalom: CONFIG.beta.startLevel, reach: CONFIG.beta.startLevel, cadence: CONFIG.beta.startLevel, memory: CONFIG.beta.startLevel, fakeescape: CONFIG.beta.startLevel, onehand: CONFIG.beta.startLevel },   // speed level of each mode
+  levelBeta: { colorcall: CONFIG.beta.startLevel, gates: CONFIG.beta.startLevel, fig8: CONFIG.beta.startLevel, slalom: CONFIG.beta.startLevel, reach: CONFIG.beta.startLevel, cadence: CONFIG.beta.startLevel, memory: CONFIG.beta.startLevel, onehand: CONFIG.beta.startLevel },   // speed level of each mode
   levelOV: CONFIG.oneVsOne.startLevel,   // One vs One speed level
   levelBW: CONFIG.bricks.startLevel,    // Brick Walls speed level
   bwGap: 'random',             // Brick Walls: which side the opening is on: random | left | right
@@ -426,7 +420,6 @@ const GAMES = [
   { id: 'reach',      name: 'REACH ZONES' },
   { id: 'cadence',    name: 'TEMPO SHIFTS' },
   { id: 'memory',     name: 'MEMORY CALL' },
-  { id: 'fakeescape', name: 'FAKE & ESCAPE' },
   { id: 'onehand',    name: 'ONE-HAND CONTROL' }
 ];
 const GAME_META = {            // picker category (hands | deke | head | fun), short tile name, Beta flag
@@ -434,13 +427,12 @@ const GAME_META = {            // picker category (hands | deke | head | fun), s
   slalom: { cat: 'hands' }, gates: { cat: 'hands' }, fig8: { cat: 'hands' },
   reach: { cat: 'hands', beta: true }, cadence: { cat: 'hands', beta: true }, onehand: { cat: 'hands', short: 'ONE-HAND', beta: true },
   keepaway: { cat: 'deke' }, toedrag: { cat: 'deke' }, onevone: { cat: 'deke' },
-  fakeescape: { cat: 'deke', beta: true },
   headsup: { cat: 'head' }, colorcall: { cat: 'head' }, goaway: { cat: 'head' }, storm: { cat: 'head' },
   memory: { cat: 'head', beta: true },
   dogattack: { cat: 'fun' }, lava: { cat: 'fun', short: 'FLOOR IS LAVA' }
 };
 GAMES.forEach(g => Object.assign(g, GAME_META[g.id]));
-const SKILL_IDS = ['slalom', 'gates', 'fig8', 'colorcall', 'reach', 'cadence', 'memory', 'fakeescape', 'onehand'];
+const SKILL_IDS = ['slalom', 'gates', 'fig8', 'colorcall', 'reach', 'cadence', 'memory', 'onehand'];
 const IC = CONFIG.insanity;
 const HC = CONFIG.headsUp;
 const curLevel = () => (state.game === 'keepaway' ? state.levelKA : state.game === 'insanity' ? state.levelIN
@@ -3844,61 +3836,75 @@ function updateBricks(dt) {
 resetBricks();
 
 /* ============================== ONE VS ONE ============================== */
-/* One defenceman at a time skates down the ice at you, waving his stick. Go around him, or keep the puck low and
-   stickhandle under the stick while he is waving it high. EASY: straight at you. MEDIUM: drifts a bit and slows.
-   HARD: sidesteps, nearly stops, then bursts past. Tunables live in CONFIG.oneVsOne. */
+/* One defenceman at a time skates straight at you, attacking the puck while waving his stick.
+   He reacts to your lateral position after a reactionDelay, with lateral speed capped by maxLatSpeed
+   and smooth acceleration so a crisp deke can beat him. No stopping, stalling, or fake bursts. */
 const OVC = CONFIG.oneVsOne;
 function ovSpeed(lvl) { return lerp(OVC.speedMin, OVC.speedMax, (clamp(lvl, 1, 10) - 1) / 9); }
 const ovDiff = () => OVC.perDifficulty[state.difficulty] || OVC.perDifficulty.hard;   // PRO (from other modes) counts as hard
-const OV = { cur: null, wait: 1.0, passed: 0 };
+const OV = { cur: null, wait: 1.0, passed: 0, hist: [] };
 const rnd = (a, b) => a + Math.random() * (b - a);
+function sampleDelayedX(delay, fallbackX) {
+  const targetT = state.elapsed - delay;
+  const h = OV.hist;
+  if (!h.length) return fallbackX;
+  if (targetT <= h[0].t) return h[0].x;
+  for (let i = 0; i < h.length - 1; i++) {
+    if (h[i].t <= targetT && targetT <= h[i + 1].t) {
+      const span = Math.max(1e-5, h[i + 1].t - h[i].t);
+      return lerp(h[i].x, h[i + 1].x, clamp((targetT - h[i].t) / span, 0, 1));
+    }
+  }
+  return h[h.length - 1].x;
+}
 function spawnOvDefender() {
-  const cfg = ovDiff(), pl = playerLocal(), m = makeDefenderModel();
-  const d = Object.assign(m, { x: clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2), z: -OVC.spawnDist, tx: clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2), retarget: rnd(cfg.retarget[0], cfg.retarget[1]), age: 0, phase: Math.random() * 6,
-    wave: Math.random() * 6, wave2: Math.random() * 6, stallT: 0, stalled: false, stallDone: !(Math.random() < cfg.stall), burstT: 0, vx: 0, vz: 0, counted: false, committed: false });
+  const pl = playerLocal(), m = makeDefenderModel();
+  const startX = clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
+  const d = Object.assign(m, {
+    x: startX, z: -OVC.spawnDist, tx: startX,
+    age: 0, phase: Math.random() * 6, wave: Math.random() * 6, wave2: Math.random() * 6,
+    vx: 0, vz: 0, counted: false, committed: false
+  });
   d.root.position.set(d.x, 0, d.z); d.root.scale.setScalar(0.01);
   world.add(d.root); OV.cur = d;
 }
 function clearOvDefender() { if (OV.cur) { world.remove(OV.cur.root); OV.cur = null; } }
-function resetOneVsOne() { clearOvDefender(); OV.wait = 0.8; OV.passed = 0; }
+function resetOneVsOne() { clearOvDefender(); OV.wait = 0.8; OV.passed = 0; OV.hist = []; }
 function updateOneVsOne(dt) {
+  const pl = playerLocal();
+  const clampedPlX = clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
+  OV.hist.push({ t: state.elapsed, x: clampedPlX });
+  while (OV.hist.length > 2 && OV.hist[1].t < state.elapsed - 1.5) OV.hist.shift();
+
   const cfg = ovDiff(), lvl = state.levelOV, base = ovSpeed(lvl);
   if (!OV.cur) {
     OV.wait -= dt;
     if (OV.wait <= 0) spawnOvDefender();
     return;
   }
-  const d = OV.cur, pl = playerLocal();
+  const d = OV.cur;
   d.age += dt;
-  // Track until ~3 ft (0.9144 m) in front of the player, then commit to the locked lateral spot so you can deke around
-  const commitZ = pl.z - (OVC.commitDist || 0.9144);
+  const commitZ = pl.z - (OVC.commitDist || 0.85);
   if (!d.committed) {
     if (d.z >= commitZ) {
       d.committed = true;
-      d.tx = clamp(d.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
+      d.tx = d.x;
     } else {
-      d.retarget -= dt;
-      if (!cfg.lateral) {
-        d.tx = clamp(pl.x, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
-      } else if (d.retarget <= 0) {
-        d.retarget = rnd(cfg.retarget[0], cfg.retarget[1]);
-        d.tx = clamp(pl.x + rnd(-cfg.lateral, cfg.lateral), -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
-      }
+      d.tx = sampleDelayedX(cfg.reactionDelay, clampedPlX);
     }
   }
-  // speed: cruise, maybe one near-stop on the way in, then a burst past you
-  let sp = base;
-  if (!d.stallDone && d.z > -2.9 && d.z < -1.2) { d.stalled = true; d.stallDone = true; d.stallT = rnd(cfg.stallTime[0], cfg.stallTime[1]); }
-  if (d.stallT > 0) { d.stallT -= dt; sp = base * cfg.stallSpeed; if (d.stallT <= 0) { d.stalled = false; d.burstT = 1.0; } }
-  else if (d.burstT > 0) { d.burstT -= dt; sp = base * cfg.burst; }
-  d.vz += (sp - d.vz) * (1 - Math.exp(-6 * dt));
-  const dx = clamp(d.tx - d.x, -cfg.slew * dt, cfg.slew * dt);
-  d.x += dx; d.vx = dx / Math.max(dt, 1e-4);
+
+  // Steady forward drive at you; lateral movement is delayed and speed-limited so it isn't 100% instant tracking
+  d.vz += (base - d.vz) * (1 - Math.exp(-8 * dt));
+  const desiredVx = clamp((d.tx - d.x) * 3.2, -cfg.maxLatSpeed, cfg.maxLatSpeed);
+  d.vx += clamp(desiredVx - d.vx, -cfg.latAccel * dt, cfg.latAccel * dt);
+  d.x = clamp(d.x + d.vx * dt, -PLAY_W / 2 + 0.2, PLAY_W / 2 - 0.2);
   d.z += d.vz * dt;
+
   d.root.position.set(d.x, 0, d.z);
-  d.root.rotation.y = clamp(-d.vx * 0.25, -0.35, 0.35);
+  d.root.rotation.y = clamp(-d.vx * 0.22, -0.32, 0.32);
   d.root.scale.setScalar(OVC.scale * Math.min(1, 0.01 + d.age / 0.4));
-  // skating: legs, lean, and the stick waving (side to side, with only a small lift so the blade stays within 4 inches of the ice)
+
   const spd = Math.hypot(d.vx, d.vz);
   d.phase += dt * (1.5 + spd * 3);
   const amp = 0.45 * Math.min(spd / 1.6, 1);
@@ -3906,7 +3912,7 @@ function updateOneVsOne(dt) {
   d.inner.rotation.x += (clamp(d.vz * 0.05, 0, 0.14) - d.inner.rotation.x) * (1 - Math.exp(-8 * dt));
   d.wave += dt * (3.2 * cfg.wave); d.wave2 += dt * (2.1 * cfg.wave);
   d.stick.rotation.y = Math.sin(d.wave) * (0.45 + 0.15 * cfg.wave);
-  d.stick.rotation.x = -0.05 - 0.04 * Math.sin(d.wave2);                 // blade stays on the ice: never more than about 4 inches (10 cm) above it
+  d.stick.rotation.x = -0.05 - 0.04 * Math.sin(d.wave2);
   if (!d.counted && d.z > 0.3) { d.counted = true; OV.passed++; }
   if (d.z > OVC.exitZ) {
     clearOvDefender();
@@ -3920,7 +3926,6 @@ resetOneVsOne();
    REACH ZONES (Beta): wide forehand/backhand/deep reach zones around your stance.
    TEMPO SHIFTS (Beta): alternating quick tight touches and wide dekes.
    MEMORY CALL (Beta): a colour sequence flashes on the board; execute it in order on the pads.
-   FAKE & ESCAPE (Beta): a defender closes in with a set stick angle; fake one way and snap across.
    ONE-HAND CONTROL (Beta): smooth top-hand/one-hand weaves through flowing puck gates. */
 const BC = CONFIG.beta;
 function isBeta() { return SKILL_IDS.includes(state.game); }
@@ -3938,7 +3943,6 @@ const BETA_INFO = {
   reach:      { easy: ['CLOCKWISE REACH ZONES', 'extend out to each lit ring, then pull back through centre'], medium: ['CROSS-BODY DIAGONALS', 'full forehand-to-backhand extension across the zone'], hard: ['RANDOM WIDE CORNERS', 'react fast and stretch to full reach without losing control'] },
   cadence:    { easy: ['3 QUICK TOUCHES + 1 WIDE DEKE', 'rattle fast inside the tight cones, then stretch wide'], medium: ['4 QUICK TOUCHES + 1 WIDE DEKE', 'faster hand-speed bursts into wide lateral pulls'], hard: ['5 RAPID TOUCHES + DEEP WIDE DEKE', 'explosive tempo change from tight sticks to full width'] },
   memory:     { easy: ['2-COLOUR SEQUENCE · 3 PADS', 'memorize the sequence on the board, then touch the pads in order'], medium: ['3-COLOUR SEQUENCE · 4 PADS', 'read the 3-colour flash, then execute in order'], hard: ['4-COLOUR SEQUENCE · 4 PADS', 'fast 4-step recall while keeping your hands moving'] },
-  fakeescape: { easy: ['DEFENDER HOLDS STICK LANE', 'fake toward the open gap, then pull across as he commits'], medium: ['DEFENDER SHIFTS OR FAKES', 'read his stick angle at close range and snap to the open side'], hard: ['LATE STICK SNAP & COUNTER', 'sell the fake early, then explode across the closing stick'] },
   onehand:    { easy: ['WIDE SMOOTH GATES', 'top hand only: roll your wrist smoothly through each gate'], medium: ['MEDIUM FLOWING GATES', 'control the blade angle with one hand across the lane'], hard: ['TIGHT TECHNICAL GATES', 'cup the puck with your top hand through tight angles'] }
 };
 
@@ -4184,61 +4188,6 @@ function buildMemoryCall() {
   mcNextRound();
 }
 
-/* FAKE & ESCAPE (Beta): defender approaches with a set stick angle, commits or fakes at commitZ, giving you a clear escape lane */
-const FE = { cur: null, wait: 0.8, passed: 0 };
-function spawnFeDefender() {
-  const cfg = BC.fakeescape.perDifficulty[betaDiff()], pl = playerLocal();
-  const m = makeDefenderModel('blue');
-  const startSide = Math.random() < 0.5 ? -1 : 1;
-  const x0 = clamp(pl.x + startSide * 0.22, -PLAY_W / 2 + 0.25, PLAY_W / 2 - 0.25);
-  const d = Object.assign(m, {
-    x: x0, z: -BC.fakeescape.spawnDist, tx: x0, age: 0, phase: Math.random() * 6,
-    commitSide: startSide, isFake: Math.random() < cfg.fakeChance, committed: false, counted: false,
-    stickYaw: startSide * 0.55, targetStickYaw: startSide * 0.55
-  });
-  d.root.position.set(d.x, 0, d.z); d.root.scale.setScalar(0.01);
-  world.add(d.root); FE.cur = d;
-}
-function clearFeDefender() { if (FE.cur) { world.remove(FE.cur.root); FE.cur = null; } }
-function updateFakeEscape(dt) {
-  const cfg = BC.fakeescape.perDifficulty[betaDiff()], lvl = state.levelBeta.fakeescape;
-  const sp = bSpeed('fakeescape', lvl);
-  if (!FE.cur) {
-    FE.wait -= dt;
-    if (FE.wait <= 0) spawnFeDefender();
-    return;
-  }
-  const d = FE.cur;
-  d.age += dt;
-  // At commitZ, defender lunges stick to one side (or fakes first, then snaps opposite)
-  if (!d.committed && d.z >= -cfg.commitZ) {
-    d.committed = true;
-    const finalSide = d.isFake ? -d.commitSide : d.commitSide;
-    d.tx = clamp(d.x + finalSide * cfg.shiftDist, -PLAY_W / 2 + 0.22, PLAY_W / 2 - 0.22);
-    d.targetStickYaw = finalSide * 0.78;
-    sfx('ping', d.x);
-  }
-  const dx = clamp(d.tx - d.x, -2.4 * dt, 2.4 * dt);
-  d.x += dx;
-  d.z += sp * dt;
-  d.root.position.set(d.x, 0, d.z);
-  d.root.rotation.y = clamp(-dx * 8, -0.32, 0.32);
-  d.root.scale.setScalar(Math.min(1, 0.01 + d.age / 0.35));
-
-  d.phase += dt * (1.8 + sp * 3);
-  const amp = 0.42 * Math.min(sp / 1.6, 1);
-  d.legL.rotation.x = Math.sin(d.phase) * amp; d.legR.rotation.x = -Math.sin(d.phase) * amp;
-  d.inner.rotation.x = d.committed ? 0.16 : 0.08;
-  d.stickYaw += (d.targetStickYaw - d.stickYaw) * (1 - Math.exp(-10 * dt));
-  d.stick.rotation.y = d.stickYaw;
-
-  if (!d.counted && d.z > 0.3) { d.counted = true; FE.passed++; }
-  if (d.z > BC.fakeescape.exitZ) {
-    clearFeDefender();
-    FE.wait = rnd(BC.fakeescape.pauseMin, BC.fakeescape.pauseMax) * lerp(1, 0.65, (lvl - 1) / 9);
-  }
-}
-
 function clearBeta() {
   B.items.forEach(o => world.remove(o)); B.items.length = 0;
   if (F8.tube) { world.remove(F8.tube); F8.tube.geometry.dispose(); F8.tube = null; }
@@ -4247,12 +4196,11 @@ function clearBeta() {
   if (CC.group) { world.remove(CC.group); CC.group = null; }
   if (RZ.group) { world.remove(RZ.group); RZ.group = null; RZ.zones = []; }
   if (MC.group) { world.remove(MC.group); MC.group = null; }
-  clearFeDefender();
 }
 function resetBeta() {
   clearBeta();
   B.travel = 0; B.passed = 0; B.lastSide = 0; B.run = 0; B.lastX = 0; B.cadStep = 0; B.cadSide = 1;
-  F8.laps = 0; CC.calls = 0; RZ.reps = 0; MC.rounds = 0; FE.passed = 0; FE.wait = 0.7;
+  F8.laps = 0; CC.calls = 0; RZ.reps = 0; MC.rounds = 0;
   const id = state.game;
   if (id === 'slalom' || id === 'gates' || id === 'cadence' || id === 'onehand') {
     let z = -1.2;
@@ -4308,8 +4256,6 @@ function updateBeta(dt) {
       MC.rounds++;
       mcNextRound();
     }
-  } else if (id === 'fakeescape') {
-    updateFakeEscape(dt);
   }
 }
 resetBeta();
@@ -4651,8 +4597,6 @@ function drawGameIcon(id, cx, cy, sz, col) {         // clean vector icon for ea
     [[-8, -5], [8, -5], [-8, 5], [8, 5]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.stroke(); });
   } else if (id === 'cadence') {
     ctx.beginPath(); ctx.moveTo(-10, 4); ctx.lineTo(-6, -4); ctx.lineTo(-2, 4); ctx.lineTo(2, -4); ctx.lineTo(9, 4); ctx.stroke();
-  } else if (id === 'fakeescape') {
-    ctx.beginPath(); ctx.moveTo(-7, 7); ctx.lineTo(-1, 0); ctx.lineTo(-5, -3); ctx.moveTo(-1, 0); ctx.lineTo(7, -7); ctx.stroke();
   } else if (id === 'onehand') {
     ctx.beginPath(); ctx.moveTo(-7, 7); ctx.lineTo(7, -7); ctx.stroke();
     ctx.beginPath(); ctx.arc(5, -5, 3.2, 0, Math.PI * 2); ctx.fill();
@@ -4679,14 +4623,13 @@ const HELP = {
   reach: ['REACH ZONES', 'Extend out to each lit target ring, then pull back through centre.'],
   cadence: ['TEMPO SHIFTS', 'Rattle rapid touches through tight cones, then stretch into a wide deke.'],
   memory: ['MEMORY CALL', 'Memorize the colour sequence on the board, then touch the pads in order.'],
-  fakeescape: ['FAKE & ESCAPE', 'Fake toward the open side, then pull across when the defender commits.'],
   onehand: ['ONE-HAND CONTROL', 'Use only your top hand on the stick to guide the puck smoothly through each gate.']
 };
 const STYLE = Object.assign({
   treadmill: { easy: ['ONE OBJECT PER WAVE', 'in one random lane'], medium: ['HALF THE LANES FILLED', 'the open gap drifts gradually'], hard: ['MOST LANES FILLED', 'the open lane wanders and the timing is jittered'], pro: ['SCATTERED OBSTACLE FIELD', 'single objects at random times in random lanes'] },
   keepaway: { easy: ['1 DEFENDER', 'one attack at a time'], medium: ['2 DEFENDERS', 'one attack at a time'], hard: ['3 DEFENDERS', 'up to two attacks at once, with fake lunges'], pro: ['4 DEFENDERS', 'two attacks at once, more fakes, a tighter zone'] },
   lava: { easy: ['WIDE, GENTLE DRIFTS', 'the widest path'], medium: ['REGULAR BENDS AND S-BENDS', 'a narrower path'], hard: ['SHARP BENDS, MANY S-BENDS', 'a narrow path'], pro: ['TWISTY, NARROWEST PATH', 'swings straight into the opposite direction'] },
-  onevone: { easy: ['EASY: STRAIGHT AT YOU', 'he comes right down your line'], medium: ['MEDIUM: DRIFTS AND SLOWS A LITTLE', 'he moves a bit left or right'], hard: ['HARD: SIDESTEPS, NEARLY STOPS, THEN BURSTS', 'you never know when he will go'] }
+  onevone: { easy: ['EASY: SLOW REACTION', 'comes right at you, late to react when you deke'], medium: ['MEDIUM: MODERATE REACTION', 'steady push at you with moderate lateral reaction'], hard: ['HARD: FAST REACTION', 'quick to read your deke and cut across'] }
 }, BETA_INFO);
 function drawPage() {
   ctx.textAlign = 'center';
@@ -4698,7 +4641,7 @@ function drawPage() {
       ctx.fillStyle = T.dim; ctx.font = '600 20px system-ui, sans-serif'; ctx.fillText('open ALL and tap the ☆ beside a game to add it here', CW / 2, 420);
     }
     ctx.fillStyle = T.dim; ctx.font = '600 18px system-ui, sans-serif';
-    ctx.fillText(state.favs.length >= 2 ? 'The ◀ ▶ arrows on the main menu cycle through your favorites.' : 'Star two or more games and the ◀ ▶ arrows will cycle through just those.', CW / 2, 616);
+    ctx.fillText('Tap ☆ beside any mode to save it to ★ FAVS for quick access.', CW / 2, 616);
   } else if (state.page === 'settings') {
     title('SETTINGS');
     SETROWS.forEach((r, i) => {
@@ -4788,8 +4731,7 @@ function drawPanel() {
     if (isB) { const px = tx + tW / 2 + 12; ctx.fillStyle = '#ffd166'; rr(px, 79, 66, 30, 15); ctx.fill(); ctx.fillStyle = '#0b1220'; ctx.font = '800 17px system-ui, sans-serif'; ctx.fillText('BETA', px + 33, 95); }
     ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif'; ctx.fillText('▾', 758, 95); }
   ctx.fillStyle = T.dim; ctx.font = '600 18px system-ui, sans-serif';
-  ctx.textAlign = 'left'; { const fl = state.favs.length >= 2 ? GAMES.filter(g => state.favs.includes(g.id)) : null, fi = fl ? fl.findIndex(g => g.id === state.game) : -1;
-    ctx.fillText(fi >= 0 ? '★ ' + (fi + 1) + '/' + fl.length : 'GAME ' + (gi + 1) + '/' + GAMES.length, 188, 76); } ctx.textAlign = 'center';
+  ctx.textAlign = 'left'; ctx.fillText('GAME ' + (gi + 1) + '/' + GAMES.length, 188, 76); ctx.textAlign = 'center';
 
   ctx.fillStyle = T.text; ctx.font = '700 98px ui-monospace, Menlo, Consolas, monospace';
   ctx.fillText(state.mode === 'countdown' ? 'GET READY  ' + Math.max(1, Math.ceil(state.cdT)) : fmtTime(state.elapsed), CW / 2, 175);
@@ -4811,7 +4753,6 @@ function drawPanel() {
     : state.game === 'reach' ? 'Zones ' + RZ.reps
     : state.game === 'cadence' ? 'Gates ' + B.passed
     : state.game === 'memory' ? 'Rounds ' + MC.rounds
-    : state.game === 'fakeescape' ? 'Escapes ' + FE.passed
     : state.game === 'onehand' ? 'Gates ' + B.passed
     : go ? 'Dodged ' + state.dodged + '  ·  Hit ' + state.hits
     : st ? 'Stars ' + state.stars + (PK.slowT > 0 ? '  ·  SLOW ' + Math.ceil(PK.slowT) + 's' : '')
@@ -5055,8 +4996,8 @@ function endSession() {                                   // RESET: a run of 3 s
 }
 function pressButton(id) {
   if (pagePress(id)) return;
-  if (id === 'gameprev' || id === 'gamenext') {          // cycle through the games (just your favorites when you have two or more)
-    const list = state.favs.length >= 2 ? GAMES.filter(g => state.favs.includes(g.id)) : GAMES, gi = list.findIndex(g => g.id === state.game), dir = id === 'gamenext' ? 1 : -1;
+  if (id === 'gameprev' || id === 'gamenext') {          // cycle through all game modes
+    const list = GAMES, gi = list.findIndex(g => g.id === state.game), dir = id === 'gamenext' ? 1 : -1;
     setGame((gi < 0 ? list[dir > 0 ? 0 : list.length - 1] : list[(gi + dir + list.length) % list.length]).id);
   } else if (id.startsWith('lanes')) {
     const n = parseInt(id.slice(5), 10);
@@ -5386,7 +5327,7 @@ renderer.setAnimationLoop(() => {
     else if (isBeta()) updateBeta(dt);
     else updateInsanity(dt);
 
-    const t = fmtTime(state.elapsed) + '|' + state.passed + '|' + state.attacks + '|' + state.hits + '|' + state.dodged + '|' + state.stars + '|' + (PK.slowT > 0 ? Math.ceil(PK.slowT) : 0) + '|' + Math.floor(state.distance) + '|' + B.passed + '|' + F8.laps + '|' + CC.calls + '|' + RZ.reps + '|' + MC.rounds + '|' + FE.passed;
+    const t = fmtTime(state.elapsed) + '|' + state.passed + '|' + state.attacks + '|' + state.hits + '|' + state.dodged + '|' + state.stars + '|' + (PK.slowT > 0 ? Math.ceil(PK.slowT) : 0) + '|' + Math.floor(state.distance) + '|' + B.passed + '|' + F8.laps + '|' + CC.calls + '|' + RZ.reps + '|' + MC.rounds;
     if (t !== lastTimerText) { lastTimerText = t; drawPanel(); }
   } else if ((state.mode === 'idle' || state.mode === 'countdown') && state.game === 'dogattack') updateDogAttack(dt, false);   // dogs stand and wag until you start
   else if ((state.mode === 'idle' || state.mode === 'countdown') && state.game === 'goaway') idleGoAway(dt);
