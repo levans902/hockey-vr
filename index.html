@@ -1112,6 +1112,182 @@ function makeStickhandlingAid() {
   return g;
 }
 
+/* ----- New Insanity & Showcase Props ----- */
+function makeCarTire() {
+  // Full-sized car tire lying flat on its side (~0.62 m outer diameter, ~0.22 m sidewall width)
+  const g = new THREE.Group();
+  const treadMat = std(0x16181d, { roughness: 0.88, bumpMap: PROP_TEX.tapeBump, bumpScale: 0.0025 });
+  const sidewallMat = std(0x1c1f26, { roughness: 0.82 });
+  const rimMat = std(0xcfd6de, { metalness: 0.85, roughness: 0.22 });
+  const hubMat = std(0x2d3440, { roughness: 0.45 });
+
+  // Contoured tire profile lying flat (LatheGeometry revolves around +Y)
+  const tirePts = [
+    [0.215, 0.025], [0.225, 0.065], [0.310, 0.082],
+    [0.312, 0.148], [0.225, 0.165], [0.215, 0.205],
+    [0.202, 0.205], [0.202, 0.025], [0.215, 0.025]
+  ];
+  const carcass = latheMesh(tirePts, sidewallMat, 28);
+  g.add(carcass);
+
+  // Outer tread band & subtle tread grooves
+  const tread = cyl(0.312, 0.312, 0.066, treadMat, 0, 0.115, 0, 28);
+  g.add(tread);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const rib = box(0.068, 0.005, 0.014, sidewallMat, Math.cos(a) * 0.311, 0.115, Math.sin(a) * 0.311);
+    rib.rotation.y = -a;
+    g.add(rib);
+  }
+
+  // Alloy wheel rim & center cap inside the tire
+  g.add(cyl(0.204, 0.204, 0.16, rimMat, 0, 0.115, 0, 24));
+  g.add(cyl(0.055, 0.055, 0.172, hubMat, 0, 0.115, 0, 16));
+  for (let b = 0; b < 5; b++) {
+    const ba = (b / 5) * Math.PI * 2;
+    g.add(cyl(0.009, 0.009, 0.176, hubMat, Math.cos(ba) * 0.032, 0.115, Math.sin(ba) * 0.032, 10));
+  }
+
+  return g;
+}
+
+function makeGreenBiscuit() {
+  // Two-piece glide puck with neon green outer discs & black bumper core
+  const g = new THREE.Group();
+  const greenDisc = std(0x22e56b, { roughness: 0.32, metalness: 0.05 });
+  const coreMat = std(0x14171d, { roughness: 0.45 });
+  const r = 0.038, h = 0.024;
+
+  g.add(cyl(r, r, h * 0.42, coreMat, 0, h * 0.5, 0, 24));
+  g.add(cyl(r * 0.96, r * 0.96, h * 0.28, greenDisc, 0, h * 0.86, 0, 24));
+  g.add(cyl(r * 0.96, r * 0.96, h * 0.28, greenDisc, 0, h * 0.14, 0, 24));
+
+  return g;
+}
+
+function makeTennisRacket() {
+  // Tennis racket lying flat on its side (~0.68 m long, oval head, string bed, throat & grip handle)
+  const g = new THREE.Group();
+  const frameMat = std(0x1e6fd9, { roughness: 0.35, metalness: 0.15 });
+  const accentMat = std(0xff6b1a, { roughness: 0.4 });
+  const gripMat = std(0x15181e, { roughness: 0.78 });
+  const stringMat = std(0xeef3f8, { roughness: 0.45 });
+
+  // Grip handle extending along -X from (-0.34, y, 0) to (-0.12, y, 0)
+  const handle = cyl(0.015, 0.017, 0.22, gripMat, -0.23, 0.017, 0, 14);
+  handle.rotation.z = Math.PI / 2;
+  g.add(handle);
+  // Butt cap & collar ring
+  g.add(cyl(0.019, 0.019, 0.014, accentMat, -0.342, 0.017, 0, 14).rotateZ(Math.PI / 2));
+  g.add(cyl(0.016, 0.016, 0.016, accentMat, -0.12, 0.017, 0, 14).rotateZ(Math.PI / 2));
+
+  // Throat Y-bridge connecting handle (-0.12) to oval head base (-0.01)
+  g.add(tube([-0.12, 0.017, 0], [-0.01, 0.017, 0.095], 0.011, frameMat));
+  g.add(tube([-0.12, 0.017, 0], [-0.01, 0.017, -0.095], 0.011, frameMat));
+  g.add(box(0.045, 0.018, 0.032, accentMat, -0.085, 0.017, 0));
+
+  // Oval head centered at x = +0.155, semi-axis X = 0.165, semi-axis Z = 0.125
+  const headCenterX = 0.155, rx = 0.165, rz = 0.125, segs = 36;
+  const headPts = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    headPts.push(new THREE.Vector3(headCenterX + Math.cos(a) * rx, 0.017, Math.sin(a) * rz));
+  }
+  for (let i = 0; i < segs; i++) {
+    const p0 = headPts[i], p1 = headPts[(i + 1) % segs];
+    g.add(tube([p0.x, p0.y, p0.z], [p1.x, p1.y, p1.z], 0.0115, frameMat));
+  }
+
+  // String bed grid inside the oval head
+  for (let ix = -4; ix <= 4; ix++) {
+    const x = headCenterX + (ix / 5) * (rx * 0.92);
+    const spanZ = Math.sqrt(Math.max(0, 1 - Math.pow((x - headCenterX) / rx, 2))) * rz * 0.94;
+    if (spanZ > 0.015) g.add(tube([x, 0.017, -spanZ], [x, 0.017, spanZ], 0.0022, stringMat));
+  }
+  for (let iz = -3; iz <= 3; iz++) {
+    const z = (iz / 4) * (rz * 0.90);
+    const spanX = Math.sqrt(Math.max(0, 1 - Math.pow(z / rz, 2))) * rx * 0.94;
+    if (spanX > 0.015) g.add(tube([headCenterX - spanX, 0.017, z], [headCenterX + spanX, 0.017, z], 0.0022, stringMat));
+  }
+
+  return g;
+}
+
+function makeFootball() {
+  // Prolate spheroid football with leather pebbles, white end stripes & raised laces
+  const g = new THREE.Group();
+  const leatherMat = std(0x6e3518, { roughness: 0.68, bumpMap: PROP_TEX.tapeBump, bumpScale: 0.0018 });
+  const stripeMat = std(0xf4f6f8, { roughness: 0.55 });
+  const laceMat = std(0xf8fafc, { roughness: 0.4 });
+
+  // Lathe profile along Y, then rotated onto X so length is ~0.29 m and max radius is ~0.088 m
+  const pts = [];
+  const steps = 18, len = 0.145, rad = 0.088;
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * 2 - 1;
+    const y = t * len;
+    const r = Math.max(0.002, rad * Math.pow(Math.max(0, 1 - t * t), 0.68));
+    pts.push([r, y]);
+  }
+  const ball = latheMesh(pts, leatherMat, 24);
+  ball.rotation.z = Math.PI / 2;
+  ball.position.y = rad;
+  g.add(ball);
+
+  // White end stripes near both tips
+  for (const sx of [-1, 1]) {
+    const band = cyl(rad * 0.54, rad * 0.54, 0.014, stripeMat, sx * 0.098, rad, 0, 22);
+    band.rotation.z = Math.PI / 2;
+    g.add(band);
+  }
+
+  // Raised center seam & white laces along top ridge (+Y)
+  g.add(box(0.18, 0.006, 0.008, laceMat, 0, rad * 1.97, 0));
+  for (let i = -2; i <= 2; i++) {
+    g.add(box(0.007, 0.008, 0.032, laceMat, i * 0.022, rad * 1.98, 0));
+  }
+
+  return g;
+}
+
+function makeBenchDrinkJug() {
+  // Large sideline sports drink cooler jug (5-gallon round cooler with orange lid, push spigot & side handles)
+  const g = new THREE.Group();
+  const coolerOrange = std(0xf26419, { roughness: 0.42 });
+  const coolerDarkOrange = std(0xc94a0c, { roughness: 0.48 });
+  const jugWhite = std(0xf3f5f8, { roughness: 0.5 });
+  const jugTrim = std(0x1f2937, { roughness: 0.55 });
+
+  // Tapered insulated body (~0.48 m tall, ~0.19 m radius)
+  const bodyPts = [
+    [0.001, 0.00], [0.165, 0.00], [0.174, 0.03], [0.192, 0.36],
+    [0.196, 0.40], [0.175, 0.41], [0.001, 0.41]
+  ];
+  g.add(latheMesh(bodyPts, coolerOrange, 26));
+
+  // White bench band & dark rim accent
+  g.add(cyl(0.184, 0.172, 0.075, jugWhite, 0, 0.23, 0, 26));
+  const rim = mesh(new THREE.TorusGeometry(0.193, 0.010, 8, 26), jugTrim, 0, 0.402, 0);
+  rim.rotation.x = Math.PI / 2;
+  g.add(rim);
+
+  // Recessed screw-on lid & top cup holder recess
+  g.add(cyl(0.178, 0.184, 0.055, coolerDarkOrange, 0, 0.435, 0, 26));
+  g.add(cyl(0.115, 0.115, 0.014, jugWhite, 0, 0.462, 0, 22));
+
+  // Left & right molded side handles
+  for (const sx of [-1, 1]) {
+    g.add(box(0.036, 0.095, 0.12, coolerDarkOrange, sx * 0.195, 0.32, 0));
+    g.add(box(0.018, 0.055, 0.075, jugTrim, sx * 0.205, 0.32, 0));
+  }
+
+  // Front push-button spigot near bottom
+  g.add(box(0.045, 0.045, 0.035, jugTrim, 0, 0.075, 0.176));
+  g.add(cyl(0.016, 0.016, 0.025, jugWhite, 0, 0.075, 0.198, 12).rotateX(Math.PI / 2));
+
+  return g;
+}
+
 function makeStick(L, shaftMat, bladeMat) {                  // L-shaped stick flat on floor: shaft along X, blade flat on XZ bent ~72 deg off shaft
   const g = new THREE.Group();
   const ls = L * 0.78;
@@ -1560,10 +1736,15 @@ templates.forEach((tpl, i) => {
   { obj: makeBucket, caps: [{ x0: 0, z0: 0, x1: 0, z1: 0, r: 0.18 }], ang: angAny, weight: 0.5, sh: [0.21, 0.21] },
   { obj: makeStickhandlingAid, L: 0.88, r: 0.105, ang: angStick, weight: 0.9, sh: [0.46, 0.14] },
   { obj: makeHockeyJersey, L: 0.72, r: 0.16, ang: angAny, weight: 0.65, sh: [0.36, 0.18] },
+  { obj: makeCarTire, caps: [{ x0: 0, z0: 0, x1: 0, z1: 0, r: 0.31 }], ang: angAny, weight: 0.9, sh: [0.33, 0.33] },
+  { obj: makeGreenBiscuit, caps: [{ x0: 0, z0: 0, x1: 0, z1: 0, r: 0.06 }], ang: angAny, weight: 0.85, sh: [0.06, 0.06], small: true },
+  { obj: makeTennisRacket, L: 0.68, r: 0.125, ang: angStick, weight: 0.95, sh: [0.36, 0.14] },
+  { obj: makeFootball, L: 0.28, r: 0.09, ang: angAny, weight: 0.8, sh: [0.16, 0.10], small: true },
+  { obj: makeBenchDrinkJug, caps: [{ x0: 0, z0: 0, x1: 0, z1: 0, r: 0.20 }], ang: angAny, weight: 0.85, sh: [0.22, 0.22] },
   { obj: makeWideNet, L: 1.1, r: 0.25, ang: angNet, weight: 1.5, sh: [0.6, 0.3] },
   { obj: makeZamboni, L: 1.5, r: 0.42, ang: angZam, weight: 0, sh: [0.8, 0.46],   // placed on purpose beside a held stretch of the route, never at random
     xPick: () => (Math.random() < 0.5 ? -1 : 1) * IC.laneWidth / 4 + (Math.random() - 0.5) * 0.08 }    // fills one half of the lane
-].forEach(d => INS.push({ tpl: inTpl(d.obj(), d.sh[0], d.sh[1]), caps: d.caps || capLine(d.L, d.r), ang: d.ang, weight: d.weight, xPick: d.xPick, small: d.obj === makeBucket || d.obj === makeHockeyJersey }));
+].forEach(d => INS.push({ tpl: inTpl(d.obj(), d.sh[0], d.sh[1]), caps: d.caps || capLine(d.L, d.r), ang: d.ang, weight: d.weight, xPick: d.xPick, small: !!(d.small || d.obj === makeBucket || d.obj === makeHockeyJersey) }));
 const ZAM_D = INS[INS.length - 1];
 const insW = d => d.weight * (d.small ? lerp(1, IC.smallMul, (state.density - 1) / 9) : lerp(1, IC.bigMul, (state.density - 1) / 9));   // the mix shifts to small objects as density climbs
 const pickIns = () => { let tot = 0; for (const d of INS) tot += insW(d); let r = Math.random() * tot; for (const d of INS) { r -= insW(d); if (r <= 0) return d; } return INS[INS.length - 1]; };
