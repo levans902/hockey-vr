@@ -4503,6 +4503,12 @@ const panel = new THREE.Mesh(
 );
 panel.rotation.order = 'YXZ';                  // turn to face you first, then tilt
 uiRoot.add(panel);
+const panelBezel = new THREE.Mesh(
+  new THREE.PlaneGeometry(CONFIG.panelWidth * UI_SCALE * (1012 / CW), CONFIG.panelWidth * UI_SCALE * CH / CW),
+  new THREE.MeshBasicMaterial({ color: 0x050a14, transparent: true, opacity: 0.35, depthWrite: false })
+);
+panelBezel.position.set(-CONFIG.panelWidth * UI_SCALE * ((CW - 1012) / 2 / CW), 0, -0.008);
+panel.add(panelBezel);
 
 const treadmillOnly = () => state.game === 'treadmill';
 const insanityOnly = () => state.game === 'insanity';
@@ -4522,9 +4528,8 @@ const buttons = [
   { id: 'openpicker', x: 172, y: 62, w: 604, h: 62, label: '', tile: 'title', show: () => !state.plEditingStep },
   { id: 'favtoggle', x: 780, y: 62, w: 72, h: 62, label: () => state.favs.includes(state.game) ? '★' : '☆', sel: () => state.favs.includes(state.game), show: () => !state.plEditingStep },
   { id: 'opensettings', x: 806, y: 8, w: 190, h: 44, label: 'SETTINGS' },
-  { id: 'sidetab_free', x: 1028, y: 120, w: 108, h: 240, label: 'FREE', sel: () => state.page !== 'playlists', show: () => !state.plKbOpen && !state.plEditingStep && (state.page === 'main' || state.page === 'playlists') },
-  { id: 'sidetab_list', x: 1028, y: 380, w: 108, h: 240, label: 'LISTS', sel: () => state.page === 'playlists', show: () => !state.plKbOpen && !state.plEditingStep && (state.page === 'main' || state.page === 'playlists') },
-  { id: 'open_playlists_tab', x: 244, y: 10, w: 134, h: 38, label: '', tile: 'title' },
+  { id: 'sidetab_free', x: 1024, y: 132, w: 112, h: 230, label: 'FREE', sel: () => state.page !== 'playlists', show: () => !state.plKbOpen && !state.plEditingStep && (state.page === 'main' || state.page === 'playlists') },
+  { id: 'sidetab_list', x: 1024, y: 382, w: 112, h: 230, label: 'LISTS', sel: () => state.page === 'playlists', show: () => !state.plKbOpen && !state.plEditingStep && (state.page === 'main' || state.page === 'playlists') },
   { id: 'gameprev', x: 40,  y: 62,  w: 120, h: 62, label: '◀', show: () => !state.plEditingStep },
   { id: 'gamenext', x: 864, y: 62,  w: 120, h: 62, label: '▶', show: () => !state.plEditingStep },
   { id: 'slower',   x: 40,  y: 262, w: 200, h: 96, label: '−  SPEED' },
@@ -4717,30 +4722,125 @@ const STYLE = Object.assign({
   lava: { easy: ['WIDE, GENTLE DRIFTS', 'the widest path'], medium: ['REGULAR BENDS AND S-BENDS', 'a narrower path'], hard: ['SHARP BENDS, MANY S-BENDS', 'a narrow path'], pro: ['TWISTY, NARROWEST PATH', 'swings straight into the opposite direction'] },
   onevone: { easy: ['EASY: SLOW REACTION', 'comes right at you, late to react when you deke'], medium: ['MEDIUM: MODERATE REACTION', 'steady push at you with moderate lateral reaction'], hard: ['HARD: FAST REACTION', 'quick to read your deke and cut across'] }
 }, BETA_INFO);
+function drawUiIcon(kind, cx, cy, sz, col) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const s = sz / 24;
+  ctx.scale(s, s);
+  ctx.strokeStyle = col;
+  ctx.fillStyle = col;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (kind === 'gear') {
+    ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 7.2, Math.sin(a) * 7.2);
+      ctx.lineTo(Math.cos(a) * 10.2, Math.sin(a) * 10.2);
+      ctx.stroke();
+    }
+  } else if (kind === 'reset') {
+    ctx.beginPath(); ctx.arc(0, 0, 8.5, -Math.PI * 0.75, Math.PI * 0.85); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-7.5, -3); ctx.lineTo(-4.5, -8.5); ctx.lineTo(-0.5, -4); ctx.stroke();
+  } else if (kind === 'home') {
+    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(0, -8.5); ctx.lineTo(9, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6.5, -1.5); ctx.lineTo(-6.5, 8.5); ctx.lineTo(6.5, 8.5); ctx.lineTo(6.5, -1.5); ctx.stroke();
+  } else if (kind === 'recenter') {
+    ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-10.5, 0); ctx.lineTo(-4.5, 0);
+    ctx.moveTo(4.5, 0); ctx.lineTo(10.5, 0);
+    ctx.moveTo(0, -10.5); ctx.lineTo(0, -4.5);
+    ctx.moveTo(0, 4.5); ctx.lineTo(0, 10.5);
+    ctx.stroke();
+  } else if (kind === 'trophy') {
+    ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(6, -8); ctx.lineTo(4.5, 1); ctx.quadraticCurveTo(0, 5, -4.5, 1); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(0, 9); ctx.moveTo(-4.5, 9); ctx.lineTo(4.5, 9); ctx.stroke();
+  } else if (kind === 'bolt') {
+    ctx.beginPath(); ctx.moveTo(2, -9); ctx.lineTo(-5, 1); ctx.lineTo(0.5, 1); ctx.lineTo(-2, 9); ctx.lineTo(5, -1); ctx.lineTo(-0.5, -1); ctx.closePath(); ctx.fill();
+  } else if (kind === 'check') {
+    ctx.beginPath(); ctx.moveTo(-7.5, 0.5); ctx.lineTo(-2, 6); ctx.lineTo(8, -5.5); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawGlassSurface(x, y, w, h, r, topCol, botCol, borderCol, rimAlpha = 0.16) {
+  ctx.save();
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, topCol);
+  g.addColorStop(1, botCol);
+  ctx.fillStyle = g;
+  rr(x, y, w, h, r);
+  ctx.fill();
+  if (borderCol) {
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 2;
+    rr(x, y, w, h, r);
+    ctx.stroke();
+  }
+  // Crisp 1px top-edge specular rim highlight
+  if (rimAlpha > 0) {
+    ctx.save();
+    rr(x + 1, y + 1, w - 2, h - 2, Math.max(4, r - 1));
+    ctx.clip();
+    ctx.strokeStyle = `rgba(255,255,255,${rimAlpha})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r * 0.5, y + 1.5);
+    ctx.lineTo(x + w - r * 0.5, y + 1.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 function drawSideTabs() {
   if (state.plKbOpen || state.plEditingStep || (state.page !== 'main' && state.page !== 'playlists')) return;
+  const PH = panelH();
+  // Vertical divider line separating the main panel (0..1012) from the right-hand folder tabs (1024..1136)
+  ctx.save();
+  const railGrad = ctx.createLinearGradient(0, 68, 0, PH - 28);
+  railGrad.addColorStop(0, 'rgba(76,201,240,0.08)');
+  railGrad.addColorStop(0.5, 'rgba(76,201,240,0.55)');
+  railGrad.addColorStop(1, 'rgba(76,201,240,0.08)');
+  ctx.strokeStyle = railGrad;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(1012, 64);
+  ctx.lineTo(1012, PH - 24);
+  ctx.stroke();
+  ctx.restore();
+
   const tabs = [
-    { id: 'sidetab_free', x: 1028, y: 120, w: 108, h: 240, top: 'FREE', bot: 'PLAY', active: state.page !== 'playlists' },
-    { id: 'sidetab_list', x: 1028, y: 380, w: 108, h: 240, top: 'PLAY', bot: 'LISTS', active: state.page === 'playlists' }
+    { id: 'sidetab_free', x: 1024, y: 132, w: 112, h: 230, top: 'FREE', bot: 'PLAY', active: state.page !== 'playlists' },
+    { id: 'sidetab_list', x: 1024, y: 382, w: 112, h: 230, top: 'PLAY', bot: 'LISTS', active: state.page === 'playlists' }
   ];
   tabs.forEach(tb => {
     const hov = state.hovered === tb.id;
-    ctx.fillStyle = hov ? T.accent : (tb.active ? '#1d6fa5' : T.boxHi);
-    rr(tb.x, tb.y, tb.w, tb.h, 20); ctx.fill();
-    ctx.strokeStyle = tb.active ? '#ffd166' : T.accent;
-    ctx.lineWidth = tb.active ? 4 : 2.5;
-    rr(tb.x, tb.y, tb.w, tb.h, 20); ctx.stroke();
+    const isDark = state.theme === 'dark';
+    const topFill = hov ? T.accent : (tb.active ? '#2378b5' : (isDark ? 'rgba(22,36,64,0.86)' : 'rgba(210,224,244,0.92)'));
+    const botFill = hov ? '#38bdf8' : (tb.active ? '#144c7a' : (isDark ? 'rgba(13,22,42,0.90)' : 'rgba(186,206,235,0.94)'));
+    const bCol = tb.active ? '#ffd166' : (isDark ? 'rgba(76,201,240,0.38)' : 'rgba(11,120,184,0.45)');
+    // Folder-style pill docked cleanly outside the right frame
+    drawGlassSurface(tb.x, tb.y, tb.w, tb.h, 22, topFill, botFill, bCol, tb.active ? 0.28 : 0.14);
+    if (tb.active) {
+      ctx.fillStyle = '#ffd166';
+      rr(tb.x + 6, tb.y + 44, 5, tb.h - 88, 3);
+      ctx.fill();
+    }
     ctx.textAlign = 'center';
-    ctx.fillStyle = hov ? T.hoverText : '#ffffff';
+    ctx.fillStyle = hov ? T.hoverText : (tb.active ? '#ffffff' : T.text);
     ctx.font = '800 22px system-ui, sans-serif';
-    ctx.fillText(tb.top, tb.x + tb.w / 2, tb.y + tb.h / 2 - 14);
-    ctx.fillText(tb.bot, tb.x + tb.w / 2, tb.y + tb.h / 2 + 16);
+    ctx.fillText(tb.top, tb.x + tb.w / 2 + 2, tb.y + tb.h / 2 - 14);
+    ctx.fillText(tb.bot, tb.x + tb.w / 2 + 2, tb.y + tb.h / 2 + 16);
   });
 }
 
 function drawPage() {
   ctx.textAlign = 'center';
-  const title = t => { ctx.fillStyle = T.text; ctx.font = '800 34px system-ui, sans-serif'; ctx.fillText(t, CW / 2, 94); };
+  const title = t => { ctx.fillStyle = T.text; ctx.font = '800 34px system-ui, sans-serif'; ctx.fillText(t, 506, 94); };
   if (state.page === 'playlists') {
     drawPlaylistsPage();
     drawSideTabs();
@@ -4749,11 +4849,11 @@ function drawPage() {
   if (state.page === 'picker') {
     title('CHOOSE A GAME');
     if (state.pickTab === 'fav' && !state.favs.length) {
-      ctx.fillStyle = T.sub; ctx.font = '700 28px system-ui, sans-serif'; ctx.fillText('NO FAVORITES YET', CW / 2, 380);
-      ctx.fillStyle = T.dim; ctx.font = '600 20px system-ui, sans-serif'; ctx.fillText('open ALL and tap the ☆ beside a game to add it here', CW / 2, 420);
+      ctx.fillStyle = T.sub; ctx.font = '700 28px system-ui, sans-serif'; ctx.fillText('NO FAVORITES YET', 506, 380);
+      ctx.fillStyle = T.dim; ctx.font = '600 20px system-ui, sans-serif'; ctx.fillText('open ALL and tap the ☆ beside a game to add it here', 506, 420);
     }
     ctx.fillStyle = T.dim; ctx.font = '600 18px system-ui, sans-serif';
-    ctx.fillText('Tap ☆ beside any mode to save it to ★ FAVS for quick access.', CW / 2, 616);
+    ctx.fillText('Tap ☆ beside any mode to save it to ★ FAVS for quick access.', 506, 616);
   } else if (state.page === 'settings') {
     title('SETTINGS');
     SETROWS.forEach((r, i) => {
@@ -4769,148 +4869,247 @@ function drawPage() {
   } else if (state.page === 'summary' && state.summary) {
     const m = state.summary;
     title('SESSION COMPLETE');
-    ctx.fillStyle = T.text; ctx.font = '700 150px ui-monospace, Menlo, Consolas, monospace'; ctx.fillText(fmtTime(m.time), CW / 2, 260);
+    ctx.fillStyle = T.text; ctx.font = '700 150px ui-monospace, Menlo, Consolas, monospace'; ctx.fillText(fmtTime(m.time), 506, 260);
     ctx.fillStyle = T.gold; ctx.font = '800 38px system-ui, sans-serif';
-    const nw = textW(m.name, '800 38px system-ui, sans-serif'), nx = m.beta ? CW / 2 - 36 : CW / 2;
+    const nw = textW(m.name, '800 38px system-ui, sans-serif'), nx = m.beta ? 506 - 36 : 506;
     ctx.fillText(m.name, nx, 370);
     if (m.beta) { const px = nx + nw / 2 + 12; ctx.fillStyle = '#ffd166'; rr(px, 354, 66, 30, 15); ctx.fill(); ctx.fillStyle = '#0b1220'; ctx.font = '800 17px system-ui, sans-serif'; ctx.fillText('BETA', px + 33, 370); }
     ctx.fillStyle = T.sub; ctx.font = '600 26px system-ui, sans-serif';
-    ctx.fillText('LEVEL ' + m.level + (m.diff ? '  ·  ' + m.diff.toUpperCase() : ''), CW / 2, 430);
+    ctx.fillText('LEVEL ' + m.level + (m.diff ? '  ·  ' + m.diff.toUpperCase() : ''), 506, 430);
     ctx.fillStyle = T.dim; ctx.font = '600 18px system-ui, sans-serif';
-    ctx.fillText('Time is the only thing measured: the game has no puck tracking.', CW / 2, 490);
+    ctx.fillText('Time is the only thing measured: the game has no puck tracking.', 506, 490);
   }
 }
+
 function drawPanel() {
   ctx.setTransform(UI_SCALE, 0, 0, UI_SCALE, 0, 0);
+  const isDark = state.theme === 'dark';
   const sk = state.game === 'sticks', go = state.game === 'goaway', st = state.game === 'storm', ka = state.game === 'keepaway', td = state.game === 'toedrag', bw = state.game === 'bricks', ov = state.game === 'onevone', ins = state.game === 'insanity', hu = state.game === 'headsup', lv = state.game === 'lava', da = state.game === 'dogattack';
-  const card = (x, y, w, h, r = 20, fill = T.box) => {
+
+  // Glass card for interactive controls / stepper readouts
+  const card = (x, y, w, h, r = 20, hi = false) => {
+    const topC = isDark ? (hi ? 'rgba(34,54,90,0.88)' : 'rgba(22,36,64,0.84)') : (hi ? 'rgba(235,244,255,0.96)' : 'rgba(216,230,248,0.92)');
+    const botC = isDark ? (hi ? 'rgba(20,34,60,0.92)' : 'rgba(14,24,45,0.88)') : (hi ? 'rgba(216,230,248,0.96)' : 'rgba(198,216,240,0.94)');
+    const bCol = isDark ? (hi ? 'rgba(76,201,240,0.45)' : 'rgba(255,255,255,0.11)') : (hi ? 'rgba(11,120,184,0.5)' : 'rgba(15,30,60,0.14)');
+    drawGlassSurface(x, y, w, h, r, topC, botC, bCol, isDark ? 0.16 : 0.45);
+  };
+
+  // Distinct borderless status strip for read-only info banners (clearly distinct from clickable buttons)
+  const infoBanner = (x, y, w, h, line1, line2 = null) => {
     ctx.save();
-    ctx.shadowColor = T.shadow; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
-    ctx.fillStyle = fill; rr(x, y, w, h, r); ctx.fill();
+    ctx.fillStyle = isDark ? 'rgba(10,18,34,0.48)' : 'rgba(205,220,242,0.55)';
+    rr(x, y, w, h, 16);
+    ctx.fill();
+    ctx.strokeStyle = isDark ? 'rgba(76,201,240,0.14)' : 'rgba(11,120,184,0.18)';
+    ctx.lineWidth = 1.5;
+    rr(x, y, w, h, 16);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    if (line2) {
+      ctx.fillStyle = T.text; ctx.font = '700 24px system-ui, sans-serif';
+      ctx.fillText(line1, x + w / 2, y + 24);
+      ctx.fillStyle = T.sub; ctx.font = '600 17px system-ui, sans-serif';
+      ctx.fillText(line2, x + w / 2, y + 48);
+    } else {
+      ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif';
+      ctx.fillText(line1, x + w / 2, y + h / 2 + 1);
+    }
     ctx.restore();
   };
-  const grp = (gx, y, title, sub) => {                         // the box between a pair of − / + (or ◀ ▶) buttons
-    card(gx + 88, y, 284, 66, 20);
-    ctx.textAlign = 'center'; ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif';
-    ctx.fillText(title, gx + 230, y + 25);
-    ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif';
-    ctx.fillText(sub, gx + 230, y + 49);
+
+  const grp = (gx, y, title, sub) => {                         // readout box between − / + (or ◀ ▶) stepper buttons
+    card(gx + 88, y, 284, 66, 20, false);
+    ctx.textAlign = 'center'; ctx.fillStyle = T.text; ctx.font = '700 25px system-ui, sans-serif';
+    ctx.fillText(title, gx + 230, y + 24);
+    ctx.fillStyle = T.sub; ctx.font = '600 17px system-ui, sans-serif';
+    ctx.fillText(sub, gx + 230, y + 48);
   };
+
   const areaRows = (sub) => {                                  // PLAYSPACE and SHIFT, side by side
     const v = lv ? state.shiftLV : state.shiftDA;
-    card(40, 372, 460, 66, 20);      // size comes from Settings > Play Size
-    ctx.textAlign = 'center'; ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText('PLAYSPACE  ' + Math.round(state.playScale * 100) + '%', 270, 397);
-    ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText(sub, 270, 421);
+    card(40, 372, 460, 66, 20, false);
+    ctx.textAlign = 'center'; ctx.fillStyle = T.text; ctx.font = '700 25px system-ui, sans-serif'; ctx.fillText('PLAYSPACE  ' + Math.round(state.playScale * 100) + '%', 270, 396);
+    ctx.fillStyle = T.sub; ctx.font = '600 17px system-ui, sans-serif'; ctx.fillText(sub, 270, 420);
     grp(524, 372, 'SHIFT  ' + (Math.abs(v) < 0.005 ? 'CENTRED' : (Math.abs(v) / 0.3048).toFixed(1) + ' ft ' + (v < 0 ? 'LEFT' : 'RIGHT')), 'slide the area sideways');
   };
+
   ctx.clearRect(0, 0, CW, CH);
   const PH = panelH();
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, PH);
-  bgGrad.addColorStop(0, T.bgTop); bgGrad.addColorStop(1, T.bgBot);
-  ctx.fillStyle = bgGrad;
-  rr(0, 0, CW, PH, 36); ctx.fill();
+  const MAIN_W = 1012; // Outer glass frame stops at x=1012 so FREE/LISTS tabs dock cleanly outside
 
-  // Subtle top header bar separating grab handle & SETTINGS from main controls
+  // Translucent Horizon-style glass shell
+  const shellTop = isDark ? 'rgba(13,24,46,0.84)' : 'rgba(244,248,254,0.92)';
+  const shellBot = isDark ? 'rgba(7,13,26,0.89)' : 'rgba(224,234,248,0.95)';
+  const shellBorder = state.dragging ? 'rgba(255,209,102,0.95)' : (isDark ? 'rgba(76,201,240,0.68)' : T.accent);
+
   ctx.save();
-  rr(3, 3, CW - 6, PH - 6, 34); ctx.clip();
-  ctx.fillStyle = T.header; ctx.fillRect(0, 0, CW, 56);
-  ctx.fillStyle = 'rgba(76,201,240,0.16)'; ctx.fillRect(0, 55, CW, 2);
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, PH);
+  bgGrad.addColorStop(0, shellTop);
+  bgGrad.addColorStop(1, shellBot);
+  ctx.fillStyle = bgGrad;
+  rr(0, 0, MAIN_W, PH, 34);
+  ctx.fill();
+
+  // Top header strip
+  rr(2, 2, MAIN_W - 4, PH - 4, 32);
+  ctx.clip();
+  ctx.fillStyle = isDark ? 'rgba(24,42,74,0.72)' : 'rgba(210,225,245,0.85)';
+  ctx.fillRect(0, 0, MAIN_W, 56);
+  ctx.fillStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,30,60,0.08)';
+  ctx.fillRect(0, 55, MAIN_W, 1.5);
   ctx.restore();
 
-  ctx.strokeStyle = state.dragging ? 'rgba(255,209,102,0.95)' : T.accent; ctx.lineWidth = state.dragging ? 8 : 5;
-  rr(3, 3, CW - 6, PH - 6, 34); ctx.stroke();
+  // Crisp outer rim border on main panel (0..1012)
+  ctx.strokeStyle = shellBorder;
+  ctx.lineWidth = state.dragging ? 7 : 4;
+  rr(2, 2, MAIN_W - 4, PH - 4, 34);
+  ctx.stroke();
 
+  // Subtle top-edge inner glass highlight
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 1.5;
+  rr(5, 5, MAIN_W - 10, PH - 10, 31);
+  ctx.stroke();
+
+  // Header content (no duplicate PLAYLISTS button)
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif';
-  ctx.fillText('SICKMITTS VR', CW / 2 + 12, 30);
-  ctx.fillStyle = state.dragging ? '#ffd166' : T.dim;                  // grip dots + hint: the whole background is a handle
-  for (let gx = 0; gx < 3; gx++) for (let gy = 0; gy < 2; gy++) { ctx.beginPath(); ctx.arc(48 + gx * 11, 24 + gy * 11, 3.2, 0, Math.PI * 2); ctx.fill(); }
-  ctx.textAlign = 'left'; ctx.font = '600 17px system-ui, sans-serif';
-  ctx.fillText(state.dragging ? 'MOVING…' : 'DRAG BACKGROUND', 90, 30);
+  ctx.fillStyle = T.text; ctx.font = '800 25px system-ui, sans-serif';
+  ctx.fillText('SICKMITTS VR', MAIN_W / 2 + 16, 29);
+  drawLogo(MAIN_W / 2 - 96, 27, 0.85);
+
+  if (state.plRunActive) {
+    ctx.fillStyle = '#ffd166';
+    rr(248, 13, 136, 30, 15);
+    ctx.fill();
+    ctx.fillStyle = '#0b1220';
+    ctx.font = '800 14px system-ui, sans-serif';
+    ctx.fillText('PLAYLIST ACTIVE', 316, 29);
+  }
+
+  ctx.fillStyle = state.dragging ? '#ffd166' : T.dim;
+  for (let gx = 0; gx < 3; gx++) for (let gy = 0; gy < 2; gy++) { ctx.beginPath(); ctx.arc(46 + gx * 10, 23 + gy * 10, 2.8, 0, Math.PI * 2); ctx.fill(); }
+  ctx.textAlign = 'left'; ctx.font = '600 16px system-ui, sans-serif';
+  ctx.fillText(state.dragging ? 'MOVING…' : 'DRAG PANEL', 84, 29);
   ctx.textAlign = 'center';
-  drawLogo(396, 28, 0.85);
+
   if (state.page !== 'main') { drawPage(); drawButtons(); drawSideTabs(); panelTex.needsUpdate = true; return; }
 
-  ctx.fillStyle = state.plRunActive ? '#ffd166' : T.btn;
-  rr(244, 10, 134, 38, 12); ctx.fill();
-  ctx.fillStyle = state.plRunActive ? '#0b1220' : T.text;
-  ctx.font = '800 16px system-ui, sans-serif';
-  ctx.fillText(state.plRunActive ? 'PLAYLIST ON' : 'PLAYLISTS', 311, 30);
-
-  // game selector: current game name + vector icon between the arrow buttons
+  // Game selector pill
   const gi = Math.max(0, GAMES.findIndex(g => g.id === state.game));
-  card(172, 62, 602, 62, 20, T.boxHi);
-  ctx.strokeStyle = T.accent; ctx.lineWidth = 3; rr(172, 62, 602, 62, 20); ctx.stroke();
-  drawGameIcon(GAMES[gi].id, 212, 95, 28, T.accent);
-  ctx.fillStyle = T.text; ctx.font = '800 31px system-ui, sans-serif';
-  { const ttl = da ? ANIMALS[state.animal].title : GAMES[gi].name, isB = !!GAMES[gi].beta && !da;
-    const tW = textW(ttl, '800 31px system-ui, sans-serif'), tx = isB ? 454 : 490;
+  card(172, 62, 602, 62, 20, true);
+  drawGameIcon(GAMES[gi].id, 214, 94, 28, T.accent);
+  ctx.fillStyle = T.text; ctx.font = '800 30px system-ui, sans-serif';
+  {
+    const ttl = da ? ANIMALS[state.animal].title : GAMES[gi].name, isB = !!GAMES[gi].beta && !da;
+    const tW = textW(ttl, '800 30px system-ui, sans-serif'), tx = isB ? 454 : 490;
     ctx.fillText(ttl, tx, 94);
     if (isB) { const px = tx + tW / 2 + 12; ctx.fillStyle = '#ffd166'; rr(px, 79, 66, 30, 15); ctx.fill(); ctx.fillStyle = '#0b1220'; ctx.font = '800 17px system-ui, sans-serif'; ctx.fillText('BETA', px + 33, 95); }
-    ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif'; ctx.fillText('▾', 758, 95); }
-  ctx.fillStyle = T.dim; ctx.font = '600 18px system-ui, sans-serif';
-  ctx.textAlign = 'left'; ctx.fillText('GAME ' + (gi + 1) + '/' + GAMES.length, 188, 76); ctx.textAlign = 'center';
+    ctx.fillStyle = T.sub; ctx.font = '700 22px system-ui, sans-serif'; ctx.fillText('▾', 756, 94);
+  }
+  ctx.fillStyle = T.dim; ctx.font = '700 15px system-ui, sans-serif';
+  ctx.textAlign = 'left'; ctx.fillText('MODE ' + (gi + 1) + '/' + GAMES.length, 244, 75); ctx.textAlign = 'center';
+
+  // Subtle radial spotlight glow behind the hero timer
+  if (!state.plEditingStep) {
+    const glow = ctx.createRadialGradient(512, 174, 12, 512, 174, 220);
+    glow.addColorStop(0, isDark ? 'rgba(76,201,240,0.14)' : 'rgba(11,120,184,0.10)');
+    glow.addColorStop(1, 'rgba(76,201,240,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(260, 126, 504, 100);
+  }
 
   if (state.plEditingStep) {
     const edPl = state.playlists.find(p => p.id === state.plEditingStep.plId) || getActivePlaylist();
-    ctx.fillStyle = T.gold; ctx.font = '800 42px system-ui, sans-serif';
-    ctx.fillText('EDITING STEP ' + (state.plEditingStep.stepIdx + 1) + ' · ' + edPl.name, CW / 2, 175);
+    ctx.fillStyle = T.gold; ctx.font = '800 40px system-ui, sans-serif';
+    ctx.fillText('EDITING STEP ' + (state.plEditingStep.stepIdx + 1) + ' · ' + edPl.name, 512, 175);
   } else {
-    ctx.fillStyle = T.text; ctx.font = '700 98px ui-monospace, Menlo, Consolas, monospace';
-    ctx.fillText(state.mode === 'countdown' ? 'GET READY  ' + Math.max(1, Math.ceil(state.cdT)) : fmtTime(state.elapsed), CW / 2, 175);
+    ctx.fillStyle = T.text; ctx.font = '800 96px ui-monospace, Menlo, Consolas, monospace';
+    ctx.fillText(state.mode === 'countdown' ? 'GET READY  ' + Math.max(1, Math.ceil(state.cdT)) : fmtTime(state.elapsed), 512, 173);
   }
 
-  ctx.fillStyle = T.gold; ctx.font = '600 34px system-ui, sans-serif';
+  // Telemetry Pill Badges (Level | Speed | Counter)
   const plActiveNow = getActivePlaylist();
-  const extra = state.plRunActive
-    ? ('PL ' + plActiveNow.name + ' · Step ' + (state.plStepIdx + 1) + '/' + plActiveNow.steps.length + ' · ' + Math.max(0, Math.ceil(state.plStepLeft)) + 's left')
-    : ka ? 'Attacks ' + state.attacks
-    : ins ? 'Density ' + state.density + '  ·  Passed ' + state.passed
-    : hu ? 'Dodged ' + state.dodged + '  ·  Hit ' + state.hits
-    : lv ? 'Distance ' + Math.floor(state.distance) + ' m'
-    : da ? ANIMALS[state.animal].plural.replace(/^./, c => c.toUpperCase()) + ' ' + daDogCount()
-    : sk ? 'Sticks ' + SK.rows
+  const stat3 = state.plRunActive
+    ? ('STEP ' + (state.plStepIdx + 1) + '/' + plActiveNow.steps.length + ' · ' + Math.max(0, Math.ceil(state.plStepLeft)) + 's')
+    : ka ? 'ATTACKS ' + state.attacks
+    : ins ? 'DENSITY ' + state.density + ' · PASSED ' + state.passed
+    : hu ? 'DODGED ' + state.dodged + ' · HIT ' + state.hits
+    : lv ? 'DISTANCE ' + Math.floor(state.distance) + ' m'
+    : da ? ANIMALS[state.animal].plural.toUpperCase() + ' ' + daDogCount()
+    : sk ? 'STICKS ' + SK.rows
     : td ? 'Ls ' + TD.passed
-    : bw ? 'Walls ' + BW.passed
-    : ov ? 'Defenders ' + OV.passed
-    : state.game === 'slalom' ? 'Cones ' + B.passed
-    : state.game === 'gates' ? 'Gates ' + B.passed
-    : state.game === 'fig8' ? 'Laps ' + F8.laps
-    : state.game === 'colorcall' ? 'Calls ' + CC.calls
-    : state.game === 'reach' ? 'Zones ' + RZ.reps
-    : state.game === 'cadence' ? 'Gates ' + B.passed
-    : state.game === 'memory' ? 'Rounds ' + MC.rounds
-    : state.game === 'onehand' ? 'Gates ' + B.passed
-    : go ? 'Dodged ' + state.dodged + '  ·  Hit ' + state.hits
-    : st ? 'Stars ' + state.stars + (PK.slowT > 0 ? '  ·  SLOW ' + Math.ceil(PK.slowT) + 's' : '')
-    : 'Passed ' + state.passed;
-  ctx.fillText('Level ' + curLevel() + '  ·  ' + (state.game === 'colorcall' ? 'every ' + ccInterval(curLevel()).toFixed(1) + ' s' : state.game === 'reach' ? 'every ' + rzInterval(curLevel()).toFixed(1) + ' s' : state.game === 'memory' ? 'every ' + memInterval(curLevel()).toFixed(1) + ' s' : shownSpeed().toFixed(1) + ' m/s') + '  ·  ' + extra, CW / 2, 236);
+    : bw ? 'WALLS ' + BW.passed
+    : ov ? 'DEFENDERS ' + OV.passed
+    : state.game === 'slalom' ? 'CONES ' + B.passed
+    : state.game === 'gates' ? 'GATES ' + B.passed
+    : state.game === 'fig8' ? 'LAPS ' + F8.laps
+    : state.game === 'colorcall' ? 'CALLS ' + CC.calls
+    : state.game === 'reach' ? 'ZONES ' + RZ.reps
+    : state.game === 'cadence' ? 'GATES ' + B.passed
+    : state.game === 'memory' ? 'ROUNDS ' + MC.rounds
+    : state.game === 'onehand' ? 'GATES ' + B.passed
+    : go ? 'DODGED ' + state.dodged + ' · HIT ' + state.hits
+    : st ? 'STARS ' + state.stars + (PK.slowT > 0 ? ' · SLOW ' + Math.ceil(PK.slowT) + 's' : '')
+    : 'PASSED ' + state.passed;
 
-  ctx.fillStyle = T.dim; ctx.font = '500 20px system-ui, sans-serif';
-  ctx.textAlign = 'right'; ctx.fillStyle = T.sub; ctx.font = '600 20px system-ui, sans-serif'; ctx.fillText('FINE-TUNE THE CENTER AFTER RECENTER', 664, 742);
+  const spdTxt = state.game === 'colorcall' ? ('EVERY ' + ccInterval(curLevel()).toFixed(1) + 's')
+    : state.game === 'reach' ? ('EVERY ' + rzInterval(curLevel()).toFixed(1) + 's')
+    : state.game === 'memory' ? ('EVERY ' + memInterval(curLevel()).toFixed(1) + 's')
+    : (shownSpeed().toFixed(1) + ' m/s');
+
+  const pills = [
+    { text: 'LEVEL ' + curLevel(), icon: 'trophy', col: T.gold },
+    { text: spdTxt, icon: 'bolt', col: T.accent },
+    { text: stat3, icon: 'check', col: isDark ? '#6ee7b7' : '#059669' }
+  ];
+  const pillFont = '700 21px system-ui, sans-serif';
+  const pillWidths = pills.map(p => textW(p.text, pillFont) + 56);
+  const totalPillW = pillWidths.reduce((a, b) => a + b, 0) + (pills.length - 1) * 14;
+  let pxCur = 512 - totalPillW / 2;
+  pills.forEach((p, idx) => {
+    const pw = pillWidths[idx];
+    drawGlassSurface(
+      pxCur, 217, pw, 36, 18,
+      isDark ? 'rgba(20,34,62,0.92)' : 'rgba(220,234,252,0.95)',
+      isDark ? 'rgba(12,21,40,0.95)' : 'rgba(202,220,245,0.95)',
+      isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,30,60,0.16)',
+      0.12
+    );
+    drawUiIcon(p.icon, pxCur + 20, 235, 16, p.col);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
+    ctx.font = pillFont;
+    ctx.fillText(p.text, pxCur + 34, 236);
+    pxCur += pw + 14;
+  });
+  ctx.textAlign = 'center';
+
+  // Fine-tune center label & bottom helper tip
+  ctx.textAlign = 'right'; ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif';
+  ctx.fillText('FINE-TUNE CENTER AFTER RECENTER', 664, 738);
   ctx.textAlign = 'center'; ctx.fillStyle = T.dim;
-  if (!(ov || isBeta())) { ctx.font = '500 20px system-ui, sans-serif'; ctx.fillText(HELP[state.game][1], CW / 2, PH - 34); }
+  if (!(ov || isBeta())) { ctx.font = '500 19px system-ui, sans-serif'; ctx.fillText(HELP[state.game][1], 506, PH - 30); }
 
+  // Mode-specific controls & read-only info banners
   ctx.textAlign = 'left'; ctx.fillStyle = T.sub;
   if (ka) {
     const ft = m => (m / 0.3048).toFixed(1), v = state.kaShift;
     grp(40, 372, 'CIRCLE  ' + ft(state.kaDist) + ' ft OUT', 'how far in front of you');
     grp(524, 372, 'SHIFT  ' + (Math.abs(v) < 0.005 ? 'CENTRED' : ft(Math.abs(v)) + ' ft ' + (v < 0 ? 'LEFT' : 'RIGHT')), 'slide the circle sideways');
   } else if (ins) {
-    ctx.font = '700 25px system-ui, sans-serif';
+    ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('DENSITY', 40, 405);
-    ctx.fillStyle = T.box; rr(347, 372, 505, 66, 20); ctx.fill();
-    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 28px system-ui, sans-serif';
+    card(347, 372, 505, 66, 20, false);
+    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 27px system-ui, sans-serif';
     ctx.fillText('DENSITY  ' + state.density + ' / 10', 347 + 505 / 2, 394);
-    for (let i = 0; i < 10; i++) {                       // level bar
+    for (let i = 0; i < 10; i++) {
       ctx.fillStyle = i < state.density ? T.accent : T.barOff;
-      ctx.fillRect(372 + i * 46, 417, 40, 9);
+      rr(372 + i * 46, 417, 40, 9, 4);
+      ctx.fill();
     }
-    ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 25px system-ui, sans-serif';
+    ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('LANE', 40, 487);
-    ctx.fillStyle = T.box; rr(215, 454, 769, 66, 20); ctx.fill();
-    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 26px system-ui, sans-serif';
-    ctx.fillText('ONE WIDE LANE  ·  CLUTTERED  ·  USE YOUR HANDS', 215 + 769 / 2, 489);
+    infoBanner(215, 454, 769, 66, 'ONE WIDE LANE  ·  CLUTTERED  ·  USE YOUR HANDS');
   } else if (lv) {
     areaRows('path ' + lavaParams().width.toFixed(2) + ' m wide  ·  size in Settings');
   } else if (da) {
@@ -4919,86 +5118,80 @@ function drawPanel() {
     grp(40, 454, 'DENSITY  ' + state.densityDA + ' / 10', daDogCount() + ' ' + ANIMALS[state.animal].plural);
     grp(524, 454, ANIMALS[state.animal].name, 'ANIMAL  ' + (ANIMAL_IDS.indexOf(state.animal) + 1) + ' / ' + ANIMAL_IDS.length);
   } else if (isBeta() || ov) {
-    ctx.font = '700 25px system-ui, sans-serif';
+    ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('GOAL', 40, 405);
-    ctx.fillStyle = T.box; rr(215, 372, 769, 66, 20); ctx.fill();
-    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 26px system-ui, sans-serif';
-    ctx.fillText(HELP[state.game][0], 215 + 769 / 2, 397);
-    ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif';
-    ctx.fillText(HELP[state.game][1], 215 + 769 / 2, 422);
+    infoBanner(215, 372, 769, 66, HELP[state.game][0], HELP[state.game][1]);
   } else if (bw) {
-    ctx.font = '700 25px system-ui, sans-serif';
+    ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('OPEN SIDE', 40, 405);
-    ctx.fillStyle = T.box; rr(40, 454, 944, 66, 20); ctx.fill();
-    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 27px system-ui, sans-serif';
-    ctx.fillText('LANE ' + (BWC.laneWidth / 0.3048).toFixed(0) + ' FT   ·   WALL ' + Math.round(BWC.wallFrac * 100) + '%   ·   GAP ' + (BWC.laneWidth * (1 - BWC.wallFrac) / 0.3048 * 12).toFixed(0) + ' IN', 512, 479);
-    ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif';
-    ctx.fillText('the wall hugs one side: deke wide around the gap', 512, 504);
+    infoBanner(
+      40, 454, 944, 66,
+      'LANE ' + (BWC.laneWidth / 0.3048).toFixed(0) + ' FT   ·   WALL ' + Math.round(BWC.wallFrac * 100) + '%   ·   GAP ' + (BWC.laneWidth * (1 - BWC.wallFrac) / 0.3048 * 12).toFixed(0) + ' IN',
+      'the wall hugs one side: deke wide around the gap'
+    );
   } else if (td) {
-    ctx.font = '700 25px system-ui, sans-serif';
+    ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('SHAPE', 40, 405);
     grp(40, 454, 'SPACING  ' + state.tdSpacing.toFixed(1) + ' m', (state.tdSpacing / 0.3048).toFixed(1) + ' ft between Ls');
     const k = CONFIG.toeDrag.sizes[state.tdSize];
     grp(524, 454, 'SIZE  ' + state.tdSize.toUpperCase(), Math.round(k * 100) + '%  ·  foot ' + (CONFIG.toeDrag.footLength * k / 0.3048).toFixed(1) + ' ft');
   } else if (sk) {
-    ctx.font = '700 25px system-ui, sans-serif';
+    ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('BLADES', 40, 405);
     ctx.fillText('LAYOUT', 40, 487);
-    ctx.fillStyle = T.box; rr(215, 454, 769, 66, 20); ctx.fill();
-    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 26px system-ui, sans-serif';
-    ctx.fillText({ standard: 'ALL BLADES POINT AT YOU  ·  KNOBS OUT', flipped: 'ALL BLADES POINT AWAY  ·  KNOBS OUT', inverted: 'BLADES MIXED, TOWARD AND AWAY  ·  KNOBS OUT' }[state.stickMode], 215 + 769 / 2, 489);
+    infoBanner(215, 454, 769, 66, { standard: 'ALL BLADES POINT AT YOU  ·  KNOBS OUT', flipped: 'ALL BLADES POINT AWAY  ·  KNOBS OUT', inverted: 'BLADES MIXED, TOWARD AND AWAY  ·  KNOBS OUT' }[state.stickMode]);
   } else if (go || st) {
     const n = go ? state.shooters : state.densityST, mx = go ? 5 : 10, col = go ? '#e63946' : T.accent;
-    ctx.font = '700 25px system-ui, sans-serif';
+    ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText(go ? 'PLAYERS' : 'PUCKS', 40, 405);
-    ctx.fillStyle = T.box; rr(347, 372, 505, 66, 20); ctx.fill();
-    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 28px system-ui, sans-serif';
+    card(347, 372, 505, 66, 20, false);
+    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 27px system-ui, sans-serif';
     ctx.fillText(go ? (n === 1 ? '1 PLAYER SHOOTING' : n + ' PLAYERS SHOOTING') : 'PUCK DENSITY  ' + n + ' / 10', 347 + 505 / 2, 394);
     const bw = go ? 88 : 40, gap = go ? 8 : 6, tot = mx * bw + (mx - 1) * gap;
-    for (let i = 0; i < mx; i++) { ctx.fillStyle = i < n ? col : T.barOff; ctx.fillRect(347 + (505 - tot) / 2 + i * (bw + gap), 417, bw, 9); }
-    ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 25px system-ui, sans-serif';
+    for (let i = 0; i < mx; i++) {
+      ctx.fillStyle = i < n ? col : T.barOff;
+      rr(347 + (505 - tot) / 2 + i * (bw + gap), 417, bw, 9, 4);
+      ctx.fill();
+    }
+    ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText(go ? 'AIM' : 'WIDTH', 40, 487);
     if (go) {
-      ctx.fillStyle = T.box; rr(215, 454, 769, 66, 20); ctx.fill();
-      ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 26px system-ui, sans-serif';
-      ctx.fillText('PUCKS COME AT FEET TO HEAD  ·  DUCK OR DODGE', 215 + 769 / 2, 489);
+      infoBanner(215, 454, 769, 66, 'PUCKS COME AT FEET TO HEAD  ·  DUCK OR DODGE');
     } else {
-      ctx.fillStyle = T.box; rr(215, 454, 769, 66, 20); ctx.fill();
-      ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 28px system-ui, sans-serif';
-      ctx.fillText('AREA WIDTH  ' + (state.widthST * state.playScale).toFixed(1) + ' m  (' + (state.widthST * state.playScale / 0.3048).toFixed(1) + ' ft)  ·  size in Settings', 215 + 769 / 2, 482);
-      ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif';
-      ctx.fillText('★ grab a star to slow the pucks for ' + CONFIG.storm.slowTime.toFixed(0) + ' s', 215 + 769 / 2, 506);
+      infoBanner(
+        215, 454, 769, 66,
+        'AREA WIDTH  ' + (state.widthST * state.playScale).toFixed(1) + ' m  (' + (state.widthST * state.playScale / 0.3048).toFixed(1) + ' ft)  ·  size in Settings',
+        '★ grab a star to slow the pucks for ' + CONFIG.storm.slowTime.toFixed(0) + ' s'
+      );
     }
   } else if (hu) {
-    ctx.font = '700 25px system-ui, sans-serif';
+    ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('SHOTS', 40, 405);
-    ctx.fillStyle = T.box; rr(347, 372, 505, 66, 20); ctx.fill();
-    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 28px system-ui, sans-serif';
+    card(347, 372, 505, 66, 20, false);
+    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 27px system-ui, sans-serif';
     ctx.fillText('CANNON SHOTS  ' + state.shots + ' / 10', 347 + 505 / 2, 394);
-    for (let i = 0; i < 10; i++) {                       // level bar
+    for (let i = 0; i < 10; i++) {
       ctx.fillStyle = i < state.shots ? '#e63946' : T.barOff;
-      ctx.fillRect(372 + i * 46, 417, 40, 9);
+      rr(372 + i * 46, 417, 40, 9, 4);
+      ctx.fill();
     }
-    ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 25px system-ui, sans-serif';
+    ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('GOAL', 40, 487);
-    ctx.fillStyle = T.box; rr(215, 454, 769, 66, 20); ctx.fill();
-    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 26px system-ui, sans-serif';
-    ctx.fillText('STICKHANDLE THE AID  ·  DUCK THE CANNONBALLS', 215 + 769 / 2, 489);
+    infoBanner(215, 454, 769, 66, 'STICKHANDLE THE AID  ·  DUCK THE CANNONBALLS');
   } else {
-    ctx.font = '700 28px system-ui, sans-serif';
+    ctx.font = '700 26px system-ui, sans-serif';
     ctx.fillText('LANES', 40, 405);
   }
-  if (hasDifficulty()) {                                       // row 2: what the chosen difficulty does
+
+  if (hasDifficulty()) {
     const dk = state.difficulty === 'pro' && (ov || isBeta()) ? 'hard' : state.difficulty, si = (STYLE[state.game] || {})[dk];
     if (si) {
-      ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 25px system-ui, sans-serif'; ctx.fillText('STYLE', 40, 487);
-      ctx.fillStyle = T.box; rr(215, 454, 769, 66, 20); ctx.fill();
-      ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText(si[0], 215 + 769 / 2, 479);
-      ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText(si[1], 215 + 769 / 2, 504);
+      ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif'; ctx.fillText('STYLE', 40, 487);
+      infoBanner(215, 454, 769, 66, si[0], si[1]);
     }
   }
   if (hasDifficulty()) {
-    ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 25px system-ui, sans-serif';
+    ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('DIFFICULTY', 40, diffY() + 33);
   }
   ctx.textAlign = 'center';
@@ -5006,40 +5199,87 @@ function drawPanel() {
   drawButtons();
   panelTex.needsUpdate = true;
 }
+
 function drawButtons() {
-  const dis = { slower: curLevel() <= CONFIG.minLevel, faster: curLevel() >= CONFIG.maxLevel, densdown: state.density <= 1, densup: state.density >= 10,
+  const isDark = state.theme === 'dark';
+  const dis = {
+    slower: curLevel() <= CONFIG.minLevel, faster: curLevel() >= CONFIG.maxLevel, densdown: state.density <= 1, densup: state.density >= 10,
     dogdensdown: state.densityDA <= 1, dogdensup: state.densityDA >= 10, shooterdown: state.shooters <= 1, shooterup: state.shooters >= 5,
-    stormdensdown: state.densityST <= 1, stormdensup: state.densityST >= 10, shotsdown: state.shots <= 1, shotsup: state.shots >= 10 };
+    stormdensdown: state.densityST <= 1, stormdensup: state.densityST >= 10, shotsdown: state.shots <= 1, shotsup: state.shots >= 10
+  };
   const pill = (x, y, w, h, fs) => { ctx.fillStyle = '#ffd166'; rr(x, y, w, h, h / 2); ctx.fill(); ctx.fillStyle = '#0b1220'; ctx.textAlign = 'center'; ctx.font = '800 ' + fs + 'px system-ui, sans-serif'; ctx.fillText('BETA', x + w / 2, y + h / 2 + 1); };
+  const btnIcons = { opensettings: 'gear', reset: 'reset', menuhome: 'home', recenter: 'recenter' };
+
   buttons.forEach(b => {
     if (b.show && !b.show()) return;
+    if (b.id === 'sidetab_free' || b.id === 'sidetab_list') return; // Drawn cleanly in drawSideTabs()
+
     const hov = state.hovered === b.id, pressed = state.pressId === b.id, sel = b.sel && b.sel(), off = !!dis[b.id];
     let label = typeof b.label === 'function' ? b.label() : b.label;
-    if (b.tile === 'title') {                                   // the game name box is drawn by drawPanel; just outline it when pointed at
-      if (hov || pressed) { ctx.strokeStyle = T.accent; ctx.lineWidth = 5; rr(172, 62, 602, 62, 20); ctx.stroke(); }
+    if (b.tile === 'title') {
+      if (hov || pressed) { ctx.strokeStyle = T.accent; ctx.lineWidth = 4; rr(172, 62, 602, 62, 20); ctx.stroke(); }
       return;
     }
-    let base = T.btn;
+
     const running = state.mode === 'running', cd = state.mode === 'countdown';
-    if (b.id === 'toggle') {
+    const isToggle = b.id === 'toggle';
+    const radius = isToggle ? 46 : 20;
+
+    let topCol = isDark ? 'rgba(38,58,94,0.88)' : 'rgba(202,220,244,0.95)';
+    let botCol = isDark ? 'rgba(24,38,66,0.92)' : 'rgba(176,200,232,0.96)';
+    let borderCol = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,30,60,0.16)';
+    let rimAlpha = isDark ? 0.16 : 0.5;
+
+    if (isToggle) {
       if (state.plEditingStep) {
         label = 'SAVE TO PLAYLIST';
-        base = '#1d6fa5';
+        topCol = '#2563eb'; botCol = '#1d4ed8'; borderCol = '#60a5fa'; rimAlpha = 0.35;
+      } else if (running || cd) {
+        label = running ? 'PAUSE' : 'CANCEL';
+        topCol = '#fb923c'; botCol = '#ea580c'; borderCol = '#fed7aa'; rimAlpha = 0.35;
       } else {
-        label = running ? 'PAUSE' : cd ? 'CANCEL' : state.mode === 'paused' ? 'RESUME' : 'START';
-        base = (running || cd) ? '#f4a261' : '#2a9d58';
+        label = state.mode === 'paused' ? 'RESUME' : 'START';
+        topCol = '#10b981'; botCol = '#059669'; borderCol = '#6ee7b7'; rimAlpha = 0.42;
       }
+    } else if (sel) {
+      topCol = '#2274b0'; botCol = '#144d7a'; borderCol = T.accent; rimAlpha = 0.28;
     }
-    if (sel) base = '#1d6fa5';
-    if (off) base = T.dis;
+
+    if (off) {
+      topCol = isDark ? 'rgba(20,29,48,0.65)' : 'rgba(225,233,244,0.75)';
+      botCol = topCol;
+      borderCol = 'rgba(255,255,255,0.04)';
+      rimAlpha = 0;
+    } else if (pressed) {
+      topCol = T.press; botCol = T.press; borderCol = T.accent;
+    } else if (hov) {
+      topCol = T.accent; botCol = isDark ? '#38bdf8' : '#0284c7'; borderCol = '#ffffff'; rimAlpha = 0.45;
+    }
+
     const inset = pressed ? 3 : 0, x = b.x + inset, y = b.y + inset, w = b.w - 2 * inset, h = b.h - 2 * inset;
-    ctx.fillStyle = pressed ? T.press : (hov && !off ? T.accent : base);
-    rr(x, y, w, h, 20); ctx.fill();
-    if (sel && !hov && !pressed) { ctx.strokeStyle = T.accent; ctx.lineWidth = 4; rr(b.x, b.y, b.w, b.h, 20); ctx.stroke(); }
-    const onColour = (sel || b.id === 'toggle') && !hov && !pressed;
-    ctx.fillStyle = off ? T.dim : (hov ? T.hoverText : (onColour ? '#ffffff' : T.text));
+
+    // Soft outer glow on hero START button and hovered buttons
+    if ((isToggle && !off) || (hov && !off)) {
+      ctx.save();
+      ctx.shadowColor = isToggle
+        ? ((running || cd) ? 'rgba(249,115,22,0.45)' : state.plEditingStep ? 'rgba(59,130,246,0.45)' : 'rgba(16,185,129,0.50)')
+        : 'rgba(76,201,240,0.42)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 4;
+      rr(x, y, w, h, radius);
+      ctx.fillStyle = topCol;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawGlassSurface(x, y, w, h, radius, topCol, botCol, borderCol, rimAlpha);
+
+    const onColour = (sel || isToggle) && !hov && !pressed;
+    const fgCol = off ? T.dim : (hov ? T.hoverText : (onColour ? '#ffffff' : T.text));
+    ctx.fillStyle = fgCol;
     if (b.id.startsWith('fav') && sel && !hov) ctx.fillStyle = '#ffd166';
-    if (b.tile) {                                               // picker tile: icon + name on the left, Beta pill on the right
+
+    if (b.tile) {
       const iconCol = hov ? T.hoverText : (sel ? '#ffffff' : T.accent);
       drawGameIcon(b.tile.id, b.x + 24, b.y + b.h / 2, 22, iconCol);
       ctx.textAlign = 'left'; ctx.font = '700 22px system-ui, sans-serif';
@@ -5048,11 +5288,27 @@ function drawButtons() {
       ctx.textAlign = 'center';
       return;
     }
-    ctx.textAlign = 'center';
-    const fs = b.id === 'toggle' ? (state.plEditingStep ? 40 : 62) : (b.id.startsWith('game') || b.id.startsWith('shift') || b.id.startsWith('anim') || b.id.startsWith('tdsize') || b.id === 'kashl' || b.id === 'kashr' || b.id.startsWith('fav')) ? 34 : (b.id.startsWith('dens') || b.id.startsWith('dogdens') || b.id.startsWith('shots') || b.id.startsWith('shooter') || b.id.startsWith('stormdens') || b.id.startsWith('stormw') || b.id.startsWith('tdsp') || b.id.startsWith('area') || b.id === 'kadown' || b.id === 'kaup') ? 44
-      : label.length > 9 ? 26 : b.h <= 70 ? 30 : 32;
-    ctx.font = (b.id === 'toggle' ? '800 ' : '700 ') + fs + 'px system-ui, sans-serif';
-    ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 + 2);
+
+    const fs = isToggle ? (state.plEditingStep ? 38 : 56) : (b.id.startsWith('game') || b.id.startsWith('shift') || b.id.startsWith('anim') || b.id.startsWith('tdsize') || b.id === 'kashl' || b.id === 'kashr' || b.id.startsWith('fav')) ? 34 : (b.id.startsWith('dens') || b.id.startsWith('dogdens') || b.id.startsWith('shots') || b.id.startsWith('shooter') || b.id.startsWith('stormdens') || b.id.startsWith('stormw') || b.id.startsWith('tdsp') || b.id.startsWith('area') || b.id === 'kadown' || b.id === 'kaup') ? 44
+      : label.length > 9 ? 25 : b.h <= 70 ? 28 : 30;
+    const fontStr = (isToggle ? '800 ' : '700 ') + fs + 'px system-ui, sans-serif';
+    ctx.font = fontStr;
+
+    const iconKind = btnIcons[b.id];
+    if (iconKind) {
+      const iSz = b.h <= 50 ? 18 : 24;
+      const gap = b.h <= 50 ? 8 : 12;
+      const lw = textW(label, fontStr);
+      const totalW = iSz + gap + lw;
+      const startX = b.x + (b.w - totalW) / 2;
+      drawUiIcon(iconKind, startX + iSz / 2, b.y + b.h / 2 + 1, iSz, fgCol);
+      ctx.textAlign = 'left';
+      ctx.fillText(label, startX + iSz + gap, b.y + b.h / 2 + 2);
+      ctx.textAlign = 'center';
+    } else {
+      ctx.textAlign = 'center';
+      ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 + 2);
+    }
   });
   panelTex.needsUpdate = true;
 }
@@ -5833,6 +6089,7 @@ function pickButton(ctrl) {
   const cx = hit.uv.x * CW, cy = (1 - hit.uv.y) * CH;
   if (cy > panelH()) return { id: null, dist: null, onPanel: false };
   const b = buttons.find(b => (!b.show || b.show()) && cx >= b.x - 4 && cx <= b.x + b.w + 4 && cy >= b.y - 4 && cy <= b.y + b.h + 4);
+  if (cx > 1012 && !b) return { id: null, dist: null, onPanel: false };
   return { id: b ? b.id : null, dist: hit.distance, onPanel: true, point: hit.point };
 }
 
@@ -5980,7 +6237,7 @@ renderer.setAnimationLoop(() => {
   }
 
   { const target = (state.fade && state.mode === 'running' && !state.panelHot && renderer.xr.isPresenting) ? 0.25 : 1;   // the menu dims while you play
-    state.fadeA += (target - state.fadeA) * (1 - Math.exp(-5 * dt)); panel.material.opacity = state.fadeA; }
+    state.fadeA += (target - state.fadeA) * (1 - Math.exp(-5 * dt)); panel.material.opacity = state.fadeA; panelBezel.material.opacity = 0.35 * state.fadeA; }
   if (state.mode === 'countdown') {
     state.cdT -= dt;
     if (state.cdT <= 0) { beginRun(); uiSound('go'); drawPanel(); }
