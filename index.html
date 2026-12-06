@@ -261,9 +261,9 @@ const CONFIG = {
       } },
     cadence: { speedMin: 0.5, speedMax: 1.9, spawnDist: 4.5,
       perDifficulty: {
-        easy:   { quickCount: 3, quickGap: 0.42, quickWidth: 0.36, wideGap: 1.25, wideOff: 0.55 },
-        medium: { quickCount: 4, quickGap: 0.36, quickWidth: 0.32, wideGap: 1.15, wideOff: 0.65 },
-        hard:   { quickCount: 5, quickGap: 0.32, quickWidth: 0.28, wideGap: 1.05, wideOff: 0.74 }
+        easy:   { quickCount: 3, quickGap: 0.78, quickWidth: 0.54, wideGap: 1.45, wideOff: 0.55 },
+        medium: { quickCount: 4, quickGap: 0.68, quickWidth: 0.48, wideGap: 1.35, wideOff: 0.65 },
+        hard:   { quickCount: 5, quickGap: 0.60, quickWidth: 0.44, wideGap: 1.25, wideOff: 0.72 }
       } },
     memory: { intervalSlow: 7.5, intervalFast: 2.6, padZ: -0.75, padRadius: 0.19, padSpacing: 0.56, boardZ: -3.2, boardY: 1.55, boardW: 1.65, boardH: 0.88,
       perDifficulty: {
@@ -370,6 +370,30 @@ const state = {
   eyeHeight: 1.6,              // standing head height, measured on (re)center
   panelPose: null,             // where you dragged the menu to ({x,y,z} in play-area coordinates), or null = default spot
   dragging: false,
+  playlists: [
+    {
+      id: 'pl_default_1',
+      name: 'WARMUP HANDS',
+      steps: [
+        { game: 'treadmill', sec: 30 },
+        { game: 'toedrag', sec: 30 },
+        { game: 'fig8', sec: 30 }
+      ]
+    }
+  ],
+  activePlId: 'pl_default_1',
+  plEditIdx: 0,
+  plAddingGame: false,
+  plAddPage: 0,
+  plKbOpen: false,
+  plKbText: '',
+  plKbTarget: 'new', // 'new' | 'rename'
+  plRunActive: false,
+  plStepIdx: 0,
+  plStepLeft: 0,
+  plPageOffset: 0,
+  plEditingStep: null,   // { plId, stepIdx, prevPage, prevGame, snapshot } when editing a playlist step's settings
+  plFreeplayBackup: null,
   attacks: 0,
   elapsed: 0,
   passed: 0,
@@ -497,6 +521,27 @@ const SAVE_KEY = 'stickMR.v2';
     if (Number.isFinite(s.shiftLV)) state.shiftLV = sh(s.shiftLV, CONFIG.lava);
     if (GAMES.some(g => g.id === s.game)) state.game = s.game;
     if (s.panel && [s.panel.x, s.panel.y, s.panel.z].every(Number.isFinite)) state.panelPose = { x: s.panel.x, y: s.panel.y, z: s.panel.z };
+    if (Array.isArray(s.playlists) && s.playlists.length) {
+      const cleaned = s.playlists
+        .filter(p => p && typeof p.name === 'string' && Array.isArray(p.steps))
+        .map((p, idx) => ({
+          id: typeof p.id === 'string' && p.id ? p.id : ('pl_' + idx + '_' + Math.random().toString(36).slice(2, 6)),
+          name: (p.name.trim().slice(0, 22) || ('PLAYLIST ' + (idx + 1))),
+          steps: p.steps
+            .filter(st => st && GAMES.some(g => g.id === st.game))
+            .map(st => ({
+              game: st.game,
+              sec: clamp(Number.isFinite(st.sec) ? Math.round(st.sec) : 30, 10, 300),
+              cfg: (st.cfg && typeof st.cfg === 'object') ? Object.assign({}, st.cfg) : null
+            }))
+        }));
+      if (cleaned.length) state.playlists = cleaned;
+    }
+    if (typeof s.activePlId === 'string' && state.playlists.some(p => p.id === s.activePlId)) {
+      state.activePlId = s.activePlId;
+    } else if (state.playlists.length) {
+      state.activePlId = state.playlists[0].id;
+    }
   } catch (e) {}
   resetPro();
 })();
@@ -509,7 +554,7 @@ function saveSettings() {
       nudge: state.nudge, playScale: state.playScale,
       favs: state.favs, theme: state.theme, uiSnd: state.uiSnd, haptics: state.haptics, fade: state.fade, countdown: state.countdown,
       levelBeta: state.levelBeta, levelOV: state.levelOV, levelBW: state.levelBW, bwGap: state.bwGap, levelTD: state.levelTD, tdMode: state.tdMode, tdSize: state.tdSize, tdSpacing: state.tdSpacing, levelSS: state.levelSS, stickMode: state.stickMode, levelGO: state.levelGO, levelST: state.levelST, shooters: state.shooters, densityST: state.densityST, widthST: state.widthST,
-      kaDist: state.kaDist, kaShift: state.kaShift, shiftDA: state.shiftDA, shiftLV: state.shiftLV, densityDA: state.densityDA, animal: state.animal, game: state.game, panel: state.panelPose })); } catch (e) {}
+      kaDist: state.kaDist, kaShift: state.kaShift, shiftDA: state.shiftDA, shiftLV: state.shiftLV, densityDA: state.densityDA, animal: state.animal, game: state.game, panel: state.panelPose, playlists: state.playlists, activePlId: state.activePlId })); } catch (e) {}
 }
 
 /* ============================== THREE SETUP ============================== */
@@ -1280,29 +1325,36 @@ function makeBenchDrinkJug() {
   return g;
 }
 
-function makeStick(L, shaftMat, bladeMat) {                  // L-shaped stick flat on floor: shaft along X, blade flat on XZ bent ~72 deg off shaft
+function makeCarbonStickParts(shaftLen, bladeLen, bendRad, shaftMat, bladeMat, tapeMat, thick = 0.024, width = 0.032) {
   const g = new THREE.Group();
-  const ls = L * 0.78;
-  const shaft = box(ls, 0.024, 0.032, shaftMat, -L / 2 + ls / 2, 0.012, 0);
+  const totalL = shaftLen + Math.max(0.08, bladeLen * 0.45);
+  const shaft = box(shaftLen, thick, width, shaftMat, -totalL / 2 + shaftLen / 2, thick / 2, 0);
   g.add(shaft);
-  g.add(box(0.13, 0.03, 0.038, im.tape, -L / 2 + 0.065, 0.015, 0));              // butt-end tape
-  const heelX = -L / 2 + ls;
-  const hosel = box(0.08, 0.022, 0.034, shaftMat, heelX + 0.025, 0.011, 0);
-  g.add(hosel);
+  const knobL = Math.min(0.14, shaftLen * 0.14);
+  g.add(box(knobL, thick * 1.25, width * 1.18, tapeMat, -totalL / 2 + knobL / 2, thick * 0.625, 0));
+  const heelX = -totalL / 2 + shaftLen;
+  g.add(box(0.08, thick * 0.95, width * 1.08, shaftMat, heelX + 0.025, thick * 0.475, 0));
 
-  // Rotate blade mesh (-Math.PI / 2 around X) so its wide face lies flat on the XZ ground plane like the shaft
   const blade = new THREE.Group();
-  blade.position.set(heelX + 0.055, 0.008, 0.004);
-  blade.rotation.y = -1.25;                                                    // ~72 deg L-bend off the +X shaft axis
+  blade.position.set(heelX + 0.045, thick * 0.35, 0.003);
+  blade.rotation.y = -bendRad;
+  const bScale = bladeLen / 0.275;
   const bMesh = new THREE.Mesh(flatBladeGeo, bladeMat);
   bMesh.rotation.x = -Math.PI / 2;
-  bMesh.position.y = 0.006;
-  const bTape = new THREE.Mesh(flatBladeTapeGeo, im.tape);
+  bMesh.position.y = thick * 0.25;
+  bMesh.scale.set(bScale, bScale, 1);
+  const bTape = new THREE.Mesh(flatBladeTapeGeo, tapeMat);
   bTape.rotation.x = -Math.PI / 2;
-  bTape.position.y = 0.0075;
+  bTape.position.y = thick * 0.32;
+  bTape.scale.set(bScale, bScale, 1);
   blade.add(bMesh, bTape);
   g.add(blade);
+  return g;
+}
 
+function makeStick(L, shaftMat, bladeMat) {                  // L-shaped stick flat on floor: shaft along X, blade flat on XZ bent ~72 deg off shaft
+  const g = new THREE.Group();
+  g.add(makeCarbonStickParts(L * 0.78, 0.275, 1.25, shaftMat, bladeMat, im.tape));
   g.scale.setScalar(0.8);                                                      // 20% smaller
   return g;
 }
@@ -4008,9 +4060,10 @@ function spawnBetaItem(z, instant) {
   return stepZ;
 }
 
-/* FIGURE 8 */
-const F8 = { pts: [], cum: [0], len: 1, s: 0, dir: 1, run: 0, laps: 0, tube: null, marker: null, built: false };
+/* FIGURE 8 & MCDONALD'S "M" (Crosby stickhandling drill) */
+const F8 = { pts: [], cum: [0], len: 1, s: 0, dir: 1, run: 0, laps: 0, shape: 'fig8', tube: null, marker: null, built: false };
 const f8Mat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.75, depthWrite: false });
+const mcdMat = new THREE.MeshBasicMaterial({ color: 0xffc72c, transparent: true, opacity: 0.9, depthWrite: false });
 const f8Ring = new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
 function f8At(s) {                                   // point on the path after distance s (uniform speed)
   const n = F8.pts.length - 1; s = ((s % F8.len) + F8.len) % F8.len;
@@ -4019,14 +4072,46 @@ function f8At(s) {                                   // point on the path after 
   const seg = F8.cum[hi] - F8.cum[lo], k = seg > 0 ? (s - F8.cum[lo]) / seg : 0;
   return [lerp(F8.pts[lo][0], F8.pts[hi][0], k), lerp(F8.pts[lo][1], F8.pts[hi][1], k)];
 }
-function buildFig8() {
+function sampleMcDonaldsM(sx, sz, cz, N) {
+  // Classic golden arches "M" on the floor: left outer arch, center dip/valley, right outer arch, and return trace
+  const archPts = [];
+  const arch = (cxArch, zBase, wArch, hArch, steps) => {
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps; // 0 -> 1 left to right
+      const ang = Math.PI * (1 - u);
+      archPts.push([cxArch + Math.cos(ang) * wArch, zBase - Math.sin(ang) * hArch]);
+    }
+  };
+  const zFront = cz + sz * 0.55;
+  const hMain = sz * 0.92;
+  arch(-sx * 0.55, zFront, sx * 0.42, hMain, 48);
+  // Center valley dip where the two arches meet
+  archPts.push([0, zFront - hMain * 0.36]);
+  arch(sx * 0.55, zFront, sx * 0.42, hMain, 48);
+  // Smoothly trace back through center and outer legs so the marker loops continuously
+  for (let i = archPts.length - 2; i >= 0; i--) {
+    archPts.push([archPts[i][0], archPts[i][1] + 0.025]);
+  }
+  const curve = new THREE.CatmullRomCurve3(archPts.map(([x, z]) => new THREE.Vector3(x, 0.012, z)), true, 'catmullrom', 0.25);
+  return curve.getPoints(N).map(v => [v.x, v.z]);
+}
+function buildFig8(forceShape) {
+  if (F8.tube) { world.remove(F8.tube); F8.tube.geometry.dispose(); F8.tube = null; }
+  if (F8.marker) { world.remove(F8.marker); F8.marker = null; }
+  if (forceShape) F8.shape = forceShape;
   const cfg = BC.fig8.perDifficulty[betaDiff()], N = 256, cz = BC.fig8.centerZ;
   F8.pts = []; F8.cum = [0];
-  for (let i = 0; i <= N; i++) { const t = i / N * Math.PI * 2; F8.pts.push([cfg.a * Math.sin(t), cz + cfg.b * Math.sin(2 * t)]); }
-  for (let i = 1; i <= N; i++) F8.cum.push(F8.cum[i - 1] + Math.hypot(F8.pts[i][0] - F8.pts[i - 1][0], F8.pts[i][1] - F8.pts[i - 1][1]));
-  F8.len = F8.cum[N];
-  const v3 = F8.pts.slice(0, N).map(p => new THREE.Vector3(p[0], 0.012, p[1]));
-  F8.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v3, true), 240, 0.012, 6, true), f8Mat);
+  if (F8.shape === 'mcdonalds') {
+    F8.pts = sampleMcDonaldsM(cfg.a * 0.95, cfg.b * 1.45, cz, N);
+    F8.pts.push(F8.pts[0]);
+  } else {
+    for (let i = 0; i <= N; i++) { const t = i / N * Math.PI * 2; F8.pts.push([cfg.a * Math.sin(t), cz + cfg.b * Math.sin(2 * t)]); }
+  }
+  for (let i = 1; i < F8.pts.length; i++) F8.cum.push(F8.cum[i - 1] + Math.hypot(F8.pts[i][0] - F8.pts[i - 1][0], F8.pts[i][1] - F8.pts[i - 1][1]));
+  F8.len = F8.cum[F8.pts.length - 1] || 1;
+  const v3 = F8.pts.slice(0, F8.pts.length - 1).map(p => new THREE.Vector3(p[0], 0.012, p[1]));
+  const pathMat = F8.shape === 'mcdonalds' ? mcdMat : f8Mat;
+  F8.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v3, true), 240, 0.014, 6, true), pathMat);
   world.add(F8.tube);
   const m = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.075, 0.11, 40), f8Ring); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.016; m.add(ring);
@@ -4197,7 +4282,7 @@ function clearBeta() {
   if (RZ.group) { world.remove(RZ.group); RZ.group = null; RZ.zones = []; }
   if (MC.group) { world.remove(MC.group); MC.group = null; }
 }
-function resetBeta() {
+function resetBeta(toggleShape = false) {
   clearBeta();
   B.travel = 0; B.passed = 0; B.lastSide = 0; B.run = 0; B.lastX = 0; B.cadStep = 0; B.cadSide = 1;
   F8.laps = 0; CC.calls = 0; RZ.reps = 0; MC.rounds = 0;
@@ -4209,7 +4294,7 @@ function resetBeta() {
       z -= step;
     }
     B.travel = z + BC.spawnDist;
-  } else if (id === 'fig8') buildFig8();
+  } else if (id === 'fig8') buildFig8(toggleShape ? (F8.shape === 'fig8' ? 'mcdonalds' : 'fig8') : F8.shape);
   else if (id === 'colorcall') buildColorCall();
   else if (id === 'reach') buildReachZones();
   else if (id === 'memory') buildMemoryCall();
@@ -4267,16 +4352,19 @@ resetBeta();
 const TDC = CONFIG.toeDrag;
 const tdSpeed = lvl => lerp(TDC.speedMin, TDC.speedMax, (clamp(lvl, 1, 10) - 1) / 9);
 const TD = { items: [], travel: 0, nextAt: 0, count: 0, passed: 0, lastDir: -1, runLen: 0 };
-const tdMat = { leg: std(0x15171c, { roughness: 0.5 }), tape: std(0xf4f4f4, { roughness: 0.7 }) };
-function makeLShape(dir) {                       // dir: -1 toe points left (backward L), +1 toe points right (L)
-  // One black L made of two boxes that only touch end to end (nothing overlaps, so nothing can flicker), plus two
-  // thin white tape wraps that stand a little taller than the stick so their faces never share a plane with it.
-  const g = new THREE.Group(), Ls = TDC.legLength, Fl = TDC.footLength, th = TDC.thickness, lw = TDC.legWidth, fw = TDC.footWidth;
-  const zLeg0 = fw / 2, zLeg1 = -(Ls - fw / 2);                                                  // the leg runs from the foot's far edge to the butt end
-  g.add(box(lw, th, zLeg0 - zLeg1, tdMat.leg, 0, th / 2, (zLeg0 + zLeg1) / 2));                  // the long leg
-  g.add(box(Fl - lw, th, fw, tdMat.leg, dir * (lw / 2 + (Fl - lw) / 2), th / 2, 0));              // the foot, starting where the leg's side ends
-  g.add(box(lw * 1.4, th * 1.5, 0.16, tdMat.tape, 0, th * 0.75, zLeg1 + 0.14));                   // white tape on the butt end
-  g.add(box(0.1, th * 1.5, fw * 1.4, tdMat.tape, dir * (Fl - 0.12), th * 0.75, 0));               // white tape near the toe
+const tdMat = { leg: im.stickA, blade: im.stickC, tape: im.tape };
+function makeLShape(dir) {                       // dir: -1 toe points left (backward L), +1 toe points right (L) built with carbon stick graphics
+  const g = new THREE.Group(), Ls = TDC.legLength, Fl = TDC.footLength, th = TDC.thickness;
+  // Long leg running along -Z with butt tape and heel
+  const legStick = makeCarbonStickParts(Ls, Fl * 0.75, Math.PI / 2, tdMat.leg, tdMat.blade, tdMat.tape, th, TDC.legWidth);
+  legStick.rotation.y = Math.PI / 2;
+  legStick.position.set(0, 0, -Ls * 0.35);
+  g.add(legStick);
+  // Foot section extending sideways at the near end (dir: -1 left, +1 right) with carbon & tape finish
+  const footStick = makeCarbonStickParts(Fl, 0.18, 0.25, tdMat.blade, tdMat.leg, tdMat.tape, th * 0.95, TDC.footWidth * 0.65);
+  footStick.position.set(dir * (Fl * 0.42), 0, 0);
+  if (dir < 0) footStick.rotation.y = Math.PI;
+  g.add(footStick);
   const wrap = new THREE.Group(); wrap.add(g); wrap.userData.dir = dir; return wrap;
 }
 function pickTdDir() {
@@ -4322,27 +4410,21 @@ const STC = CONFIG.sticks;
 const skSpeed = lvl => lerp(STC.speedMin, STC.speedMax, (clamp(lvl, 1, 10) - 1) / 9);
 const SK = { sticks: [], travel: 0, nextAt: 0, rows: 0, lastDir: 1, runLen: 0 };
 const skMat = {
-  shafts: [std(0x15171c, { roughness: 0.5 }), std(0x8c1c24, { roughness: 0.5 }), std(0x14213d, { roughness: 0.5 }), std(0x2f6b3a, { roughness: 0.5 })],
-  blade: std(0xd9cfc0, { roughness: 0.6 }), tape: std(0xf4f4f4, { roughness: 0.7 }), tapeDark: std(0x1a1a1a, { roughness: 0.7 })
+  shafts: [im.stickA, std(0x8c1c24, { roughness: 0.36, metalness: 0.12 }), std(0x14213d, { roughness: 0.36, metalness: 0.12 }), std(0x2f6b3a, { roughness: 0.36, metalness: 0.12 })],
+  blade: im.stickA, tape: im.tape, tapeDark: im.tapeBlack
 };
 function makeTrafficStick(side, bladeZ) {
   // side: +1 = knob at the right edge (stick extends left), -1 = knob at the left edge. bladeZ: +1 toward you, -1 away.
   const g = new THREE.Group(), s = side, a = STC.bladeAngle;
   const shaftM = skMat.shafts[Math.floor(Math.random() * skMat.shafts.length)];
-  const Ls = STC.shaftLength, Lb = STC.bladeLength, th = STC.thickness, ww = STC.shaftWidth, bw = STC.bladeWidth;
-  const bl = bw / 2;
-  // everything is built relative to the knob end at (0,0,0) and then centred
-  const sh = box(Ls, th, ww, shaftM, -s * Ls / 2, th / 2, 0); g.add(sh);
-  const knob = box(0.14, th * 1.3, ww * 1.15, skMat.tape, -s * 0.07, th * 0.65, 0); g.add(knob);        // taped butt end
-  const dx = -s * Math.cos(a), dz = bladeZ * Math.sin(a);                                                 // blade direction
-  const ex = -s * Ls, bx = ex + dx * Lb / 2, bz = dz * Lb / 2;
-  const hosel = box(0.12, th, ww * 1.25, shaftM, ex - s * 0.02, th / 2, 0);     // thicker heel
-  g.add(hosel);
-  const bladeM = box(Lb, th, bw, skMat.blade, bx, th / 2, bz); bladeM.rotation.y = Math.atan2(-dz, dx); g.add(bladeM);
-  const tp = box(Lb * 0.85, th * 1.15, bw * 0.9, skMat.tapeDark, bx, th / 2, bz); tp.rotation.y = bladeM.rotation.y; tp.scale.y = 0.6; tp.position.y = th * 0.5; g.add(tp);
-  g.children.forEach(c => { c.position.x += s * (Ls + Math.abs(dx) * Lb) / 2; c.position.z -= dz * Lb / 2; });         // centre the whole stick
+  const Ls = STC.shaftLength, Lb = STC.bladeLength, th = STC.thickness, ww = STC.shaftWidth;
+  const dx = -s * Math.cos(a), dz = bladeZ * Math.sin(a);
+  const stick = makeCarbonStickParts(Ls, Lb, a, shaftM, skMat.blade, skMat.tape, th, ww);
+  if (s < 0) stick.rotation.y = Math.PI;
+  if (bladeZ < 0) stick.scale.z = -1;
+  g.add(stick);
   const wrap = new THREE.Group(); wrap.add(g);
-  wrap.userData.extent = Ls + Math.abs(dx) * Lb;                                                          // length across the lane
+  wrap.userData.extent = Ls + Math.abs(dx) * Lb;                                                          // exact same length across the lane
   return wrap;
 }
 function pickBladeDir() {
@@ -4385,7 +4467,7 @@ const THEMES = {
   light: { bgTop: 'rgba(244,248,254,0.96)', bgBot: 'rgba(224,234,248,0.97)', header: 'rgba(212,226,245,0.9)', box: '#d5e2f3', boxHi: '#e4eefb', btn: '#b9cde8', dis: '#e1e9f4', text: '#111d35', sub: '#42577a', dim: '#6b7f9e', accent: '#0b78b8', hoverText: '#ffffff', barOff: '#b0c2dc', press: '#8cb0d6', gold: '#9a5b00', shadow: 'rgba(15,30,60,0.16)' }
 };
 let T = THEMES[state.theme] || THEMES.dark;
-const CW = 1024, CH = 840;                       // the layout is designed on this grid; every mode uses the same rows: 372, 454, difficulty 536, buttons 622
+const CW = 1140, CH = 840;                       // main panel is x:0..1024; right-side tabs sit at x:1028..1136
 const panelH = () => 840;
 const UI_SCALE = CONFIG.panelScale;              // the panel is drawn this much bigger, but the text stays the same size in the world
 const canvas = document.createElement('canvas'); canvas.width = Math.round(CW * UI_SCALE); canvas.height = Math.round(CH * UI_SCALE);
@@ -4437,13 +4519,17 @@ const diffY = () => 536;                                          // same rows i
 const botY = () => 622;
 const hasDifficulty = () => state.game === 'treadmill' || state.game === 'keepaway' || state.game === 'lava' || state.game === 'onevone' || isBeta();
 const buttons = [
-  { id: 'openpicker', x: 172, y: 62, w: 604, h: 62, label: '', tile: 'title' },
-  { id: 'favtoggle', x: 780, y: 62, w: 72, h: 62, label: () => state.favs.includes(state.game) ? '★' : '☆', sel: () => state.favs.includes(state.game) },
+  { id: 'openpicker', x: 172, y: 62, w: 604, h: 62, label: '', tile: 'title', show: () => !state.plEditingStep },
+  { id: 'favtoggle', x: 780, y: 62, w: 72, h: 62, label: () => state.favs.includes(state.game) ? '★' : '☆', sel: () => state.favs.includes(state.game), show: () => !state.plEditingStep },
   { id: 'opensettings', x: 806, y: 8, w: 190, h: 44, label: 'SETTINGS' },
-  { id: 'gameprev', x: 40,  y: 62,  w: 120, h: 62, label: '◀' },
-  { id: 'gamenext', x: 864, y: 62,  w: 120, h: 62, label: '▶' },
+  { id: 'sidetab_free', x: 1028, y: 120, w: 108, h: 240, label: 'FREE', sel: () => state.page !== 'playlists', show: () => !state.plKbOpen && !state.plEditingStep && (state.page === 'main' || state.page === 'playlists') },
+  { id: 'sidetab_list', x: 1028, y: 380, w: 108, h: 240, label: 'LISTS', sel: () => state.page === 'playlists', show: () => !state.plKbOpen && !state.plEditingStep && (state.page === 'main' || state.page === 'playlists') },
+  { id: 'open_playlists_tab', x: 244, y: 10, w: 134, h: 38, label: '', tile: 'title' },
+  { id: 'gameprev', x: 40,  y: 62,  w: 120, h: 62, label: '◀', show: () => !state.plEditingStep },
+  { id: 'gamenext', x: 864, y: 62,  w: 120, h: 62, label: '▶', show: () => !state.plEditingStep },
   { id: 'slower',   x: 40,  y: 262, w: 200, h: 96, label: '−  SPEED' },
   { id: 'toggle',   x: 262, y: 262, w: 500, h: 96, label: '' },
+  { id: 'pl_step_cancel', x: 780, y: 62, w: 204, h: 62, label: 'CANCEL EDIT', show: () => !!state.plEditingStep },
   { id: 'faster',   x: 784, y: 262, w: 200, h: 96, label: 'SPEED  +' },
   ...CONFIG.laneOptions.map((n, i) => ({ id: 'lanes' + n, x: 215 + i * 194, y: 372, w: 184, h: 66,
       label: n + ' LANES', sel: () => state.lanes === n, show: treadmillOnly })),
@@ -4618,7 +4704,7 @@ const HELP = {
   onevone: ['ONE VS ONE', 'A defenceman skates at you waving his stick. Go around him, or stickhandle under it.'],
   slalom: ['SLALOM', 'Weave the puck around each cone as it slides toward you.'],
   gates: ['GATES', 'Pull the puck through the gap between each pair of posts.'],
-  fig8: ['FIGURE 8', 'Keep the puck on the yellow ring as it travels around the figure 8.'],
+  fig8: ['FIGURE 8 & MCDONALD\'S M', 'Follow the yellow ring around the 8 or McDonald\'s M (tap RESET to switch shape).'],
   colorcall: ['COLOR CALL', 'Look up at the board, then take the puck to the pad of that colour.'],
   reach: ['REACH ZONES', 'Extend out to each lit target ring, then pull back through centre.'],
   cadence: ['TEMPO SHIFTS', 'Rattle rapid touches through tight cones, then stretch into a wide deke.'],
@@ -4631,9 +4717,35 @@ const STYLE = Object.assign({
   lava: { easy: ['WIDE, GENTLE DRIFTS', 'the widest path'], medium: ['REGULAR BENDS AND S-BENDS', 'a narrower path'], hard: ['SHARP BENDS, MANY S-BENDS', 'a narrow path'], pro: ['TWISTY, NARROWEST PATH', 'swings straight into the opposite direction'] },
   onevone: { easy: ['EASY: SLOW REACTION', 'comes right at you, late to react when you deke'], medium: ['MEDIUM: MODERATE REACTION', 'steady push at you with moderate lateral reaction'], hard: ['HARD: FAST REACTION', 'quick to read your deke and cut across'] }
 }, BETA_INFO);
+function drawSideTabs() {
+  if (state.plKbOpen || state.plEditingStep || (state.page !== 'main' && state.page !== 'playlists')) return;
+  const tabs = [
+    { id: 'sidetab_free', x: 1028, y: 120, w: 108, h: 240, top: 'FREE', bot: 'PLAY', active: state.page !== 'playlists' },
+    { id: 'sidetab_list', x: 1028, y: 380, w: 108, h: 240, top: 'PLAY', bot: 'LISTS', active: state.page === 'playlists' }
+  ];
+  tabs.forEach(tb => {
+    const hov = state.hovered === tb.id;
+    ctx.fillStyle = hov ? T.accent : (tb.active ? '#1d6fa5' : T.boxHi);
+    rr(tb.x, tb.y, tb.w, tb.h, 20); ctx.fill();
+    ctx.strokeStyle = tb.active ? '#ffd166' : T.accent;
+    ctx.lineWidth = tb.active ? 4 : 2.5;
+    rr(tb.x, tb.y, tb.w, tb.h, 20); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = hov ? T.hoverText : '#ffffff';
+    ctx.font = '800 22px system-ui, sans-serif';
+    ctx.fillText(tb.top, tb.x + tb.w / 2, tb.y + tb.h / 2 - 14);
+    ctx.fillText(tb.bot, tb.x + tb.w / 2, tb.y + tb.h / 2 + 16);
+  });
+}
+
 function drawPage() {
   ctx.textAlign = 'center';
   const title = t => { ctx.fillStyle = T.text; ctx.font = '800 34px system-ui, sans-serif'; ctx.fillText(t, CW / 2, 94); };
+  if (state.page === 'playlists') {
+    drawPlaylistsPage();
+    drawSideTabs();
+    return;
+  }
   if (state.page === 'picker') {
     title('CHOOSE A GAME');
     if (state.pickTab === 'fav' && !state.favs.length) {
@@ -4717,7 +4829,13 @@ function drawPanel() {
   ctx.fillText(state.dragging ? 'MOVING…' : 'DRAG BACKGROUND', 90, 30);
   ctx.textAlign = 'center';
   drawLogo(396, 28, 0.85);
-  if (state.page !== 'main') { drawPage(); drawButtons(); panelTex.needsUpdate = true; return; }
+  if (state.page !== 'main') { drawPage(); drawButtons(); drawSideTabs(); panelTex.needsUpdate = true; return; }
+
+  ctx.fillStyle = state.plRunActive ? '#ffd166' : T.btn;
+  rr(244, 10, 134, 38, 12); ctx.fill();
+  ctx.fillStyle = state.plRunActive ? '#0b1220' : T.text;
+  ctx.font = '800 16px system-ui, sans-serif';
+  ctx.fillText(state.plRunActive ? 'PLAYLIST ON' : 'PLAYLISTS', 311, 30);
 
   // game selector: current game name + vector icon between the arrow buttons
   const gi = Math.max(0, GAMES.findIndex(g => g.id === state.game));
@@ -4733,11 +4851,20 @@ function drawPanel() {
   ctx.fillStyle = T.dim; ctx.font = '600 18px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.fillText('GAME ' + (gi + 1) + '/' + GAMES.length, 188, 76); ctx.textAlign = 'center';
 
-  ctx.fillStyle = T.text; ctx.font = '700 98px ui-monospace, Menlo, Consolas, monospace';
-  ctx.fillText(state.mode === 'countdown' ? 'GET READY  ' + Math.max(1, Math.ceil(state.cdT)) : fmtTime(state.elapsed), CW / 2, 175);
+  if (state.plEditingStep) {
+    const edPl = state.playlists.find(p => p.id === state.plEditingStep.plId) || getActivePlaylist();
+    ctx.fillStyle = T.gold; ctx.font = '800 42px system-ui, sans-serif';
+    ctx.fillText('EDITING STEP ' + (state.plEditingStep.stepIdx + 1) + ' · ' + edPl.name, CW / 2, 175);
+  } else {
+    ctx.fillStyle = T.text; ctx.font = '700 98px ui-monospace, Menlo, Consolas, monospace';
+    ctx.fillText(state.mode === 'countdown' ? 'GET READY  ' + Math.max(1, Math.ceil(state.cdT)) : fmtTime(state.elapsed), CW / 2, 175);
+  }
 
   ctx.fillStyle = T.gold; ctx.font = '600 34px system-ui, sans-serif';
-  const extra = ka ? 'Attacks ' + state.attacks
+  const plActiveNow = getActivePlaylist();
+  const extra = state.plRunActive
+    ? ('PL ' + plActiveNow.name + ' · Step ' + (state.plStepIdx + 1) + '/' + plActiveNow.steps.length + ' · ' + Math.max(0, Math.ceil(state.plStepLeft)) + 's left')
+    : ka ? 'Attacks ' + state.attacks
     : ins ? 'Density ' + state.density + '  ·  Passed ' + state.passed
     : hu ? 'Dodged ' + state.dodged + '  ·  Hit ' + state.hits
     : lv ? 'Distance ' + Math.floor(state.distance) + ' m'
@@ -4895,8 +5022,13 @@ function drawButtons() {
     let base = T.btn;
     const running = state.mode === 'running', cd = state.mode === 'countdown';
     if (b.id === 'toggle') {
-      label = running ? 'PAUSE' : cd ? 'CANCEL' : state.mode === 'paused' ? 'RESUME' : 'START';
-      base = (running || cd) ? '#f4a261' : '#2a9d58';
+      if (state.plEditingStep) {
+        label = 'SAVE TO PLAYLIST';
+        base = '#1d6fa5';
+      } else {
+        label = running ? 'PAUSE' : cd ? 'CANCEL' : state.mode === 'paused' ? 'RESUME' : 'START';
+        base = (running || cd) ? '#f4a261' : '#2a9d58';
+      }
     }
     if (sel) base = '#1d6fa5';
     if (off) base = T.dis;
@@ -4917,7 +5049,7 @@ function drawButtons() {
       return;
     }
     ctx.textAlign = 'center';
-    const fs = b.id === 'toggle' ? 62 : (b.id.startsWith('game') || b.id.startsWith('shift') || b.id.startsWith('anim') || b.id.startsWith('tdsize') || b.id === 'kashl' || b.id === 'kashr' || b.id.startsWith('fav')) ? 34 : (b.id.startsWith('dens') || b.id.startsWith('dogdens') || b.id.startsWith('shots') || b.id.startsWith('shooter') || b.id.startsWith('stormdens') || b.id.startsWith('stormw') || b.id.startsWith('tdsp') || b.id.startsWith('area') || b.id === 'kadown' || b.id === 'kaup') ? 44
+    const fs = b.id === 'toggle' ? (state.plEditingStep ? 40 : 62) : (b.id.startsWith('game') || b.id.startsWith('shift') || b.id.startsWith('anim') || b.id.startsWith('tdsize') || b.id === 'kashl' || b.id === 'kashr' || b.id.startsWith('fav')) ? 34 : (b.id.startsWith('dens') || b.id.startsWith('dogdens') || b.id.startsWith('shots') || b.id.startsWith('shooter') || b.id.startsWith('stormdens') || b.id.startsWith('stormw') || b.id.startsWith('tdsp') || b.id.startsWith('area') || b.id === 'kadown' || b.id === 'kaup') ? 44
       : label.length > 9 ? 26 : b.h <= 70 ? 30 : 32;
     ctx.font = (b.id === 'toggle' ? '800 ' : '700 ') + fs + 'px system-ui, sans-serif';
     ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 + 2);
@@ -4925,6 +5057,533 @@ function drawButtons() {
   panelTex.needsUpdate = true;
 }
 drawPanel();
+
+/* ============================== PLAYLISTS & VIRTUAL KEYBOARD ============================== */
+const PL_CFG_KEYS = [
+  'lanes', 'difficulty', 'level', 'levelKA', 'levelIN', 'density',
+  'levelHU', 'shots', 'levelLV', 'levelDA', 'kaDist', 'kaShift',
+  'shiftDA', 'shiftLV', 'densityDA', 'animal', 'levelSS', 'stickMode',
+  'levelOV', 'levelBW', 'bwGap', 'levelTD', 'tdMode', 'tdSize', 'tdSpacing',
+  'levelGO', 'shooters', 'levelST', 'densityST'
+];
+function captureGameCfg(gameId = state.game) {
+  const snap = {
+    difficulty: state.difficulty,
+    levelBetaVal: state.levelBeta[gameId] || CONFIG.beta.startLevel
+  };
+  for (const k of PL_CFG_KEYS) snap[k] = state[k];
+  return snap;
+}
+function applyGameCfg(cfg, gameId = state.game) {
+  if (!cfg || typeof cfg !== 'object') return;
+  for (const k of PL_CFG_KEYS) {
+    if (cfg[k] !== undefined) state[k] = cfg[k];
+  }
+  if (Number.isInteger(cfg.levelBetaVal) && SKILL_IDS.includes(gameId)) {
+    state.levelBeta[gameId] = clamp(cfg.levelBetaVal, CONFIG.minLevel, CONFIG.maxLevel);
+  }
+  if (gameId === 'lava') applyLavaShift();
+  if (gameId === 'dogattack') { daGroup.position.x = state.shiftDA; }
+  if (gameId === 'keepaway') applyKaCircle();
+}
+function describeStepCfg(step) {
+  const c = step && step.cfg;
+  if (!c) return 'DEFAULT SETTINGS';
+  const g = step.game;
+  const lvl = g === 'keepaway' ? c.levelKA
+    : g === 'insanity' ? c.levelIN
+    : g === 'headsup' ? c.levelHU
+    : g === 'lava' ? c.levelLV
+    : g === 'dogattack' ? c.levelDA
+    : g === 'goaway' ? c.levelGO
+    : g === 'storm' ? c.levelST
+    : g === 'sticks' ? c.levelSS
+    : g === 'toedrag' ? c.levelTD
+    : g === 'bricks' ? c.levelBW
+    : g === 'onevone' ? c.levelOV
+    : SKILL_IDS.includes(g) ? (c.levelBetaVal || CONFIG.beta.startLevel)
+    : c.level;
+  const parts = ['LVL ' + (lvl || 2)];
+  const hasDiff = g === 'treadmill' || g === 'keepaway' || g === 'lava' || g === 'onevone' || SKILL_IDS.includes(g);
+  if (hasDiff && c.difficulty) parts.push(c.difficulty.toUpperCase());
+  if (g === 'treadmill' && c.lanes) parts.push(c.lanes + ' LANES');
+  else if (g === 'insanity' && c.density) parts.push('DENS ' + c.density);
+  else if (g === 'headsup' && c.shots) parts.push('SHOTS ' + c.shots);
+  else if (g === 'dogattack') parts.push((c.animal || 'DOG').toUpperCase() + ' · D' + (c.densityDA || 4));
+  else if (g === 'goaway' && c.shooters) parts.push(c.shooters + ' SHOOTERS');
+  else if (g === 'storm' && c.densityST) parts.push('DENS ' + c.densityST);
+  else if (g === 'sticks' && c.stickMode) parts.push(c.stickMode.toUpperCase());
+  else if (g === 'toedrag') parts.push((c.tdMode === 'backward' ? 'BACK L' : c.tdMode === 'regular' ? 'REG L' : 'MIXED') + ' · ' + (c.tdSpacing || 2.2).toFixed(1) + 'm');
+  else if (g === 'bricks' && c.bwGap) parts.push('GAP ' + c.bwGap.toUpperCase());
+  return parts.join(' · ');
+}
+function beginEditPlaylistStep(stepIdx) {
+  const pl = getActivePlaylist();
+  if (stepIdx < 0 || stepIdx >= pl.steps.length) return;
+  if (state.plRunActive) stopPlaylistRun(true);
+  const step = pl.steps[stepIdx];
+  state.plEditingStep = {
+    plId: pl.id,
+    stepIdx,
+    prevPage: state.page,
+    prevGame: state.game,
+    snapshot: captureGameCfg(state.game)
+  };
+  state.game = step.game;
+  if (step.cfg) applyGameCfg(step.cfg, step.game);
+  resetRun();
+  applyGameVisuals();
+  state.page = 'main';
+  drawPanel();
+}
+function finishEditPlaylistStep(saveChanges) {
+  const ed = state.plEditingStep;
+  if (!ed) return;
+  const pl = state.playlists.find(p => p.id === ed.plId) || getActivePlaylist();
+  if (saveChanges && pl.steps[ed.stepIdx]) {
+    pl.steps[ed.stepIdx].cfg = captureGameCfg(state.game);
+    saveSettings();
+  }
+  state.plEditingStep = null;
+  state.game = ed.prevGame;
+  applyGameCfg(ed.snapshot, ed.prevGame);
+  resetRun();
+  applyGameVisuals();
+  state.page = 'playlists';
+  drawPanel();
+}
+function getActivePlaylist() {
+  if (!state.playlists.length) {
+    state.playlists = [{ id: 'pl_1', name: 'PLAYLIST 1', steps: [{ game: 'treadmill', sec: 30, cfg: null }] }];
+    state.activePlId = state.playlists[0].id;
+  }
+  let pl = state.playlists.find(p => p.id === state.activePlId);
+  if (!pl) {
+    pl = state.playlists[0];
+    state.activePlId = pl.id;
+  }
+  return pl;
+}
+function fmtDur(sec) {
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60), rem = s % 60;
+  return m > 0 ? (m + ':' + String(rem).padStart(2, '0')) : (rem + 's');
+}
+function startCountdownForCurrentGame() {
+  state.elapsed = 0; state.passed = 0; state.attacks = 0; state.hits = 0; state.dodged = 0; state.distance = 0; state.stars = 0;
+  state.spawnTimer = 0; state.nextInterval = 0.5;
+  state.mode = 'countdown';
+  state.cdT = 3;
+  state.cdNum = 3;
+  drawCdNumber(3);
+  cdMesh.visible = true;
+}
+function startPlaylistRun() {
+  const pl = getActivePlaylist();
+  if (!pl.steps.length) return;
+  if (!state.plFreeplayBackup) {
+    state.plFreeplayBackup = { game: state.game, snapshot: captureGameCfg(state.game) };
+  }
+  state.plRunActive = true;
+  state.plStepIdx = 0;
+  const firstStep = pl.steps[0];
+  state.game = firstStep.game;
+  if (firstStep.cfg) applyGameCfg(firstStep.cfg, firstStep.game);
+  state.plStepLeft = firstStep.sec;
+  resetRun();
+  applyGameVisuals();
+  startCountdownForCurrentGame();
+  saveSettings();
+}
+function restoreFreeplayAfterPlaylist() {
+  if (!state.plFreeplayBackup) return;
+  const bk = state.plFreeplayBackup;
+  state.plFreeplayBackup = null;
+  state.game = bk.game;
+  applyGameCfg(bk.snapshot, bk.game);
+  resetRun();
+  applyGameVisuals();
+}
+function advancePlaylistStep(skipCountdown = false) {
+  const pl = getActivePlaylist();
+  if (!state.plRunActive || !pl.steps.length) { state.plRunActive = false; return; }
+  const nextIdx = state.plStepIdx + 1;
+  if (nextIdx >= pl.steps.length) {
+    state.plRunActive = false;
+    restoreFreeplayAfterPlaylist();
+    state.mode = 'paused';
+    const totalSec = pl.steps.reduce((acc, s) => acc + s.sec, 0);
+    state.summary = {
+      name: 'PLAYLIST: ' + pl.name,
+      beta: false,
+      level: curLevel(),
+      diff: null,
+      time: totalSec
+    };
+    state.page = 'summary';
+    cdMesh.visible = false;
+    drawPanel();
+    return;
+  }
+  state.plStepIdx = nextIdx;
+  const step = pl.steps[nextIdx];
+  state.game = step.game;
+  if (step.cfg) applyGameCfg(step.cfg, step.game);
+  state.plStepLeft = step.sec;
+  resetRun();
+  applyGameVisuals();
+  if (skipCountdown) {
+    beginRun();
+  } else {
+    startCountdownForCurrentGame();
+  }
+  drawPanel();
+}
+function stopPlaylistRun(toIdle = true) {
+  state.plRunActive = false;
+  restoreFreeplayAfterPlaylist();
+  if (toIdle) {
+    resetRun();
+  }
+}
+
+const KB_ROWS = [
+  ['Q','W','E','R','T','Y','U','I','O','P'],
+  ['A','S','D','F','G','H','J','K','L','⌫'],
+  ['Z','X','C','V','B','N','M','SPACE','CLR','DONE']
+];
+const KB_KEYS = [];
+KB_ROWS.forEach((row, rIdx) => {
+  const y = 395 + rIdx * 82;
+  if (rIdx < 2) {
+    row.forEach((k, cIdx) => {
+      KB_KEYS.push({ id: 'kb_' + k, key: k, x: 42 + cIdx * 95, y, w: 86, h: 70 });
+    });
+  } else {
+    const letters = row.slice(0, 7);
+    letters.forEach((k, cIdx) => {
+      KB_KEYS.push({ id: 'kb_' + k, key: k, x: 42 + cIdx * 74, y, w: 66, h: 70 });
+    });
+    KB_KEYS.push({ id: 'kb_SPACE', key: 'SPACE', x: 562, y, w: 146, h: 70 });
+    KB_KEYS.push({ id: 'kb_CLR',   key: 'CLR',   x: 716, y, w: 112, h: 70 });
+    KB_KEYS.push({ id: 'kb_DONE',  key: 'DONE',  x: 836, y, w: 146, h: 70 });
+  }
+});
+
+const onPlMain = () => state.page === 'playlists' && !state.plKbOpen && !state.plAddingGame;
+const onPlAdd = () => state.page === 'playlists' && !state.plKbOpen && state.plAddingGame;
+const onPlKb = () => state.page === 'playlists' && state.plKbOpen;
+
+const plButtons = [
+  { id: 'pltab_free', x: 40,  y: 62, w: 220, h: 54, label: 'FREE PLAY', sel: () => false, show: () => state.page === 'playlists' && !state.plKbOpen },
+  { id: 'pltab_list', x: 270, y: 62, w: 230, h: 54, label: 'PLAYLISTS', sel: () => true,  show: () => state.page === 'playlists' && !state.plKbOpen },
+
+  { id: 'pl_prev',   x: 40,  y: 132, w: 76,  h: 58, label: '◀',       show: onPlMain },
+  { id: 'pl_name',   x: 124, y: 132, w: 436, h: 58, label: () => getActivePlaylist().name + ' ✎', show: onPlMain },
+  { id: 'pl_new',    x: 568, y: 132, w: 152, h: 58, label: '+ NEW',   show: onPlMain },
+  { id: 'pl_del',    x: 728, y: 132, w: 112, h: 58, label: 'DEL',     show: onPlMain },
+  { id: 'pl_start',  x: 848, y: 132, w: 136, h: 58, label: () => state.plRunActive ? 'STOP' : 'RUN', sel: () => state.plRunActive, show: onPlMain },
+
+  ...[0, 1, 2, 3, 4].flatMap(slot => {
+    const sy = 208 + slot * 78;
+    const hasStep = () => onPlMain() && (state.plPageOffset + slot) < getActivePlaylist().steps.length;
+    return [
+      { id: 'pl_up_' + slot,      x: 40,  y: sy, w: 54,  h: 66, label: '▲', show: hasStep },
+      { id: 'pl_dn_' + slot,      x: 100, y: sy, w: 54,  h: 66, label: '▼', show: hasStep },
+      { id: 'pl_edit_' + slot,    x: 496, y: sy, w: 74,  h: 66, label: '✎', show: hasStep },
+      { id: 'pl_time_dn_' + slot, x: 578, y: sy, w: 64,  h: 66, label: '−', show: hasStep },
+      { id: 'pl_time_up_' + slot, x: 782, y: sy, w: 120, h: 66, label: '+15s', show: hasStep },
+      { id: 'pl_rm_' + slot,      x: 910, y: sy, w: 74,  h: 66, label: '✕', show: hasStep }
+    ];
+  }),
+
+  { id: 'pl_pg_prev',  x: 40,  y: 606, w: 110, h: 72, label: '▲ PG', show: () => onPlMain() && getActivePlaylist().steps.length > 5 },
+  { id: 'pl_pg_next',  x: 158, y: 606, w: 110, h: 72, label: '▼ PG', show: () => onPlMain() && getActivePlaylist().steps.length > 5 },
+  { id: 'pl_add_open', get x() { return getActivePlaylist().steps.length > 5 ? 276 : 40; },  y: 606, get w() { return getActivePlaylist().steps.length > 5 ? 360 : 462; }, h: 72, label: '+ ADD GAME', show: onPlMain },
+  { id: 'pl_back_main',get x() { return getActivePlaylist().steps.length > 5 ? 644 : 522; }, y: 606, get w() { return getActivePlaylist().steps.length > 5 ? 340 : 462; }, h: 72, label: 'BACK TO FREE PLAY', show: onPlMain },
+
+  { id: 'pl_add_prev', x: 40,  y: 132, w: 180, h: 56, label: '◀ PREV', show: onPlAdd },
+  { id: 'pl_add_next', x: 804, y: 132, w: 180, h: 56, label: 'NEXT ▶', show: onPlAdd },
+  ...Array.from({ length: 12 }, (_, slot) => {
+    const col = slot % 3, row = Math.floor(slot / 3);
+    return {
+      id: 'pl_add_g_' + slot,
+      x: 40 + col * 319,
+      y: 204 + row * 108,
+      w: 306,
+      h: 94,
+      label: () => {
+        const g = GAMES[state.plAddPage * 12 + slot];
+        return g ? (g.short || g.name) : '';
+      },
+      show: () => onPlAdd() && !!(GAMES[state.plAddPage * 12 + slot])
+    };
+  }),
+  { id: 'pl_add_cancel', x: 40, y: 652, w: 944, h: 72, label: 'CANCEL ADD', show: onPlAdd },
+
+  ...KB_KEYS.map(k => ({
+    id: k.id, x: k.x, y: k.y, w: k.w, h: k.h, label: k.key,
+    sel: () => k.key === 'DONE',
+    show: onPlKb
+  })),
+  { id: 'kb_CANCEL', x: 40, y: 652, w: 944, h: 68, label: 'CANCEL NAME', show: onPlKb }
+];
+plButtons.forEach(b => buttons.push(b));
+
+function drawPlaylistsPage() {
+  const pl = getActivePlaylist();
+  if (state.plKbOpen) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = T.text; ctx.font = '800 32px system-ui, sans-serif';
+    ctx.fillText(state.plKbTarget === 'rename' ? 'RENAME PLAYLIST' : 'NEW PLAYLIST NAME', CW / 2, 102);
+
+    ctx.fillStyle = T.box; rr(40, 146, 944, 96, 20); ctx.fill();
+    ctx.strokeStyle = T.accent; ctx.lineWidth = 4; rr(40, 146, 944, 96, 20); ctx.stroke();
+
+    ctx.fillStyle = T.gold; ctx.font = '800 44px ui-monospace, Menlo, Consolas, monospace';
+    const shown = (state.plKbText || '') + '_';
+    ctx.fillText(shown, CW / 2, 196);
+
+    ctx.fillStyle = T.sub; ctx.font = '600 20px system-ui, sans-serif';
+    ctx.fillText('Point & select keys on the virtual keyboard (max 22 chars)', CW / 2, 315);
+    return;
+  }
+
+  if (state.plAddingGame) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = T.text; ctx.font = '800 32px system-ui, sans-serif';
+    ctx.fillText('ADD GAME TO "' + pl.name + '"', CW / 2, 92);
+    const totalPages = Math.ceil(GAMES.length / 12);
+    ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif';
+    ctx.fillText('PAGE ' + (state.plAddPage + 1) + ' / ' + totalPages, CW / 2, 160);
+    return;
+  }
+
+  const totalSec = pl.steps.reduce((a, b) => a + b.sec, 0);
+  ctx.textAlign = 'right'; ctx.fillStyle = T.gold; ctx.font = '700 24px system-ui, sans-serif';
+  ctx.fillText(pl.steps.length + ' GAMES · ' + fmtDur(totalSec), 984, 90);
+
+  if (!pl.steps.length) {
+    ctx.textAlign = 'center'; ctx.fillStyle = T.sub; ctx.font = '700 28px system-ui, sans-serif';
+    ctx.fillText('PLAYLIST IS EMPTY', CW / 2, 360);
+    ctx.fillStyle = T.dim; ctx.font = '600 20px system-ui, sans-serif';
+    ctx.fillText('Tap "+ ADD GAME" below to build your sequence', CW / 2, 402);
+  } else {
+    const maxOffset = Math.max(0, pl.steps.length - 5);
+    if (state.plPageOffset > maxOffset) state.plPageOffset = maxOffset;
+    const visibleCount = Math.min(5, pl.steps.length - state.plPageOffset);
+    for (let slot = 0; slot < visibleCount; slot++) {
+      const idx = state.plPageOffset + slot;
+      const st = pl.steps[idx];
+      const gObj = GAMES.find(g => g.id === st.game) || GAMES[0];
+      const sy = 208 + slot * 78;
+      const isCur = state.plRunActive && state.plStepIdx === idx;
+      ctx.fillStyle = isCur ? T.boxHi : T.box;
+      rr(162, sy, 326, 66, 16); ctx.fill();
+      if (isCur) { ctx.strokeStyle = T.gold; ctx.lineWidth = 3; rr(162, sy, 326, 66, 16); ctx.stroke(); }
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = isCur ? T.gold : T.text; ctx.font = '700 21px system-ui, sans-serif';
+      ctx.fillText((idx + 1) + '. ' + (gObj.short || gObj.name), 176, sy + 23);
+
+      ctx.fillStyle = st.cfg ? T.accent : T.sub; ctx.font = '600 15px system-ui, sans-serif';
+      ctx.fillText(describeStepCfg(st), 176, sy + 47);
+
+      ctx.fillStyle = T.box; rr(648, sy, 128, 66, 16); ctx.fill();
+      ctx.textAlign = 'center'; ctx.fillStyle = T.text; ctx.font = '800 24px ui-monospace, Menlo, Consolas, monospace';
+      ctx.fillText(fmtDur(st.sec), 712, sy + 34);
+    }
+    if (pl.steps.length > 5) {
+      ctx.textAlign = 'center'; ctx.fillStyle = T.dim; ctx.font = '600 17px system-ui, sans-serif';
+      ctx.fillText('Showing steps ' + (state.plPageOffset + 1) + '–' + (state.plPageOffset + visibleCount) + ' of ' + pl.steps.length + ' · Tap ✎ on any row to customize speed/difficulty', CW / 2, 595);
+    } else {
+      ctx.textAlign = 'center'; ctx.fillStyle = T.dim; ctx.font = '600 17px system-ui, sans-serif';
+      ctx.fillText('Tap ✎ on any game row to customize its speed, difficulty & mode settings', CW / 2, 595);
+    }
+  }
+}
+
+function handlePlaylistPress(id) {
+  const pl = getActivePlaylist();
+
+  if (id === 'pltab_free') {
+    state.page = 'main';
+    drawPanel();
+    return true;
+  }
+  if (id === 'pltab_list') {
+    state.page = 'playlists';
+    state.plKbOpen = false;
+    state.plAddingGame = false;
+    drawPanel();
+    return true;
+  }
+
+  if (state.plKbOpen) {
+    if (id === 'kb_CANCEL') {
+      state.plKbOpen = false;
+      drawPanel();
+      return true;
+    }
+    if (id === 'kb_DONE') {
+      const clean = (state.plKbText || '').trim().slice(0, 22) || ('PLAYLIST ' + (state.playlists.length + 1));
+      if (state.plKbTarget === 'rename') {
+        pl.name = clean;
+      } else {
+        const newId = 'pl_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+        state.playlists.push({
+          id: newId,
+          name: clean,
+          steps: [{ game: state.game, sec: 30 }]
+        });
+        state.activePlId = newId;
+        state.plEditIdx = 0;
+      }
+      state.plKbOpen = false;
+      saveSettings();
+      drawPanel();
+      return true;
+    }
+    if (id === 'kb_⌫') {
+      state.plKbText = state.plKbText.slice(0, -1);
+      drawPanel();
+      return true;
+    }
+    if (id === 'kb_CLR') {
+      state.plKbText = '';
+      drawPanel();
+      return true;
+    }
+    if (id === 'kb_SPACE') {
+      if (state.plKbText.length < 22 && !state.plKbText.endsWith(' ')) {
+        state.plKbText += ' ';
+      }
+      drawPanel();
+      return true;
+    }
+    if (id.startsWith('kb_')) {
+      const ch = id.slice(3);
+      if (ch.length === 1 && state.plKbText.length < 22) {
+        state.plKbText += ch;
+      }
+      drawPanel();
+      return true;
+    }
+  }
+
+  if (state.plAddingGame) {
+    const totalPages = Math.ceil(GAMES.length / 12);
+    if (id === 'pl_add_cancel') { state.plAddingGame = false; drawPanel(); return true; }
+    if (id === 'pl_add_prev') { state.plAddPage = (state.plAddPage + totalPages - 1) % totalPages; drawPanel(); return true; }
+    if (id === 'pl_add_next') { state.plAddPage = (state.plAddPage + 1) % totalPages; drawPanel(); return true; }
+    if (id.startsWith('pl_add_g_')) {
+      const slot = parseInt(id.slice('pl_add_g_'.length), 10);
+      const g = GAMES[state.plAddPage * 12 + slot];
+      if (g) {
+        pl.steps.push({ game: g.id, sec: 30, cfg: captureGameCfg(g.id) });
+        state.plAddingGame = false;
+        state.plPageOffset = Math.max(0, pl.steps.length - 5);
+        saveSettings();
+        drawPanel();
+      }
+      return true;
+    }
+  }
+
+  if (id === 'pl_pg_prev') { state.plPageOffset = Math.max(0, state.plPageOffset - 1); drawPanel(); return true; }
+  if (id === 'pl_pg_next') { state.plPageOffset = Math.min(Math.max(0, pl.steps.length - 5), state.plPageOffset + 1); drawPanel(); return true; }
+  if (id === 'pl_back_main') { state.page = 'main'; drawPanel(); return true; }
+  if (id === 'pl_add_open') { state.plAddingGame = true; state.plAddPage = 0; drawPanel(); return true; }
+
+  if (id === 'pl_prev' || id === 'pl_next') {
+    const n = state.playlists.length;
+    const curI = Math.max(0, state.playlists.findIndex(p => p.id === pl.id));
+    const nxt = state.playlists[(curI + (id === 'pl_next' ? 1 : n - 1)) % n];
+    state.activePlId = nxt.id;
+    state.plEditIdx = 0;
+    state.plPageOffset = 0;
+    saveSettings();
+    drawPanel();
+    return true;
+  }
+
+  if (id === 'pl_new') {
+    state.plKbOpen = true;
+    state.plKbTarget = 'new';
+    state.plKbText = '';
+    drawPanel();
+    return true;
+  }
+
+  if (id === 'pl_name') {
+    state.plKbOpen = true;
+    state.plKbTarget = 'rename';
+    state.plKbText = pl.name;
+    drawPanel();
+    return true;
+  }
+
+  if (id === 'pl_del') {
+    if (state.playlists.length > 1) {
+      const idx = state.playlists.findIndex(p => p.id === pl.id);
+      state.playlists.splice(idx, 1);
+      state.activePlId = state.playlists[Math.max(0, idx - 1)].id;
+    } else {
+      pl.name = 'PLAYLIST 1';
+      pl.steps = [];
+    }
+    saveSettings();
+    drawPanel();
+    return true;
+  }
+
+  if (id === 'pl_start') {
+    if (state.plRunActive) {
+      stopPlaylistRun(true);
+    } else if (pl.steps.length) {
+      startPlaylistRun();
+      state.page = 'main';
+    }
+    drawPanel();
+    return true;
+  }
+
+  for (let slot = 0; slot < 5; slot++) {
+    const idx = state.plPageOffset + slot;
+    if (idx >= pl.steps.length) break;
+    if (id === 'pl_edit_' + slot) {
+      beginEditPlaylistStep(idx);
+      return true;
+    }
+    if (id === 'pl_up_' + slot && idx > 0) {
+      const tmp = pl.steps[idx - 1]; pl.steps[idx - 1] = pl.steps[idx]; pl.steps[idx] = tmp;
+      if (slot === 0 && state.plPageOffset > 0) state.plPageOffset--;
+      saveSettings(); drawPanel(); return true;
+    }
+    if (id === 'pl_dn_' + slot && idx + 1 < pl.steps.length) {
+      const tmp = pl.steps[idx + 1]; pl.steps[idx + 1] = pl.steps[idx]; pl.steps[idx] = tmp;
+      if (slot === 4 && state.plPageOffset + 5 < pl.steps.length) state.plPageOffset++;
+      saveSettings(); drawPanel(); return true;
+    }
+    if (id === 'pl_time_dn_' + slot) {
+      pl.steps[idx].sec = clamp(pl.steps[idx].sec - 15, 10, 300);
+      if (state.plRunActive && state.plStepIdx === idx) state.plStepLeft = Math.min(state.plStepLeft, pl.steps[idx].sec);
+      saveSettings(); drawPanel(); return true;
+    }
+    if (id === 'pl_time_up_' + slot) {
+      pl.steps[idx].sec = clamp(pl.steps[idx].sec + 15, 10, 300);
+      if (state.plRunActive && state.plStepIdx === idx) state.plStepLeft += 15;
+      saveSettings(); drawPanel(); return true;
+    }
+    if (id === 'pl_rm_' + slot) {
+      pl.steps.splice(idx, 1);
+      state.plPageOffset = Math.min(state.plPageOffset, Math.max(0, pl.steps.length - 5));
+      saveSettings(); drawPanel(); return true;
+    }
+  }
+
+  return false;
+}
 
 function resetRun() {
   cdMesh.visible = false; state.cdT = 0;
@@ -4959,6 +5618,11 @@ function toggleFav(id) {
   state.favs = GAMES.map(g => g.id).filter(x => on.has(x)); saveSettings();
 }
 function pagePress(id) {                                  // menu pages and header buttons; returns true when handled here
+  if (id === 'open_playlists_tab' || id === 'sidetab_list') { state.page = 'playlists'; state.plKbOpen = false; state.plAddingGame = false; drawPanel(); return true; }
+  if (id === 'sidetab_free') { state.page = 'main'; state.plKbOpen = false; state.plAddingGame = false; drawPanel(); return true; }
+  if (state.page === 'playlists' || id.startsWith('pltab_') || id.startsWith('pl_') || id.startsWith('kb_')) {
+    if (handlePlaylistPress(id)) return true;
+  }
   let hit = true;
   if (id === 'opensettings') state.page = 'settings';
   else if (id === 'openpicker') { state.page = 'picker'; state.pickTab = 'all'; }
@@ -4987,6 +5651,10 @@ function beginRun() {
   state.mode = 'running'; cdMesh.visible = false;
 }
 function endSession() {                                   // RESET: a run of 3 s or more shows its time first
+  if (state.plRunActive) {
+    stopPlaylistRun(true);
+    return;
+  }
   if ((state.mode === 'running' || state.mode === 'paused') && state.elapsed >= 3) {
     state.mode = 'paused';
     const g = GAMES.find(x => x.id === state.game), dk = state.difficulty === 'pro' && (state.game === 'onevone' || isBeta()) ? 'hard' : state.difficulty;
@@ -5018,7 +5686,14 @@ function pressButton(id) {
     }
   } else {
     switch (id) {
+      case 'pl_step_cancel':
+        finishEditPlaylistStep(false);
+        break;
       case 'toggle':
+        if (state.plEditingStep) {
+          finishEditPlaylistStep(true);
+          break;
+        }
         if (AC && AC.state === 'suspended') AC.resume();
         if (state.mode === 'countdown') { state.mode = 'idle'; cdMesh.visible = false; }
         else if (state.mode === 'idle' && state.countdown) { state.mode = 'countdown'; state.cdT = 3; state.cdNum = 3; drawCdNumber(3); cdMesh.visible = true; }
@@ -5313,6 +5988,14 @@ renderer.setAnimationLoop(() => {
   }
   if (state.mode === 'running') {
     state.elapsed += dt;
+    if (state.plRunActive) {
+      state.plStepLeft -= dt;
+      if (state.plStepLeft <= 0) {
+        advancePlaylistStep(false);
+        renderer.render(scene, camera);
+        return;
+      }
+    }
     if (state.game === 'treadmill') updateTreadmill(dt);
     else if (state.game === 'keepaway') updateKeepAway(dt);
     else if (state.game === 'headsup') updateHeadsUp(dt);
@@ -5327,7 +6010,7 @@ renderer.setAnimationLoop(() => {
     else if (isBeta()) updateBeta(dt);
     else updateInsanity(dt);
 
-    const t = fmtTime(state.elapsed) + '|' + state.passed + '|' + state.attacks + '|' + state.hits + '|' + state.dodged + '|' + state.stars + '|' + (PK.slowT > 0 ? Math.ceil(PK.slowT) : 0) + '|' + Math.floor(state.distance) + '|' + B.passed + '|' + F8.laps + '|' + CC.calls + '|' + RZ.reps + '|' + MC.rounds;
+    const t = fmtTime(state.elapsed) + '|' + state.passed + '|' + state.attacks + '|' + state.hits + '|' + state.dodged + '|' + state.stars + '|' + (PK.slowT > 0 ? Math.ceil(PK.slowT) : 0) + '|' + Math.floor(state.distance) + '|' + B.passed + '|' + F8.laps + '|' + CC.calls + '|' + RZ.reps + '|' + MC.rounds + '|' + (state.plRunActive ? Math.ceil(state.plStepLeft) : 0);
     if (t !== lastTimerText) { lastTimerText = t; drawPanel(); }
   } else if ((state.mode === 'idle' || state.mode === 'countdown') && state.game === 'dogattack') updateDogAttack(dt, false);   // dogs stand and wag until you start
   else if ((state.mode === 'idle' || state.mode === 'countdown') && state.game === 'goaway') idleGoAway(dt);
