@@ -4,23 +4,182 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SickMitts VR</title>
-<meta name="theme-color" content="#0b1220">
+<meta name="theme-color" content="#090d16">
 <meta name="apple-mobile-web-app-title" content="SickMitts VR">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  html, body { margin:0; height:100%; background:#0b1220; color:#fff;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  #ui { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; gap:18px; text-align:center; padding:24px; }
-  h1 { margin:0; font-size:2rem; letter-spacing:.04em; }
-  p { margin:0; max-width:34rem; color:#9fb3d1; line-height:1.4; }
-  button#enter { font-size:1.4rem; font-weight:700; padding:18px 36px; border:0; border-radius:14px;
-    background:#e63946; color:#fff; cursor:pointer; }
-  button#enter:disabled { background:#3a4558; cursor:not-allowed; }
-  #msg { color:#ffd166; min-height:1.2em; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: #090d16;
+    color: #f8fafc;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #ui {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; overflow-y: auto;
+    background:
+      radial-gradient(ellipse 80% 55% at 50% -10%, rgba(56,189,248,0.16), transparent 65%),
+      radial-gradient(ellipse 60% 45% at 50% 110%, rgba(16,185,129,0.08), transparent 60%),
+      linear-gradient(180deg, #0d1424 0%, #090d16 100%);
+  }
+  .rink-bg {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; opacity: 0.065;
+  }
+  .launch-card {
+    position: relative; z-index: 1;
+    width: 100%; max-width: 740px;
+    padding: 34px 36px 26px;
+    border-radius: 28px;
+    background: linear-gradient(180deg, rgba(18,27,44,0.92) 0%, rgba(10,15,26,0.96) 100%);
+    border: 1.5px solid rgba(255,255,255,0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.22),
+      0 28px 70px rgba(0,0,0,0.65);
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center; gap: 20px;
+  }
+  .brand-row {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .logo-wrap {
+    width: 78px; height: 78px; border-radius: 50%;
+    display: grid; place-items: center;
+    box-shadow: 0 0 32px rgba(56,189,248,0.28);
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(56,189,248,0.12);
+    border: 1px solid rgba(56,189,248,0.32);
+    color: #38bdf8;
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .eyebrow .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16,185,129,0.9);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 4.5vw, 2.65rem);
+    font-weight: 900; letter-spacing: 0.04em; line-height: 1.05;
+    background: linear-gradient(180deg, #ffffff 30%, #cbd5e1 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tagline {
+    margin: 0; max-width: 560px;
+    font-size: 1rem; line-height: 1.55; color: #94a3b8;
+  }
+  .features {
+    width: 100%;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    margin-top: 2px;
+  }
+  .feat {
+    padding: 15px 14px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(26,37,58,0.82), rgba(16,24,38,0.88));
+    border: 1px solid rgba(255,255,255,0.09);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
+    text-align: left;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .feat-head {
+    display: flex; align-items: center; gap: 9px;
+  }
+  .feat-ico {
+    width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: rgba(56,189,248,0.13);
+    color: #38bdf8;
+  }
+  .feat h2 {
+    margin: 0; font-size: 0.88rem; font-weight: 800; color: #f8fafc; letter-spacing: 0.01em;
+  }
+  .feat p {
+    margin: 0; font-size: 0.8rem; line-height: 1.4; color: #94a3b8;
+  }
+  .cta-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    width: 100%; margin-top: 4px;
+  }
+  button#enter {
+    min-width: 290px;
+    padding: 17px 40px;
+    border-radius: 999px;
+    border: 1.5px solid #6ee7b7;
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    font-size: 1.12rem; font-weight: 800; letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.35),
+      0 12px 32px rgba(16,185,129,0.38);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  }
+  button#enter:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.07);
+    border-color: #ffffff;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.45),
+      0 14px 36px rgba(16,185,129,0.52);
+  }
+  button#enter:active:not(:disabled) {
+    transform: translateY(1px);
+    filter: brightness(0.96);
+  }
+  button#enter:disabled {
+    border-color: rgba(255,255,255,0.12);
+    background: linear-gradient(180deg, rgba(30,41,59,0.9), rgba(20,29,46,0.95));
+    color: #94a3b8;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .sub-note {
+    margin: 0; font-size: 0.82rem; color: #64748b;
+  }
+  #msg {
+    padding: 8px 14px; border-radius: 10px;
+    background: rgba(251,191,36,0.12);
+    border: 1px solid rgba(251,191,36,0.32);
+    color: #fbbf24; font-size: 0.85rem; font-weight: 600;
+  }
+  #msg:empty { display: none; }
+  .card-foot {
+    width: 100%;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.09);
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    font-size: 0.78rem; color: #64748b;
+  }
+  .steps {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .steps span { display: inline-flex; align-items: center; gap: 5px; }
+  .steps b { color: #94a3b8; font-weight: 700; }
+  #build {
+    padding: 3px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: #94a3b8; font-size: 0.74rem; font-weight: 700;
+  }
+  @media (max-width: 640px) {
+    .launch-card { padding: 24px 20px 20px; gap: 16px; }
+    .features { grid-template-columns: 1fr; }
+    button#enter { width: 100%; min-width: 0; }
+    .card-foot { justify-content: center; text-align: center; }
+  }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
@@ -34,19 +193,88 @@ window.addEventListener('error', function(e) {
 </head>
 <body>
 <div id="ui">
-  <svg width="96" height="96" viewBox="0 0 96 96" aria-label="SickMitts VR logo" role="img">
-    <circle cx="48" cy="48" r="45" fill="#0f1a2e" stroke="#4cc9f0" stroke-width="4"/>
-    <path d="M30 66 L62 24" stroke="#4cc9f0" stroke-width="7" stroke-linecap="round" fill="none"/>
-    <path d="M30 66 L16 68" stroke="#4cc9f0" stroke-width="7" stroke-linecap="round" fill="none"/>
-    <rect x="38" y="62" width="34" height="14" rx="7" fill="#e63946"/>
+  <svg class="rink-bg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <line x1="600" y1="0" x2="600" y2="720" stroke="#ef4444" stroke-width="6"/>
+    <circle cx="600" cy="360" r="180" fill="none" stroke="#38bdf8" stroke-width="5"/>
+    <circle cx="600" cy="360" r="12" fill="#38bdf8"/>
+    <line x1="280" y1="0" x2="280" y2="720" stroke="#38bdf8" stroke-width="6"/>
+    <line x1="920" y1="0" x2="920" y2="720" stroke="#38bdf8" stroke-width="6"/>
   </svg>
-  <h1>SickMitts VR</h1>
-  <p>Stickhandle with your real stick and puck while the game fills your floor with obstacles, defenders and challenges, using Quest 3 passthrough. You have to keep your head up, read what's coming, and control the puck in tight spaces. That builds the hands, vision and quick reactions that carry over to the ice.</p>
-  <p>Clear your floor, put on your Quest 3, and tap below. Point a controller (or pinch with your hand) at the floating panel to choose a game and adjust the settings.</p>
-  <p style="font-size:.9rem;color:#7a92b8">There is no puck tracking yet, so the game can't see your puck or score your stickhandling. It may come in a future release.</p>
-  <button id="enter" disabled>Checking MR support…</button>
-  <div id="msg"></div>
-  <div id="build" style="color:#5f7391;font-size:.8rem"></div>
+
+  <main class="launch-card">
+    <div class="brand-row">
+      <div class="logo-wrap">
+        <svg width="78" height="78" viewBox="0 0 96 96" aria-label="SickMitts VR logo" role="img">
+          <circle cx="48" cy="48" r="44" fill="#0f172a" stroke="#38bdf8" stroke-width="3.5"/>
+          <path d="M30 66 L62 24" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <path d="M30 66 L16 68" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <rect x="38" y="62" width="34" height="14" rx="7" fill="#ef4444"/>
+        </svg>
+      </div>
+      <div class="eyebrow"><span class="dot"></span>Meta Quest 3 · Mixed Reality Hockey Trainer</div>
+      <h1>SICKMITTS VR</h1>
+      <p class="tagline">Turn your shooting pad into a live hockey rink. Stickhandle with your real stick and real puck while virtual defenders, obstacles, and heads-up drills push your hands and vision to the next level.</p>
+    </div>
+
+    <div class="features">
+      <div class="feat">
+        <div class="feat-head">
+          <div class="feat-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 4 L8 18 L3 18.5"/>
+              <rect x="12" y="16" width="9" height="4" rx="2" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+          <h2>Real Stick &amp; Puck</h2>
+        </div>
+        <p>Train on your own pad through full color passthrough with zero virtual puck lag.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-head">
+          <div class="feat-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </div>
+          <h2>18 Drills &amp; Playlists</h2>
+        </div>
+        <p>Hands, dekes, heads-up vision, and custom timed training circuits.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-head">
+          <div class="feat-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"/>
+              <polyline points="9 21 3 21 3 15"/>
+              <line x1="21" y1="3" x2="14" y2="10"/>
+              <line x1="3" y1="21" x2="10" y2="14"/>
+            </svg>
+          </div>
+          <h2>Fits Any Space</h2>
+        </div>
+        <p>Scale and align the play area to your floor in seconds from Settings.</p>
+      </div>
+    </div>
+
+    <div class="cta-wrap">
+      <button id="enter" disabled>Checking MR Support…</button>
+      <div id="msg"></div>
+      <p class="sub-note">Point a controller or pinch with your hand to navigate the floating panel.</p>
+    </div>
+
+    <div class="card-foot">
+      <div class="steps">
+        <span><b>1.</b> Clear your floor</span>
+        <span>·</span>
+        <span><b>2.</b> Put on Quest 3</span>
+        <span>·</span>
+        <span><b>3.</b> Launch &amp; skate</span>
+      </div>
+      <div id="build"></div>
+    </div>
+  </main>
 </div>
 
 <script type="module">
@@ -259,23 +487,11 @@ const CONFIG = {
         medium: { reachX: 0.82, reachFwd: 0.52, reachBack: 0.30, sequence: 'cross' },
         hard:   { reachX: 0.92, reachFwd: 0.62, reachBack: 0.34, sequence: 'random' }
       } },
-    cadence: { speedMin: 0.5, speedMax: 1.9, spawnDist: 4.5,
-      perDifficulty: {
-        easy:   { quickCount: 3, quickGap: 0.78, quickWidth: 0.54, wideGap: 1.45, wideOff: 0.55 },
-        medium: { quickCount: 4, quickGap: 0.68, quickWidth: 0.48, wideGap: 1.35, wideOff: 0.65 },
-        hard:   { quickCount: 5, quickGap: 0.60, quickWidth: 0.44, wideGap: 1.25, wideOff: 0.72 }
-      } },
     memory: { intervalSlow: 7.5, intervalFast: 2.6, padZ: -0.75, padRadius: 0.19, padSpacing: 0.56, boardZ: -3.2, boardY: 1.55, boardW: 1.65, boardH: 0.88,
       perDifficulty: {
         easy:   { len: 2, pads: 3, showTime: 2.2 },
         medium: { len: 3, pads: 4, showTime: 2.0 },
         hard:   { len: 4, pads: 4, showTime: 1.7 }
-      } },
-    onehand: { speedMin: 0.35, speedMax: 1.35, spawnDist: 4.6,
-      perDifficulty: {
-        easy:   { spacing: 1.65, gateW: 0.52, offset: 0.45 },
-        medium: { spacing: 1.35, gateW: 0.42, offset: 0.56 },
-        hard:   { spacing: 1.10, gateW: 0.34, offset: 0.66 }
       } }
   },
   toeDrag: {                   // TOE DRAG: flat L shapes slide toward you
@@ -350,7 +566,7 @@ const state = {
   page: 'main',                // main | picker | settings | summary
   pickTab: 'all', favs: [], theme: 'dark', uiSnd: true, haptics: true, fade: true, countdown: true,
   cdT: 0, cdNum: 0, summary: null, pressId: null, panelHot: false, fadeA: 1,
-  levelBeta: { colorcall: CONFIG.beta.startLevel, gates: CONFIG.beta.startLevel, fig8: CONFIG.beta.startLevel, slalom: CONFIG.beta.startLevel, reach: CONFIG.beta.startLevel, cadence: CONFIG.beta.startLevel, memory: CONFIG.beta.startLevel, onehand: CONFIG.beta.startLevel },   // speed level of each mode
+  levelBeta: { colorcall: CONFIG.beta.startLevel, gates: CONFIG.beta.startLevel, fig8: CONFIG.beta.startLevel, slalom: CONFIG.beta.startLevel, reach: CONFIG.beta.startLevel, memory: CONFIG.beta.startLevel },   // speed level of each mode
   levelOV: CONFIG.oneVsOne.startLevel,   // One vs One speed level
   levelBW: CONFIG.bricks.startLevel,    // Brick Walls speed level
   bwGap: 'random',             // Brick Walls: which side the opening is on: random | left | right
@@ -442,21 +658,19 @@ const GAMES = [
   { id: 'fig8',       name: 'FIGURE 8' },
   { id: 'colorcall',  name: 'COLOR CALL' },
   { id: 'reach',      name: 'REACH ZONES' },
-  { id: 'cadence',    name: 'TEMPO SHIFTS' },
-  { id: 'memory',     name: 'MEMORY CALL' },
-  { id: 'onehand',    name: 'ONE-HAND CONTROL' }
+  { id: 'memory',     name: 'MEMORY CALL' }
 ];
 const GAME_META = {            // picker category (hands | deke | head | fun), short tile name
   treadmill: { cat: 'hands', short: 'TREADMILL' }, insanity: { cat: 'hands' }, sticks: { cat: 'hands' }, bricks: { cat: 'hands' },
   slalom: { cat: 'hands' }, gates: { cat: 'hands' }, fig8: { cat: 'hands' },
-  reach: { cat: 'hands' }, cadence: { cat: 'hands' }, onehand: { cat: 'hands', short: 'ONE-HAND' },
+  reach: { cat: 'hands' },
   keepaway: { cat: 'deke' }, toedrag: { cat: 'deke' }, onevone: { cat: 'deke' },
   headsup: { cat: 'head' }, colorcall: { cat: 'head' }, goaway: { cat: 'head' }, storm: { cat: 'head' },
   memory: { cat: 'head' },
   dogattack: { cat: 'fun' }, lava: { cat: 'fun', short: 'FLOOR IS LAVA' }
 };
 GAMES.forEach(g => Object.assign(g, GAME_META[g.id]));
-const SKILL_IDS = ['slalom', 'gates', 'fig8', 'colorcall', 'reach', 'cadence', 'memory', 'onehand'];
+const SKILL_IDS = ['slalom', 'gates', 'fig8', 'colorcall', 'reach', 'memory'];
 const IC = CONFIG.insanity;
 const HC = CONFIG.headsUp;
 const curLevel = () => (state.game === 'keepaway' ? state.levelKA : state.game === 'insanity' ? state.levelIN
@@ -3973,12 +4187,8 @@ function updateOneVsOne(dt) {
 }
 resetOneVsOne();
 
-/* ============================== SKILL & BETA MODES ============================== */
-/* SLALOM, GATES, FIGURE 8, COLOR CALL (graduated from Beta) +
-   REACH ZONES (Beta): wide forehand/backhand/deep reach zones around your stance.
-   TEMPO SHIFTS (Beta): alternating quick tight touches and wide dekes.
-   MEMORY CALL (Beta): a colour sequence flashes on the board; execute it in order on the pads.
-   ONE-HAND CONTROL (Beta): smooth top-hand/one-hand weaves through flowing puck gates. */
+/* ============================== SKILL MODES ============================== */
+/* SLALOM, GATES, FIGURE 8, COLOR CALL, REACH ZONES, MEMORY CALL */
 const BC = CONFIG.beta;
 function isBeta() { return SKILL_IDS.includes(state.game); }
 function betaDiff() { return state.difficulty === 'easy' || state.difficulty === 'medium' ? state.difficulty : 'hard'; }   // PRO counts as hard
@@ -3993,12 +4203,10 @@ const BETA_INFO = {
   fig8:       { easy: ['BIG 8, ONE DIRECTION', 'keep the puck on the yellow ring'], medium: ['MEDIUM 8, REVERSES EVERY 3 LAPS', 'keep the puck on the yellow ring'], hard: ['TIGHT 8, REVERSES EVERY LAP', 'keep the puck on the yellow ring'] },
   colorcall:  { easy: ['3 COLORS: GO TO THE COLOR SHOWN', 'eyes up at the board, puck on the pad'], medium: ['4 COLORS: GO TO THE COLOR SHOWN', 'eyes up at the board, puck on the pad'], hard: ['4 COLORS: GO TO THE COLOR THE WORD SAYS', 'the ink color is a decoy'] },
   reach:      { easy: ['CLOCKWISE REACH ZONES', 'extend out to each lit ring, then pull back through center'], medium: ['CROSS-BODY DIAGONALS', 'full forehand-to-backhand extension across the zone'], hard: ['RANDOM WIDE CORNERS', 'react fast and stretch to full reach without losing control'] },
-  cadence:    { easy: ['3 QUICK TOUCHES + 1 WIDE DEKE', 'rattle fast inside the tight cones, then stretch wide'], medium: ['4 QUICK TOUCHES + 1 WIDE DEKE', 'faster hand-speed bursts into wide lateral pulls'], hard: ['5 RAPID TOUCHES + DEEP WIDE DEKE', 'explosive tempo change from tight sticks to full width'] },
-  memory:     { easy: ['2-COLOR SEQUENCE · 3 PADS', 'memorize the sequence on the board, then touch the pads in order'], medium: ['3-COLOR SEQUENCE · 4 PADS', 'read the 3-color flash, then execute in order'], hard: ['4-COLOR SEQUENCE · 4 PADS', 'fast 4-step recall while keeping your hands moving'] },
-  onehand:    { easy: ['WIDE SMOOTH GATES', 'top hand only: roll your wrist smoothly through each gate'], medium: ['MEDIUM FLOWING GATES', 'control the blade angle with one hand across the lane'], hard: ['TIGHT TECHNICAL GATES', 'cup the puck with your top hand through tight angles'] }
+  memory:     { easy: ['2-COLOR SEQUENCE · 3 PADS', 'memorize the sequence on the board, then touch the pads in order'], medium: ['3-COLOR SEQUENCE · 4 PADS', 'read the 3-color flash, then execute in order'], hard: ['4-COLOR SEQUENCE · 4 PADS', 'fast 4-step recall while keeping your hands moving'] }
 };
 
-const B = { items: [], travel: 0, passed: 0, lastSide: 0, run: 0, lastX: 0, cadStep: 0, cadSide: 1 };
+const B = { items: [], travel: 0, passed: 0, lastSide: 0, run: 0, lastX: 0 };
 const coneGeo = new THREE.ConeGeometry(0.07, 0.22, 20), coneMat = std(0xff7a1a), coneBase = std(0x20242b), coneBand = std(0xf1f5f9);
 function makeCone() {
   const g = new THREE.Group();
@@ -4025,28 +4233,6 @@ function spawnBetaItem(z, instant) {
     else sd = B.lastSide ? -B.lastSide : (Math.random() < 0.5 ? -1 : 1);
     B.run = sd === B.lastSide ? B.run + 1 : 1; B.lastSide = sd;
     g = makeCone(); x = sd * cfg.off;
-  } else if (id === 'cadence') {
-    // Alternates quick tight cones (rapid touches) with a wide gate (big deke)
-    const isWide = B.cadStep >= cfg.quickCount;
-    if (!isWide) {
-      const sd = (B.cadStep % 2 === 0 ? 1 : -1) * B.cadSide;
-      g = makeCone();
-      x = sd * (cfg.quickWidth * 0.5);
-      stepZ = B.cadStep === cfg.quickCount - 1 ? cfg.wideGap * 0.85 : cfg.quickGap;
-      B.cadStep++;
-    } else {
-      g = makeGate(0.46, gatePostGold, gatePostCyan);
-      x = -B.cadSide * cfg.wideOff;
-      stepZ = cfg.wideGap;
-      B.cadStep = 0;
-      B.cadSide = -B.cadSide;
-    }
-  } else if (id === 'onehand') {
-    x = clamp(B.lastX + rnd(-1, 1) * cfg.offset * 1.15, -cfg.offset, cfg.offset);
-    if (Math.abs(x - B.lastX) < 0.28) x = clamp(B.lastX + (B.lastX > 0 ? -0.38 : 0.38), -cfg.offset, cfg.offset);
-    B.lastX = x;
-    g = makeGate(cfg.gateW, gatePostCyan, gatePostGold);
-    g.rotation.y = (x > 0 ? -0.22 : 0.22);
   } else {
     x = clamp(B.lastX + rnd(-1, 1) * cfg.offset * 1.2, -cfg.offset, cfg.offset);
     if (Math.abs(x - B.lastX) < 0.25) x = clamp(B.lastX + (B.lastX > 0 ? -0.35 : 0.35), -cfg.offset, cfg.offset);
@@ -4284,10 +4470,10 @@ function clearBeta() {
 }
 function resetBeta(toggleShape = false) {
   clearBeta();
-  B.travel = 0; B.passed = 0; B.lastSide = 0; B.run = 0; B.lastX = 0; B.cadStep = 0; B.cadSide = 1;
+  B.travel = 0; B.passed = 0; B.lastSide = 0; B.run = 0; B.lastX = 0;
   F8.laps = 0; CC.calls = 0; RZ.reps = 0; MC.rounds = 0;
   const id = state.game;
-  if (id === 'slalom' || id === 'gates' || id === 'cadence' || id === 'onehand') {
+  if (id === 'slalom' || id === 'gates') {
     let z = -1.2;
     while (z > -BC.spawnDist) {
       const step = spawnBetaItem(z, true);
@@ -4301,7 +4487,7 @@ function resetBeta(toggleShape = false) {
 }
 function updateBeta(dt) {
   const id = state.game, lvl = state.levelBeta[id];
-  if (id === 'slalom' || id === 'gates' || id === 'cadence' || id === 'onehand') {
+  if (id === 'slalom' || id === 'gates') {
     const sp = bSpeed(id, lvl) * dt;
     for (let i = B.items.length - 1; i >= 0; i--) {
       const o = B.items[i]; o.position.z += sp; o.userData.age += dt;
@@ -4695,11 +4881,6 @@ function drawGameIcon(id, cx, cy, sz, col) {         // clean vector icon for ea
   } else if (id === 'reach') {
     ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
     [[-8, -5], [8, -5], [-8, 5], [8, 5]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.stroke(); });
-  } else if (id === 'cadence') {
-    ctx.beginPath(); ctx.moveTo(-10, 4); ctx.lineTo(-6, -4); ctx.lineTo(-2, 4); ctx.lineTo(2, -4); ctx.lineTo(9, 4); ctx.stroke();
-  } else if (id === 'onehand') {
-    ctx.beginPath(); ctx.moveTo(-7, 7); ctx.lineTo(7, -7); ctx.stroke();
-    ctx.beginPath(); ctx.arc(5, -5, 3.2, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
@@ -4721,9 +4902,7 @@ const HELP = {
   fig8: ['FIGURE 8 & MCDONALD\'S M', 'Follow the yellow ring around the 8 or McDonald\'s M (tap RESET to switch shape).'],
   colorcall: ['COLOR CALL', 'Look up at the board, then take the puck to the pad of that color.'],
   reach: ['REACH ZONES', 'Extend out to each lit target ring, then pull back through center.'],
-  cadence: ['TEMPO SHIFTS', 'Rattle rapid touches through tight cones, then stretch into a wide deke.'],
-  memory: ['MEMORY CALL', 'Memorize the color sequence on the board, then touch the pads in order.'],
-  onehand: ['ONE-HAND CONTROL', 'Use only your top hand on the stick to guide the puck smoothly through each gate.']
+  memory: ['MEMORY CALL', 'Memorize the color sequence on the board, then touch the pads in order.']
 };
 const STYLE = Object.assign({
   treadmill: { easy: ['ONE OBJECT PER WAVE', 'in one random lane'], medium: ['HALF THE LANES FILLED', 'the open gap drifts gradually'], hard: ['MOST LANES FILLED', 'the open lane wanders and the timing is jittered'], pro: ['SCATTERED OBSTACLE FIELD', 'single objects at random times in random lanes'] },
@@ -5150,9 +5329,7 @@ function drawPanel() {
     : state.game === 'fig8' ? 'LAPS ' + F8.laps
     : state.game === 'colorcall' ? 'CALLS ' + CC.calls
     : state.game === 'reach' ? 'ZONES ' + RZ.reps
-    : state.game === 'cadence' ? 'GATES ' + B.passed
     : state.game === 'memory' ? 'ROUNDS ' + MC.rounds
-    : state.game === 'onehand' ? 'GATES ' + B.passed
     : go ? 'DODGED ' + state.dodged + ' · HIT ' + state.hits
     : st ? 'STARS ' + state.stars + (PK.slowT > 0 ? ' · SLOW ' + Math.ceil(PK.slowT) + 's' : '')
     : 'PASSED ' + state.passed;
@@ -6455,7 +6632,7 @@ async function checkSupport() {
   try {
     const ok = await navigator.xr.isSessionSupported('immersive-ar');
     if (ok) { enterBtn.disabled = false; enterBtn.textContent = 'Enter Mixed Reality'; }
-    else { enterBtn.textContent = 'Immersive AR not supported'; msg.textContent = 'Use a Quest 3 / Quest 3S with the Meta Quest Browser.'; }
+    else { enterBtn.textContent = 'Quest 3 Mixed Reality Required'; msg.textContent = 'Open this page in the Meta Quest Browser on Quest 3 or Quest 3S.'; }
   } catch (e) {
     enterBtn.textContent = 'Could not check XR support'; msg.textContent = String(e);
   }
