@@ -52,8 +52,8 @@ window.addEventListener('error', function(e) {
 <script type="module">
 import * as THREE from 'three';
 
-const BUILD = 'tweaks-27';   // shown on the start screen and panel so you can tell which copy is loaded
-document.getElementById('build').textContent = 'build ' + BUILD;
+const BUILD = '1.0';   // version shown on the start screen
+document.getElementById('build').textContent = 'v' + BUILD;
 
 /* ============================== CONFIG ============================== */
 const PLAY_W = 1.8288;   // THE playspace width: 6 ft. Every game fits inside it; Settings > Play Size scales it
@@ -446,13 +446,13 @@ const GAMES = [
   { id: 'memory',     name: 'MEMORY CALL' },
   { id: 'onehand',    name: 'ONE-HAND CONTROL' }
 ];
-const GAME_META = {            // picker category (hands | deke | head | fun), short tile name, Beta flag
+const GAME_META = {            // picker category (hands | deke | head | fun), short tile name
   treadmill: { cat: 'hands', short: 'TREADMILL' }, insanity: { cat: 'hands' }, sticks: { cat: 'hands' }, bricks: { cat: 'hands' },
   slalom: { cat: 'hands' }, gates: { cat: 'hands' }, fig8: { cat: 'hands' },
-  reach: { cat: 'hands', beta: true }, cadence: { cat: 'hands', beta: true }, onehand: { cat: 'hands', short: 'ONE-HAND', beta: true },
+  reach: { cat: 'hands' }, cadence: { cat: 'hands' }, onehand: { cat: 'hands', short: 'ONE-HAND' },
   keepaway: { cat: 'deke' }, toedrag: { cat: 'deke' }, onevone: { cat: 'deke' },
   headsup: { cat: 'head' }, colorcall: { cat: 'head' }, goaway: { cat: 'head' }, storm: { cat: 'head' },
-  memory: { cat: 'head', beta: true },
+  memory: { cat: 'head' },
   dogattack: { cat: 'fun' }, lava: { cat: 'fun', short: 'FLOOR IS LAVA' }
 };
 GAMES.forEach(g => Object.assign(g, GAME_META[g.id]));
@@ -3991,10 +3991,10 @@ const BETA_INFO = {
   slalom:     { easy: ['WIDE CONES, ALTERNATING SIDES', 'weave the puck around each cone'], medium: ['TIGHTER CONES, ALTERNATING SIDES', 'weave the puck around each cone'], hard: ['TIGHT CONES, RANDOM SIDES', 'read the next cone and weave'] },
   gates:      { easy: ['WIDE GATES, FACING YOU', 'pull the puck through the gap'], medium: ['NARROWER GATES, SLIGHT ANGLES', 'pull the puck through the gap'], hard: ['TIGHT GAPS, ANGLED GATES', 'pull the puck through at an angle'] },
   fig8:       { easy: ['BIG 8, ONE DIRECTION', 'keep the puck on the yellow ring'], medium: ['MEDIUM 8, REVERSES EVERY 3 LAPS', 'keep the puck on the yellow ring'], hard: ['TIGHT 8, REVERSES EVERY LAP', 'keep the puck on the yellow ring'] },
-  colorcall:  { easy: ['3 COLOURS: GO TO THE COLOUR SHOWN', 'eyes up at the board, puck on the pad'], medium: ['4 COLOURS: GO TO THE COLOUR SHOWN', 'eyes up at the board, puck on the pad'], hard: ['4 COLOURS: GO TO THE COLOUR THE WORD SAYS', 'the ink colour is a decoy'] },
-  reach:      { easy: ['CLOCKWISE REACH ZONES', 'extend out to each lit ring, then pull back through centre'], medium: ['CROSS-BODY DIAGONALS', 'full forehand-to-backhand extension across the zone'], hard: ['RANDOM WIDE CORNERS', 'react fast and stretch to full reach without losing control'] },
+  colorcall:  { easy: ['3 COLORS: GO TO THE COLOR SHOWN', 'eyes up at the board, puck on the pad'], medium: ['4 COLORS: GO TO THE COLOR SHOWN', 'eyes up at the board, puck on the pad'], hard: ['4 COLORS: GO TO THE COLOR THE WORD SAYS', 'the ink color is a decoy'] },
+  reach:      { easy: ['CLOCKWISE REACH ZONES', 'extend out to each lit ring, then pull back through center'], medium: ['CROSS-BODY DIAGONALS', 'full forehand-to-backhand extension across the zone'], hard: ['RANDOM WIDE CORNERS', 'react fast and stretch to full reach without losing control'] },
   cadence:    { easy: ['3 QUICK TOUCHES + 1 WIDE DEKE', 'rattle fast inside the tight cones, then stretch wide'], medium: ['4 QUICK TOUCHES + 1 WIDE DEKE', 'faster hand-speed bursts into wide lateral pulls'], hard: ['5 RAPID TOUCHES + DEEP WIDE DEKE', 'explosive tempo change from tight sticks to full width'] },
-  memory:     { easy: ['2-COLOUR SEQUENCE · 3 PADS', 'memorize the sequence on the board, then touch the pads in order'], medium: ['3-COLOUR SEQUENCE · 4 PADS', 'read the 3-colour flash, then execute in order'], hard: ['4-COLOUR SEQUENCE · 4 PADS', 'fast 4-step recall while keeping your hands moving'] },
+  memory:     { easy: ['2-COLOR SEQUENCE · 3 PADS', 'memorize the sequence on the board, then touch the pads in order'], medium: ['3-COLOR SEQUENCE · 4 PADS', 'read the 3-color flash, then execute in order'], hard: ['4-COLOR SEQUENCE · 4 PADS', 'fast 4-step recall while keeping your hands moving'] },
   onehand:    { easy: ['WIDE SMOOTH GATES', 'top hand only: roll your wrist smoothly through each gate'], medium: ['MEDIUM FLOWING GATES', 'control the blade angle with one hand across the lane'], hard: ['TIGHT TECHNICAL GATES', 'cup the puck with your top hand through tight angles'] }
 };
 
@@ -4235,7 +4235,7 @@ function mcDrawBoard() {
     });
   } else {
     g.fillStyle = '#ffd166'; g.font = '800 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('GO! (' + MC.seq.length + ' COLOURS)', W / 2, H / 2 - 12);
+    g.fillText('GO! (' + MC.seq.length + ' COLORS)', W / 2, H / 2 - 12);
     g.fillStyle = '#9fb3d1'; g.font = '600 26px system-ui, sans-serif';
     g.fillText('touch the pads in order', W / 2, H / 2 + 42);
   }
@@ -4463,8 +4463,8 @@ resetSticks();
 
 /* ============================== UI PANEL ============================== */
 const THEMES = {
-  dark:  { bgTop: 'rgba(14,25,48,0.95)', bgBot: 'rgba(7,13,26,0.96)', header: 'rgba(22,38,68,0.85)', box: '#17253e', boxHi: '#1f3152', btn: '#233454', dis: '#151e30', text: '#ffffff', sub: '#9fb3d1', dim: '#647999', accent: '#4cc9f0', hoverText: '#0b1220', barOff: '#2a3a58', press: '#153b59', gold: '#ffd166', shadow: 'rgba(0,0,0,0.45)' },
-  light: { bgTop: 'rgba(244,248,254,0.96)', bgBot: 'rgba(224,234,248,0.97)', header: 'rgba(212,226,245,0.9)', box: '#d5e2f3', boxHi: '#e4eefb', btn: '#b9cde8', dis: '#e1e9f4', text: '#111d35', sub: '#42577a', dim: '#6b7f9e', accent: '#0b78b8', hoverText: '#ffffff', barOff: '#b0c2dc', press: '#8cb0d6', gold: '#9a5b00', shadow: 'rgba(15,30,60,0.16)' }
+  dark:  { bgTop: 'rgba(15,22,36,0.90)', bgBot: 'rgba(9,13,22,0.94)', header: 'rgba(22,31,48,0.84)', box: '#151f30', boxHi: '#1d2b42', btn: '#1e293b', dis: '#111827', text: '#f8fafc', sub: '#94a3b8', dim: '#64748b', accent: '#38bdf8', hoverText: '#ffffff', barOff: '#243247', press: '#16324d', gold: '#fbbf24', shadow: 'rgba(0,0,0,0.48)' },
+  light: { bgTop: 'rgba(248,251,255,0.94)', bgBot: 'rgba(235,241,249,0.96)', header: 'rgba(232,239,248,0.90)', box: '#e6edf7', boxHi: '#f1f6fc', btn: '#dde6f2', dis: '#edf2f7', text: '#0f172a', sub: '#475569', dim: '#64748b', accent: '#0284c7', hoverText: '#0f172a', barOff: '#cbd5e1', press: '#c7d7eb', gold: '#b45309', shadow: 'rgba(15,23,42,0.14)' }
 };
 let T = THEMES[state.theme] || THEMES.dark;
 const CW = 1140, CH = 840;                       // main panel is x:0..1024; right-side tabs sit at x:1028..1136
@@ -4522,14 +4522,11 @@ const toeOnly = () => state.game === 'toedrag';
 const sticksOnly = () => state.game === 'sticks';
 const stormOnly = () => state.game === 'storm';
 const diffY = () => 536;                                          // same rows in every mode, so buttons never jump between games
-const botY = () => 622;
+const botY = () => 636;
 const hasDifficulty = () => state.game === 'treadmill' || state.game === 'keepaway' || state.game === 'lava' || state.game === 'onevone' || isBeta();
 const buttons = [
   { id: 'openpicker', x: 172, y: 62, w: 604, h: 62, label: '', tile: 'title', show: () => !state.plEditingStep },
   { id: 'favtoggle', x: 780, y: 62, w: 72, h: 62, label: () => state.favs.includes(state.game) ? '★' : '☆', sel: () => state.favs.includes(state.game), show: () => !state.plEditingStep },
-  { id: 'opensettings', x: 806, y: 8, w: 190, h: 44, label: 'SETTINGS' },
-  { id: 'sidetab_free', x: 1024, y: 132, w: 112, h: 230, label: 'FREE', sel: () => state.page !== 'playlists', show: () => !state.plKbOpen && !state.plEditingStep && (state.page === 'main' || state.page === 'playlists') },
-  { id: 'sidetab_list', x: 1024, y: 382, w: 112, h: 230, label: 'LISTS', sel: () => state.page === 'playlists', show: () => !state.plKbOpen && !state.plEditingStep && (state.page === 'main' || state.page === 'playlists') },
   { id: 'gameprev', x: 40,  y: 62,  w: 120, h: 62, label: '◀', show: () => !state.plEditingStep },
   { id: 'gamenext', x: 864, y: 62,  w: 120, h: 62, label: '▶', show: () => !state.plEditingStep },
   { id: 'slower',   x: 40,  y: 262, w: 200, h: 96, label: '−  SPEED' },
@@ -4570,12 +4567,8 @@ const buttons = [
       label: () => state.game === 'keepaway' ? d.toUpperCase() + ' (' + KC.perDifficulty[d].count + ')' : d.toUpperCase(),
       sel: () => state.difficulty === d || (d === 'hard' && state.difficulty === 'pro' && (state.game === 'onevone' || isBeta())),
       show: () => hasDifficulty() && !(d === 'pro' && (state.game === 'onevone' || isBeta())) })),
-  { id: 'reset',    x: 40,  get y() { return botY(); }, w: 300, h: 80,  label: 'RESET' },
-  { id: 'menuhome', x: 356, get y() { return botY(); }, w: 312, h: 80,  label: 'MENU HOME' },
-  { id: 'recenter', x: 684, get y() { return botY(); }, w: 300, h: 80,  label: 'RECENTER' },
-  { id: 'nudgel', x: 684, y: 710, w: 92, h: 52, label: '◀' },
-  { id: 'nudgeval', x: 782, y: 710, w: 116, h: 52, label: () => (state.nudge > 0 ? '+' : '') + Math.round(state.nudge * 100) + ' cm' },
-  { id: 'nudger', x: 904, y: 710, w: 80, h: 52, label: '▶' }
+  { id: 'reset',    x: 40,  get y() { return botY(); }, w: 460, h: 84, label: 'RESET' },
+  { id: 'recenter', x: 524, get y() { return botY(); }, w: 460, h: 84, label: 'RECENTER' }
 ];
 buttons.forEach(b => { const sh = b.show; b.show = () => state.page === 'main' && (!sh || sh()); });   // these belong to the main page only
 
@@ -4584,27 +4577,43 @@ const PICK_CATS = [['fav', '★ FAVS'], ['all', 'ALL'], ['hands', 'HANDS'], ['de
 const tileGames = () => state.pickTab === 'fav' ? GAMES.filter(g => state.favs.includes(g.id)) : state.pickTab === 'all' ? GAMES : GAMES.filter(g => g.cat === state.pickTab);
 const tileIdx = id => tileGames().findIndex(g => g.id === id);
 const onPicker = () => state.page === 'picker';
+const onSettings = () => state.page === 'settings';
+const showSideTabs = () => !state.plKbOpen && !state.plEditingStep && state.page !== 'summary';
 const tileX = id => 40 + (tileIdx(id) % 3) * 319, tileY = id => 214 + Math.floor(tileIdx(id) / 3) * 66;
 const SETROWS = [
-  { id: 'set_theme',     title: 'THEME',              sub: 'dark or light menu',                   val: () => state.theme.toUpperCase() },
-  { id: 'set_sound',     title: 'SOUND',              sub: 'menu clicks and game sounds',          val: () => state.uiSnd ? 'ON' : 'OFF' },
-  { id: 'set_haptics',   title: 'CONTROLLER HAPTICS', sub: 'a buzz when you point at or press a button', val: () => state.haptics ? 'ON' : 'OFF' },
-  { id: 'set_fade',      title: 'MENU AUTO-FADE',     sub: 'dims the menu while you play',         val: () => state.fade ? 'ON' : 'OFF' },
-  { id: 'set_countdown', title: 'START COUNTDOWN',    sub: '3, 2, 1 before each run',              val: () => state.countdown ? 'ON' : 'OFF' }
+  { id: 'set_theme',     icon: 'theme',     kind: 'theme',  title: 'THEME',           sub: 'Dark or light interface' },
+  { id: 'set_sound',     icon: 'sound',     kind: 'toggle', title: 'SOUND',           sub: 'Menu clicks and drill audio',             on: () => state.uiSnd },
+  { id: 'set_haptics',   icon: 'haptics',   kind: 'toggle', title: 'HAPTICS',         sub: 'Controller buzz on hover and press',      on: () => state.haptics },
+  { id: 'set_fade',      icon: 'fade',      kind: 'toggle', title: 'MENU AUTO-FADE',  sub: 'Dim floating panel during active drills', on: () => state.fade },
+  { id: 'set_countdown', icon: 'countdown', kind: 'toggle', title: 'START COUNTDOWN', sub: '3-second timer before each drill',        on: () => state.countdown }
+];
+const CALROWS = [
+  { icon: 'resize',   title: 'PLAYSPACE SIZE', sub: 'Scale drill width & depth (tap readout to reset)' },
+  { icon: 'recenter', title: 'CENTER OFFSET',  sub: 'Fine-tune left/right alignment after recenter (tap to reset)' },
+  { icon: 'home',     title: 'PANEL POSITION', sub: 'Drag panel header anywhere, or snap back to default' }
 ];
 const pageButtons = [
+  { id: 'sidetab_free', x: 1024, y: 92,  w: 112, h: 204, label: 'FREE',     show: showSideTabs },
+  { id: 'sidetab_list', x: 1024, y: 318, w: 112, h: 204, label: 'LISTS',    show: showSideTabs },
+  { id: 'sidetab_set',  x: 1024, y: 544, w: 112, h: 204, label: 'SETTINGS', show: showSideTabs },
   ...PICK_CATS.map(([k, l], i) => ({ id: 'tab_' + k, x: 40 + i * 159, y: 140, w: 150, h: 56, label: l, sel: () => state.pickTab === k, show: onPicker })),
   ...GAMES.flatMap(g => [
     { id: 'pick_' + g.id, get x() { return tileX(g.id); }, get y() { return tileY(g.id); }, w: 252, h: 58, label: g.short || g.name, tile: g, sel: () => state.game === g.id, show: () => onPicker() && tileIdx(g.id) >= 0 },
     { id: 'fav_' + g.id, get x() { return tileX(g.id) + 258; }, get y() { return tileY(g.id); }, w: 48, h: 58, label: () => state.favs.includes(g.id) ? '★' : '☆', sel: () => state.favs.includes(g.id), show: () => onPicker() && tileIdx(g.id) >= 0 }
   ]),
-  ...SETROWS.map((r, i) => ({ id: r.id, x: 664, y: 124 + i * 66, w: 320, h: 56, label: r.val, show: () => state.page === 'settings' })),
-  { id: 'play_down', x: 664, y: 124 + 5 * 66, w: 90, h: 56, label: '−', show: () => state.page === 'settings' },
-  { id: 'play_val', x: 760, y: 124 + 5 * 66, w: 136, h: 56, label: () => Math.round(state.playScale * 100) + '%', show: () => state.page === 'settings' },
-  { id: 'play_up', x: 902, y: 124 + 5 * 66, w: 82, h: 56, label: '+', show: () => state.page === 'settings' },
-  { id: 'pageback', x: 40, y: 690, w: 944, h: 70, label: 'BACK', show: () => state.page === 'picker' || state.page === 'settings' },
-  { id: 'sumdone', x: 40, y: 560, w: 460, h: 90, label: 'DONE', show: () => state.page === 'summary' },
-  { id: 'sumkeep', x: 524, y: 560, w: 460, h: 90, label: 'KEEP GOING', show: () => state.page === 'summary' }
+  { id: 'set_theme_dark',  x: 656, y: 138 + 8, w: 148, h: 44, label: 'DARK',  sel: () => state.theme === 'dark',  show: onSettings },
+  { id: 'set_theme_light', x: 812, y: 138 + 8, w: 148, h: 44, label: 'LIGHT', sel: () => state.theme === 'light', show: onSettings },
+  ...SETROWS.slice(1).map((r, idx) => ({ id: r.id, x: 800, y: 138 + (idx + 1) * 68 + 7, w: 160, h: 46, label: '', toggle: r.on, show: onSettings })),
+  { id: 'play_down', x: 616, y: 512 + 8, w: 68,  h: 46, label: '−', show: onSettings },
+  { id: 'play_val',  x: 692, y: 512 + 8, w: 192, h: 46, label: () => Math.round(state.playScale * 100) + '% · ' + (PLAY_W * state.playScale / 0.3048).toFixed(1) + ' ft', show: onSettings },
+  { id: 'play_up',   x: 892, y: 512 + 8, w: 68,  h: 46, label: '+', show: onSettings },
+  { id: 'nudgel',    x: 616, y: 582 + 8, w: 68,  h: 46, label: '◀', show: onSettings },
+  { id: 'nudgeval',  x: 692, y: 582 + 8, w: 192, h: 46, label: () => (state.nudge > 0 ? '+' : '') + Math.round(state.nudge * 100) + ' cm', show: onSettings },
+  { id: 'nudger',    x: 892, y: 582 + 8, w: 68,  h: 46, label: '▶', show: onSettings },
+  { id: 'menuhome',  x: 616, y: 652 + 8, w: 344, h: 46, label: 'RESET POSITION', show: onSettings },
+  { id: 'pageback',  x: 40,  y: 690, w: 944, h: 70, label: 'BACK', show: onPicker },
+  { id: 'sumdone',   x: 40,  y: 560, w: 460, h: 90, label: 'DONE', show: () => state.page === 'summary' },
+  { id: 'sumkeep',   x: 524, y: 560, w: 460, h: 90, label: 'KEEP GOING', show: () => state.page === 'summary' }
 ];
 pageButtons.forEach(b => buttons.push(b));
 
@@ -4696,7 +4705,7 @@ function drawGameIcon(id, cx, cy, sz, col) {         // clean vector icon for ea
 }
 const HELP = {
   treadmill: ['OBJECT TREADMILL', 'Objects slide down the lanes toward you. Stickhandle around them.'],
-  keepaway: ['PROTECT THE PUCK', 'Defencemen attack the red circle. Dodge, drag and deke around their sticks.'],
+  keepaway: ['PROTECT THE PUCK', 'Defensemen attack the red circle. Dodge, drag, and deke around their sticks.'],
   insanity: ['DENSE CLUTTER', 'One wide lane full of objects. Find a path with tight, fancy hands.'],
   headsup: ['HEADS UP', 'Stickhandle around the floor pieces and duck the cannonballs from the dog.'],
   lava: ['STAY ON THE PATH', 'Keep your puck on the winding path across the lava.'],
@@ -4706,14 +4715,14 @@ const HELP = {
   sticks: ['STICK TRAFFIC', 'Hockey sticks slide toward you across one lane in a staggered pattern.'],
   toedrag: ['TOE DRAG', 'Floor Ls slide toward you one at a time. Drag the puck around each toe.'],
   bricks: ['BRICK WALLS', 'A wall covers most of the lane. Deke wide to get around the gap.'],
-  onevone: ['ONE VS ONE', 'A defenceman skates at you waving his stick. Go around him, or stickhandle under it.'],
+  onevone: ['ONE VS ONE', 'A defenseman skates at you waving his stick. Go around him, or stickhandle under it.'],
   slalom: ['SLALOM', 'Weave the puck around each cone as it slides toward you.'],
   gates: ['GATES', 'Pull the puck through the gap between each pair of posts.'],
   fig8: ['FIGURE 8 & MCDONALD\'S M', 'Follow the yellow ring around the 8 or McDonald\'s M (tap RESET to switch shape).'],
-  colorcall: ['COLOR CALL', 'Look up at the board, then take the puck to the pad of that colour.'],
-  reach: ['REACH ZONES', 'Extend out to each lit target ring, then pull back through centre.'],
+  colorcall: ['COLOR CALL', 'Look up at the board, then take the puck to the pad of that color.'],
+  reach: ['REACH ZONES', 'Extend out to each lit target ring, then pull back through center.'],
   cadence: ['TEMPO SHIFTS', 'Rattle rapid touches through tight cones, then stretch into a wide deke.'],
-  memory: ['MEMORY CALL', 'Memorize the colour sequence on the board, then touch the pads in order.'],
+  memory: ['MEMORY CALL', 'Memorize the color sequence on the board, then touch the pads in order.'],
   onehand: ['ONE-HAND CONTROL', 'Use only your top hand on the stick to guide the puck smoothly through each gate.']
 };
 const STYLE = Object.assign({
@@ -4762,6 +4771,34 @@ function drawUiIcon(kind, cx, cy, sz, col) {
     ctx.beginPath(); ctx.moveTo(2, -9); ctx.lineTo(-5, 1); ctx.lineTo(0.5, 1); ctx.lineTo(-2, 9); ctx.lineTo(5, -1); ctx.lineTo(-0.5, -1); ctx.closePath(); ctx.fill();
   } else if (kind === 'check') {
     ctx.beginPath(); ctx.moveTo(-7.5, 0.5); ctx.lineTo(-2, 6); ctx.lineTo(8, -5.5); ctx.stroke();
+  } else if (kind === 'play') {
+    ctx.beginPath(); ctx.moveTo(-5.5, -8.5); ctx.lineTo(8.5, 0); ctx.lineTo(-5.5, 8.5); ctx.closePath(); ctx.fill();
+  } else if (kind === 'list') {
+    [-6, 0, 6].forEach(y => {
+      ctx.beginPath(); ctx.arc(-7.5, y, 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-3, y); ctx.lineTo(8.5, y); ctx.stroke();
+    });
+  } else if (kind === 'theme') {
+    ctx.beginPath(); ctx.arc(0, 0, 8.2, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 8.2, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill();
+  } else if (kind === 'sound') {
+    ctx.beginPath(); ctx.moveTo(-8.5, -3); ctx.lineTo(-4, -3); ctx.lineTo(1, -7.5); ctx.lineTo(1, 7.5); ctx.lineTo(-4, 3); ctx.lineTo(-8.5, 3); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(2.5, 0, 4.5, -0.8, 0.8); ctx.stroke();
+    ctx.beginPath(); ctx.arc(2.5, 0, 8.0, -0.85, 0.85); ctx.stroke();
+  } else if (kind === 'haptics') {
+    ctx.beginPath(); rr(-4, -7.5, 8, 15, 2.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-8, -4.5); ctx.lineTo(-9.5, -2); ctx.lineTo(-8, 0.5); ctx.lineTo(-9.5, 3); ctx.lineTo(-8, 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8, -4.5); ctx.lineTo(9.5, -2); ctx.lineTo(8, 0.5); ctx.lineTo(9.5, 3); ctx.lineTo(8, 5); ctx.stroke();
+  } else if (kind === 'fade') {
+    ctx.beginPath(); ctx.moveTo(-9.5, 0); ctx.quadraticCurveTo(0, -8.5, 9.5, 0); ctx.quadraticCurveTo(0, 8.5, -9.5, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'countdown') {
+    ctx.beginPath(); ctx.arc(0, 1.5, 7.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-3.5, -9); ctx.lineTo(3.5, -9); ctx.moveTo(0, -9); ctx.lineTo(0, -6); ctx.moveTo(0, 1.5); ctx.lineTo(0, -2.5); ctx.moveTo(0, 1.5); ctx.lineTo(3.5, 3.5); ctx.stroke();
+  } else if (kind === 'resize') {
+    ctx.beginPath(); ctx.moveTo(-8.5, 0); ctx.lineTo(8.5, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-5, -4); ctx.lineTo(-9, 0); ctx.lineTo(-5, 4); ctx.moveTo(5, -4); ctx.lineTo(9, 0); ctx.lineTo(5, 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -8.5); ctx.lineTo(0, 8.5); ctx.stroke();
   }
   ctx.restore();
 }
@@ -4797,54 +4834,83 @@ function drawGlassSurface(x, y, w, h, r, topCol, botCol, borderCol, rimAlpha = 0
 }
 
 function drawSideTabs() {
-  if (state.plKbOpen || state.plEditingStep || (state.page !== 'main' && state.page !== 'playlists')) return;
+  if (!showSideTabs()) return;
   const PH = panelH();
+  const isDark = state.theme === 'dark';
   ctx.save();
   ctx.setTransform(UI_SCALE, 0, 0, UI_SCALE, 0, 0);
 
-  // Vertical divider separating main menu (0..1012) from right-side tabs (1024..1136)
-  ctx.strokeStyle = 'rgba(76,201,240,0.45)';
-  ctx.lineWidth = 3;
+  // Subtle frosted divider separating main menu (0..1012) from right-side tabs (1024..1136)
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.12)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(1012, 64);
   ctx.lineTo(1012, PH - 24);
   ctx.stroke();
 
   const tabs = [
-    { id: 'sidetab_free', x: 1024, y: 132, w: 112, h: 230, top: 'FREE', bot: 'PLAY', active: state.page !== 'playlists' },
-    { id: 'sidetab_list', x: 1024, y: 382, w: 112, h: 230, top: 'PLAY', bot: 'LISTS', active: state.page === 'playlists' }
+    { id: 'sidetab_free', x: 1024, y: 92,  w: 112, h: 204, icon: 'play', lines: ['FREE', 'PLAY'],  active: state.page === 'main' || state.page === 'picker' },
+    { id: 'sidetab_list', x: 1024, y: 318, w: 112, h: 204, icon: 'list', lines: ['PLAY', 'LISTS'], active: state.page === 'playlists' },
+    { id: 'sidetab_set',  x: 1024, y: 544, w: 112, h: 204, icon: 'gear', lines: ['SETTINGS'],      active: state.page === 'settings' }
   ];
   tabs.forEach(tb => {
     const hov = state.hovered === tb.id;
-    const isDark = state.theme === 'dark';
-    ctx.fillStyle = hov ? T.accent : (tb.active ? '#1d6fa5' : (isDark ? '#1a2b4a' : '#c7d9f2'));
-    rr(tb.x, tb.y, tb.w, tb.h, 22);
-    ctx.fill();
+    let topC, botC, bCol;
+    if (tb.active) {
+      topC = hov ? '#2782bf' : '#1d6fa5';
+      botC = hov ? '#195f91' : '#134e78';
+      bCol = hov ? '#bae6fd' : '#38bdf8';
+    } else if (hov) {
+      topC = isDark ? 'rgba(44,63,94,0.94)' : 'rgba(255,255,255,0.98)';
+      botC = isDark ? 'rgba(30,45,70,0.96)' : 'rgba(232,243,254,0.98)';
+      bCol = T.accent;
+    } else {
+      topC = isDark ? 'rgba(22,31,48,0.88)' : 'rgba(240,245,252,0.94)';
+      botC = isDark ? 'rgba(14,21,34,0.92)' : 'rgba(226,235,246,0.96)';
+      bCol = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)';
+    }
 
-    ctx.strokeStyle = hov ? '#ffffff' : (tb.active ? '#ffd166' : T.accent);
-    ctx.lineWidth = tb.active ? 4 : 2.5;
-    rr(tb.x, tb.y, tb.w, tb.h, 22);
-    ctx.stroke();
+    if (hov) {
+      ctx.save();
+      ctx.shadowColor = isDark ? 'rgba(56,189,248,0.34)' : 'rgba(2,132,199,0.22)';
+      ctx.shadowBlur = 16;
+      rr(tb.x, tb.y, tb.w, tb.h, 22);
+      ctx.fillStyle = topC;
+      ctx.fill();
+      ctx.restore();
+    }
+    drawGlassSurface(tb.x, tb.y, tb.w, tb.h, 22, topC, botC, bCol, hov || tb.active ? 0.28 : 0.12);
 
     if (tb.active) {
-      ctx.fillStyle = '#ffd166';
-      rr(tb.x + 7, tb.y + 42, 5, tb.h - 84, 3);
+      ctx.fillStyle = '#38bdf8';
+      rr(tb.x + 7, tb.y + 34, 5, tb.h - 68, 3);
       ctx.fill();
     }
 
+    const fg = tb.active ? '#ffffff' : (hov ? T.hoverText : T.text);
+    const iconCol = tb.active ? '#e0f2fe' : T.accent;
+    const cx = tb.x + tb.w / 2 + 2;
+    drawUiIcon(tb.icon, cx, tb.y + 66, 28, iconCol);
+
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = hov ? T.hoverText : (tb.active ? '#ffffff' : T.text);
-    ctx.font = '800 22px system-ui, sans-serif';
-    ctx.fillText(tb.top, tb.x + tb.w / 2 + 2, tb.y + tb.h / 2 - 14);
-    ctx.fillText(tb.bot, tb.x + tb.w / 2 + 2, tb.y + tb.h / 2 + 16);
+    ctx.fillStyle = fg;
+    if (tb.lines.length === 2) {
+      ctx.font = '800 20px system-ui, sans-serif';
+      ctx.fillText(tb.lines[0], cx, tb.y + 118);
+      ctx.fillText(tb.lines[1], cx, tb.y + 144);
+    } else {
+      ctx.font = '800 17px system-ui, sans-serif';
+      ctx.fillText(tb.lines[0], cx, tb.y + 130);
+    }
   });
   ctx.restore();
 }
 
 function drawPage() {
+  const isDark = state.theme === 'dark';
   ctx.textAlign = 'center';
-  const title = t => { ctx.fillStyle = T.text; ctx.font = '800 34px system-ui, sans-serif'; ctx.fillText(t, 506, 94); };
+  const title = t => { ctx.fillStyle = T.text; ctx.font = '800 32px system-ui, sans-serif'; ctx.fillText(t, 506, 88); };
   if (state.page === 'playlists') {
     drawPlaylistsPage();
     drawSideTabs();
@@ -4854,34 +4920,71 @@ function drawPage() {
     title('CHOOSE A GAME');
     if (state.pickTab === 'fav' && !state.favs.length) {
       ctx.fillStyle = T.sub; ctx.font = '700 28px system-ui, sans-serif'; ctx.fillText('NO FAVORITES YET', 506, 380);
-      ctx.fillStyle = T.dim; ctx.font = '600 20px system-ui, sans-serif'; ctx.fillText('open ALL and tap the ☆ beside a game to add it here', 506, 420);
+      ctx.fillStyle = T.dim; ctx.font = '600 20px system-ui, sans-serif'; ctx.fillText('Open ALL and tap ☆ beside a game to add it here', 506, 420);
     }
     ctx.fillStyle = T.dim; ctx.font = '600 18px system-ui, sans-serif';
     ctx.fillText('Tap ☆ beside any mode to save it to ★ FAVS for quick access.', 506, 616);
   } else if (state.page === 'settings') {
     title('SETTINGS');
+
+    const drawRowCard = (y, h, icon, head, sub) => {
+      drawGlassSurface(
+        40, y, 932, h, 18,
+        isDark ? 'rgba(24,34,52,0.84)' : 'rgba(240,245,252,0.95)',
+        isDark ? 'rgba(16,24,38,0.90)' : 'rgba(229,237,247,0.96)',
+        isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.10)',
+        isDark ? 0.14 : 0.45
+      );
+      // Icon badge
+      ctx.fillStyle = isDark ? 'rgba(56,189,248,0.14)' : 'rgba(2,132,199,0.11)';
+      ctx.beginPath(); ctx.arc(72, y + h / 2, 18, 0, Math.PI * 2); ctx.fill();
+      drawUiIcon(icon, 72, y + h / 2, 18, T.accent);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = T.text; ctx.font = '700 21px system-ui, sans-serif';
+      ctx.fillText(head, 104, y + h / 2 - 10);
+      ctx.fillStyle = T.sub; ctx.font = '500 16px system-ui, sans-serif';
+      ctx.fillText(sub, 104, y + h / 2 + 12);
+    };
+
+    // Section 1: Preferences
+    ctx.textAlign = 'left';
+    ctx.fillStyle = T.accent; ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText('PREFERENCES', 46, 122);
     SETROWS.forEach((r, i) => {
-      ctx.textAlign = 'left'; ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText(r.title, 40, 124 + i * 66 + 22);
-      ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText(r.sub, 40, 124 + i * 66 + 46);
+      drawRowCard(138 + i * 68, 60, r.icon, r.title, r.sub);
     });
-    ctx.textAlign = 'left'; ctx.fillStyle = T.text; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText('PLAY SIZE', 40, 124 + 5 * 66 + 22);
-    ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText('stretches every game sideways and in depth (tap the % to reset)', 40, 124 + 5 * 66 + 46);
-    drawLogo(86, 612, 1.7);
-    ctx.textAlign = 'left'; ctx.fillStyle = T.text; ctx.font = '800 28px system-ui, sans-serif'; ctx.fillText('SICKMITTS VR', 140, 600);
-    ctx.fillStyle = T.dim; ctx.font = '600 18px system-ui, sans-serif'; ctx.fillText('build ' + BUILD + '  ·  Beta modes are still being developed and tested', 140, 630);
+
+    // Section 2: Playspace & Calibration
+    ctx.textAlign = 'left';
+    ctx.fillStyle = T.accent; ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText('PLAYSPACE & CALIBRATION', 46, 496);
+    CALROWS.forEach((r, j) => {
+      drawRowCard(512 + j * 70, 62, r.icon, r.title, r.sub);
+    });
+
+    // Clean footer bar
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,30,60,0.12)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(40, 744); ctx.lineTo(972, 744); ctx.stroke();
+
+    drawLogo(66, 784, 1.1);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = T.text; ctx.font = '800 22px system-ui, sans-serif';
+    ctx.fillText('SICKMITTS VR', 106, 774);
+    ctx.fillStyle = T.dim; ctx.font = '600 16px system-ui, sans-serif';
+    ctx.fillText('Version 1.0', 106, 797);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = T.dim; ctx.font = '500 16px system-ui, sans-serif';
+    ctx.fillText('All preferences save automatically', 972, 785);
     ctx.textAlign = 'center';
   } else if (state.page === 'summary' && state.summary) {
     const m = state.summary;
     title('SESSION COMPLETE');
     ctx.fillStyle = T.text; ctx.font = '700 150px ui-monospace, Menlo, Consolas, monospace'; ctx.fillText(fmtTime(m.time), 506, 260);
     ctx.fillStyle = T.gold; ctx.font = '800 38px system-ui, sans-serif';
-    const nw = textW(m.name, '800 38px system-ui, sans-serif'), nx = m.beta ? 506 - 36 : 506;
-    ctx.fillText(m.name, nx, 370);
-    if (m.beta) { const px = nx + nw / 2 + 12; ctx.fillStyle = '#ffd166'; rr(px, 354, 66, 30, 15); ctx.fill(); ctx.fillStyle = '#0b1220'; ctx.font = '800 17px system-ui, sans-serif'; ctx.fillText('BETA', px + 33, 370); }
+    ctx.fillText(m.name, 506, 370);
     ctx.fillStyle = T.sub; ctx.font = '600 26px system-ui, sans-serif';
     ctx.fillText('LEVEL ' + m.level + (m.diff ? '  ·  ' + m.diff.toUpperCase() : ''), 506, 430);
-    ctx.fillStyle = T.dim; ctx.font = '600 18px system-ui, sans-serif';
-    ctx.fillText('Time is the only thing measured: the game has no puck tracking.', 506, 490);
   }
 }
 
@@ -4892,19 +4995,19 @@ function drawPanel() {
 
   // Glass card for interactive controls / stepper readouts
   const card = (x, y, w, h, r = 20, hi = false) => {
-    const topC = isDark ? (hi ? 'rgba(34,54,90,0.88)' : 'rgba(22,36,64,0.84)') : (hi ? 'rgba(235,244,255,0.96)' : 'rgba(216,230,248,0.92)');
-    const botC = isDark ? (hi ? 'rgba(20,34,60,0.92)' : 'rgba(14,24,45,0.88)') : (hi ? 'rgba(216,230,248,0.96)' : 'rgba(198,216,240,0.94)');
-    const bCol = isDark ? (hi ? 'rgba(76,201,240,0.45)' : 'rgba(255,255,255,0.11)') : (hi ? 'rgba(11,120,184,0.5)' : 'rgba(15,30,60,0.14)');
-    drawGlassSurface(x, y, w, h, r, topC, botC, bCol, isDark ? 0.16 : 0.45);
+    const topC = isDark ? (hi ? 'rgba(30,44,68,0.88)' : 'rgba(24,34,52,0.84)') : (hi ? 'rgba(255,255,255,0.98)' : 'rgba(240,245,252,0.94)');
+    const botC = isDark ? (hi ? 'rgba(20,30,48,0.92)' : 'rgba(16,24,38,0.90)') : (hi ? 'rgba(238,245,253,0.98)' : 'rgba(229,237,247,0.96)');
+    const bCol = isDark ? (hi ? 'rgba(56,189,248,0.38)' : 'rgba(255,255,255,0.09)') : (hi ? 'rgba(2,132,199,0.40)' : 'rgba(15,23,42,0.10)');
+    drawGlassSurface(x, y, w, h, r, topC, botC, bCol, isDark ? 0.14 : 0.48);
   };
 
   // Distinct borderless status strip for read-only info banners (clearly distinct from clickable buttons)
   const infoBanner = (x, y, w, h, line1, line2 = null) => {
     ctx.save();
-    ctx.fillStyle = isDark ? 'rgba(10,18,34,0.48)' : 'rgba(205,220,242,0.55)';
+    ctx.fillStyle = isDark ? 'rgba(10,15,26,0.52)' : 'rgba(226,234,245,0.62)';
     rr(x, y, w, h, 16);
     ctx.fill();
-    ctx.strokeStyle = isDark ? 'rgba(76,201,240,0.14)' : 'rgba(11,120,184,0.18)';
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.10)';
     ctx.lineWidth = 1.5;
     rr(x, y, w, h, 16);
     ctx.stroke();
@@ -4934,7 +5037,7 @@ function drawPanel() {
     card(40, 372, 460, 66, 20, false);
     ctx.textAlign = 'center'; ctx.fillStyle = T.text; ctx.font = '700 25px system-ui, sans-serif'; ctx.fillText('PLAYSPACE  ' + Math.round(state.playScale * 100) + '%', 270, 396);
     ctx.fillStyle = T.sub; ctx.font = '600 17px system-ui, sans-serif'; ctx.fillText(sub, 270, 420);
-    grp(524, 372, 'SHIFT  ' + (Math.abs(v) < 0.005 ? 'CENTRED' : (Math.abs(v) / 0.3048).toFixed(1) + ' ft ' + (v < 0 ? 'LEFT' : 'RIGHT')), 'slide the area sideways');
+    grp(524, 372, 'SHIFT  ' + (Math.abs(v) < 0.005 ? 'CENTERED' : (Math.abs(v) / 0.3048).toFixed(1) + ' ft ' + (v < 0 ? 'LEFT' : 'RIGHT')), 'slide the area sideways');
   };
 
   ctx.clearRect(0, 0, CW, CH);
@@ -4942,9 +5045,9 @@ function drawPanel() {
   const MAIN_W = 1012; // Outer glass frame stops at x=1012 so FREE/LISTS tabs dock cleanly outside
 
   // Translucent Horizon-style glass shell
-  const shellTop = isDark ? 'rgba(13,24,46,0.84)' : 'rgba(244,248,254,0.92)';
-  const shellBot = isDark ? 'rgba(7,13,26,0.89)' : 'rgba(224,234,248,0.95)';
-  const shellBorder = state.dragging ? 'rgba(255,209,102,0.95)' : (isDark ? 'rgba(76,201,240,0.68)' : T.accent);
+  const shellTop = isDark ? 'rgba(15,22,36,0.88)' : 'rgba(248,251,255,0.94)';
+  const shellBot = isDark ? 'rgba(9,13,22,0.93)' : 'rgba(235,241,249,0.96)';
+  const shellBorder = state.dragging ? 'rgba(56,189,248,0.92)' : (isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.14)');
 
   ctx.save();
   const bgGrad = ctx.createLinearGradient(0, 0, 0, PH);
@@ -4957,40 +5060,40 @@ function drawPanel() {
   // Top header strip
   rr(2, 2, MAIN_W - 4, PH - 4, 32);
   ctx.clip();
-  ctx.fillStyle = isDark ? 'rgba(24,42,74,0.72)' : 'rgba(210,225,245,0.85)';
+  ctx.fillStyle = isDark ? 'rgba(24,33,52,0.72)' : 'rgba(230,238,248,0.88)';
   ctx.fillRect(0, 0, MAIN_W, 56);
-  ctx.fillStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,30,60,0.08)';
+  ctx.fillStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
   ctx.fillRect(0, 55, MAIN_W, 1.5);
   ctx.restore();
 
-  // Crisp outer rim border on main panel (0..1012)
+  // Sleek frosted outer rim border on main panel (0..1012)
   ctx.strokeStyle = shellBorder;
-  ctx.lineWidth = state.dragging ? 7 : 4;
-  rr(2, 2, MAIN_W - 4, PH - 4, 34);
+  ctx.lineWidth = state.dragging ? 4.5 : 2.5;
+  rr(1.5, 1.5, MAIN_W - 3, PH - 3, 34);
   ctx.stroke();
 
   // Subtle top-edge inner glass highlight
-  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.75)';
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.82)';
   ctx.lineWidth = 1.5;
-  rr(5, 5, MAIN_W - 10, PH - 10, 31);
+  rr(4, 4, MAIN_W - 8, PH - 8, 31);
   ctx.stroke();
 
-  // Header content (no duplicate PLAYLISTS button)
+  // Header content
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = T.text; ctx.font = '800 25px system-ui, sans-serif';
   ctx.fillText('SICKMITTS VR', MAIN_W / 2 + 16, 29);
   drawLogo(MAIN_W / 2 - 96, 27, 0.85);
 
   if (state.plRunActive) {
-    ctx.fillStyle = '#ffd166';
-    rr(248, 13, 136, 30, 15);
+    ctx.fillStyle = T.accent;
+    rr(824, 13, 152, 30, 15);
     ctx.fill();
-    ctx.fillStyle = '#0b1220';
+    ctx.fillStyle = '#0f172a';
     ctx.font = '800 14px system-ui, sans-serif';
-    ctx.fillText('PLAYLIST ACTIVE', 316, 29);
+    ctx.fillText('PLAYLIST ACTIVE', 900, 29);
   }
 
-  ctx.fillStyle = state.dragging ? '#ffd166' : T.dim;
+  ctx.fillStyle = state.dragging ? T.accent : T.dim;
   for (let gx = 0; gx < 3; gx++) for (let gy = 0; gy < 2; gy++) { ctx.beginPath(); ctx.arc(46 + gx * 10, 23 + gy * 10, 2.8, 0, Math.PI * 2); ctx.fill(); }
   ctx.textAlign = 'left'; ctx.font = '600 16px system-ui, sans-serif';
   ctx.fillText(state.dragging ? 'MOVING…' : 'DRAG PANEL', 84, 29);
@@ -5004,10 +5107,8 @@ function drawPanel() {
   drawGameIcon(GAMES[gi].id, 214, 94, 28, T.accent);
   ctx.fillStyle = T.text; ctx.font = '800 30px system-ui, sans-serif';
   {
-    const ttl = da ? ANIMALS[state.animal].title : GAMES[gi].name, isB = !!GAMES[gi].beta && !da;
-    const tW = textW(ttl, '800 30px system-ui, sans-serif'), tx = isB ? 454 : 490;
-    ctx.fillText(ttl, tx, 94);
-    if (isB) { const px = tx + tW / 2 + 12; ctx.fillStyle = '#ffd166'; rr(px, 79, 66, 30, 15); ctx.fill(); ctx.fillStyle = '#0b1220'; ctx.font = '800 17px system-ui, sans-serif'; ctx.fillText('BETA', px + 33, 95); }
+    const ttl = da ? ANIMALS[state.animal].title : GAMES[gi].name;
+    ctx.fillText(ttl, 490, 94);
     ctx.fillStyle = T.sub; ctx.font = '700 22px system-ui, sans-serif'; ctx.fillText('▾', 756, 94);
   }
   ctx.fillStyle = T.dim; ctx.font = '700 15px system-ui, sans-serif';
@@ -5074,9 +5175,9 @@ function drawPanel() {
     const pw = pillWidths[idx];
     drawGlassSurface(
       pxCur, 217, pw, 36, 18,
-      isDark ? 'rgba(20,34,62,0.92)' : 'rgba(220,234,252,0.95)',
-      isDark ? 'rgba(12,21,40,0.95)' : 'rgba(202,220,245,0.95)',
-      isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,30,60,0.16)',
+      isDark ? 'rgba(22,32,50,0.90)' : 'rgba(242,246,252,0.96)',
+      isDark ? 'rgba(14,21,35,0.94)' : 'rgba(228,236,246,0.96)',
+      isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.12)',
       0.12
     );
     drawUiIcon(p.icon, pxCur + 20, 235, 16, p.col);
@@ -5088,18 +5189,16 @@ function drawPanel() {
   });
   ctx.textAlign = 'center';
 
-  // Fine-tune center label & bottom helper tip
-  ctx.textAlign = 'right'; ctx.fillStyle = T.sub; ctx.font = '600 18px system-ui, sans-serif';
-  ctx.fillText('FINE-TUNE CENTER AFTER RECENTER', 664, 738);
+  // Bottom helper tip
   ctx.textAlign = 'center'; ctx.fillStyle = T.dim;
-  if (!(ov || isBeta())) { ctx.font = '500 19px system-ui, sans-serif'; ctx.fillText(HELP[state.game][1], 506, PH - 30); }
+  if (!(ov || isBeta())) { ctx.font = '500 19px system-ui, sans-serif'; ctx.fillText(HELP[state.game][1], 506, PH - 54); }
 
   // Mode-specific controls & read-only info banners
   ctx.textAlign = 'left'; ctx.fillStyle = T.sub;
   if (ka) {
     const ft = m => (m / 0.3048).toFixed(1), v = state.kaShift;
     grp(40, 372, 'CIRCLE  ' + ft(state.kaDist) + ' ft OUT', 'how far in front of you');
-    grp(524, 372, 'SHIFT  ' + (Math.abs(v) < 0.005 ? 'CENTRED' : ft(Math.abs(v)) + ' ft ' + (v < 0 ? 'LEFT' : 'RIGHT')), 'slide the circle sideways');
+    grp(524, 372, 'SHIFT  ' + (Math.abs(v) < 0.005 ? 'CENTERED' : ft(Math.abs(v)) + ' ft ' + (v < 0 ? 'LEFT' : 'RIGHT')), 'slide the circle sideways');
   } else if (ins) {
     ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('DENSITY', 40, 405);
@@ -5210,14 +5309,14 @@ function drawButtons() {
   const dis = {
     slower: curLevel() <= CONFIG.minLevel, faster: curLevel() >= CONFIG.maxLevel, densdown: state.density <= 1, densup: state.density >= 10,
     dogdensdown: state.densityDA <= 1, dogdensup: state.densityDA >= 10, shooterdown: state.shooters <= 1, shooterup: state.shooters >= 5,
-    stormdensdown: state.densityST <= 1, stormdensup: state.densityST >= 10, shotsdown: state.shots <= 1, shotsup: state.shots >= 10
+    stormdensdown: state.densityST <= 1, stormdensup: state.densityST >= 10, shotsdown: state.shots <= 1, shotsup: state.shots >= 10,
+    play_down: state.playScale <= 0.601, play_up: state.playScale >= 1.399, nudgel: state.nudge <= -0.499, nudger: state.nudge >= 0.499
   };
-  const pill = (x, y, w, h, fs) => { ctx.fillStyle = '#ffd166'; rr(x, y, w, h, h / 2); ctx.fill(); ctx.fillStyle = '#0b1220'; ctx.textAlign = 'center'; ctx.font = '800 ' + fs + 'px system-ui, sans-serif'; ctx.fillText('BETA', x + w / 2, y + h / 2 + 1); };
-  const btnIcons = { opensettings: 'gear', reset: 'reset', menuhome: 'home', recenter: 'recenter' };
+  const btnIcons = { reset: 'reset', menuhome: 'home', recenter: 'recenter' };
 
   buttons.forEach(b => {
     if (b.show && !b.show()) return;
-    if (b.id === 'sidetab_free' || b.id === 'sidetab_list') return; // Drawn cleanly in drawSideTabs()
+    if (b.id === 'sidetab_free' || b.id === 'sidetab_list' || b.id === 'sidetab_set') return; // Drawn cleanly in drawSideTabs()
 
     const hov = state.hovered === b.id, pressed = state.pressId === b.id, sel = b.sel && b.sel(), off = !!dis[b.id];
     let label = typeof b.label === 'function' ? b.label() : b.label;
@@ -5226,39 +5325,93 @@ function drawButtons() {
       return;
     }
 
+    // Pill toggle switch for boolean Settings rows
+    if (b.toggle) {
+      const isOn = !!b.toggle();
+      const inset = pressed ? 2 : 0, x = b.x + inset, y = b.y + inset, w = b.w - 2 * inset, h = b.h - 2 * inset;
+      const r = h / 2;
+      const topC = isOn ? '#10b981' : (isDark ? 'rgba(30,41,59,0.94)' : 'rgba(214,224,238,0.96)');
+      const botC = isOn ? '#059669' : (isDark ? 'rgba(18,26,40,0.98)' : 'rgba(194,208,226,0.98)');
+      const bCol = hov ? (isOn ? '#ffffff' : T.accent) : (isOn ? '#6ee7b7' : (isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.16)'));
+      if (hov) {
+        ctx.save();
+        ctx.shadowColor = isOn ? 'rgba(16,185,129,0.50)' : (isDark ? 'rgba(56,189,248,0.36)' : 'rgba(2,132,199,0.24)');
+        ctx.shadowBlur = 16;
+        rr(x, y, w, h, r); ctx.fillStyle = topC; ctx.fill();
+        ctx.restore();
+      }
+      drawGlassSurface(x, y, w, h, r, topC, botC, bCol, isOn ? 0.35 : 0.14);
+
+      // Sliding thumb knob
+      const knobR = r - 5;
+      const knobX = isOn ? (x + w - r) : (x + r);
+      const knobY = y + r;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(knobX, knobY, knobR, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // ON / OFF text inside track
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '800 18px system-ui, sans-serif';
+      ctx.fillStyle = isOn ? '#ffffff' : (isDark ? T.sub : '#334155');
+      const txtX = isOn ? (x + (w - h) / 2 + 6) : (x + h + (w - h) / 2 - 6);
+      ctx.fillText(isOn ? 'ON' : 'OFF', txtX, knobY + 1);
+      return;
+    }
+
     const running = state.mode === 'running', cd = state.mode === 'countdown';
     const isToggle = b.id === 'toggle';
-    const radius = isToggle ? 46 : 20;
+    const isDestructive = b.id === 'pl_del' || b.id.startsWith('pl_rm_');
+    const radius = isToggle ? 46 : b.h <= 50 ? 14 : 20;
 
-    let topCol = isDark ? 'rgba(38,58,94,0.88)' : 'rgba(202,220,244,0.95)';
-    let botCol = isDark ? 'rgba(24,38,66,0.92)' : 'rgba(176,200,232,0.96)';
-    let borderCol = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,30,60,0.16)';
-    let rimAlpha = isDark ? 0.16 : 0.5;
+    let topCol = isDark ? 'rgba(30,42,64,0.88)' : 'rgba(238,243,251,0.95)';
+    let botCol = isDark ? 'rgba(20,29,46,0.93)' : 'rgba(222,231,244,0.96)';
+    let borderCol = isDestructive
+      ? (isDark ? 'rgba(239,68,68,0.34)' : 'rgba(220,38,38,0.28)')
+      : (isDark ? 'rgba(255,255,255,0.11)' : 'rgba(15,23,42,0.13)');
+    let rimAlpha = isDark ? 0.14 : 0.55;
 
     if (isToggle) {
       if (state.plEditingStep) {
         label = 'SAVE TO PLAYLIST';
-        topCol = '#2563eb'; botCol = '#1d4ed8'; borderCol = '#60a5fa'; rimAlpha = 0.35;
+        topCol = hov ? '#3b82f6' : '#2563eb'; botCol = hov ? '#2563eb' : '#1d4ed8'; borderCol = hov ? '#ffffff' : '#60a5fa'; rimAlpha = 0.35;
       } else if (running || cd) {
         label = running ? 'PAUSE' : 'CANCEL';
-        topCol = '#fb923c'; botCol = '#ea580c'; borderCol = '#fed7aa'; rimAlpha = 0.35;
+        topCol = hov ? '#fdba74' : '#fb923c'; botCol = hov ? '#f97316' : '#ea580c'; borderCol = hov ? '#ffffff' : '#fed7aa'; rimAlpha = 0.35;
       } else {
         label = state.mode === 'paused' ? 'RESUME' : 'START';
-        topCol = '#10b981'; botCol = '#059669'; borderCol = '#6ee7b7'; rimAlpha = 0.42;
+        topCol = hov ? '#34d399' : '#10b981'; botCol = hov ? '#10b981' : '#059669'; borderCol = hov ? '#ffffff' : '#6ee7b7'; rimAlpha = 0.42;
       }
     } else if (sel) {
-      topCol = '#2274b0'; botCol = '#144d7a'; borderCol = T.accent; rimAlpha = 0.28;
+      topCol = hov ? '#2782bf' : '#1d6fa5';
+      botCol = hov ? '#195f91' : '#134e78';
+      borderCol = hov ? '#bae6fd' : '#38bdf8';
+      rimAlpha = 0.28;
     }
 
     if (off) {
-      topCol = isDark ? 'rgba(20,29,48,0.65)' : 'rgba(225,233,244,0.75)';
+      topCol = isDark ? 'rgba(17,24,39,0.62)' : 'rgba(237,242,247,0.78)';
       botCol = topCol;
-      borderCol = 'rgba(255,255,255,0.04)';
+      borderCol = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.06)';
       rimAlpha = 0;
     } else if (pressed) {
-      topCol = T.press; botCol = T.press; borderCol = T.accent;
-    } else if (hov) {
-      topCol = T.accent; botCol = isDark ? '#38bdf8' : '#0284c7'; borderCol = '#ffffff'; rimAlpha = 0.45;
+      topCol = isDestructive ? '#991b1b' : T.press;
+      botCol = topCol;
+      borderCol = isDestructive ? '#fca5a5' : T.accent;
+    } else if (hov && !isToggle && !sel) {
+      if (isDestructive) {
+        topCol = 'rgba(220,38,38,0.88)'; botCol = 'rgba(185,28,28,0.94)'; borderCol = '#fca5a5'; rimAlpha = 0.32;
+      } else {
+        topCol = isDark ? 'rgba(44,63,94,0.95)' : 'rgba(255,255,255,0.98)';
+        botCol = isDark ? 'rgba(30,45,70,0.96)' : 'rgba(232,243,254,0.98)';
+        borderCol = T.accent;
+        rimAlpha = isDark ? 0.28 : 0.72;
+      }
     }
 
     const inset = pressed ? 3 : 0, x = b.x + inset, y = b.y + inset, w = b.w - 2 * inset, h = b.h - 2 * inset;
@@ -5267,10 +5420,11 @@ function drawButtons() {
     if ((isToggle && !off) || (hov && !off)) {
       ctx.save();
       ctx.shadowColor = isToggle
-        ? ((running || cd) ? 'rgba(249,115,22,0.45)' : state.plEditingStep ? 'rgba(59,130,246,0.45)' : 'rgba(16,185,129,0.50)')
-        : 'rgba(76,201,240,0.42)';
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 4;
+        ? ((running || cd) ? 'rgba(249,115,22,0.45)' : state.plEditingStep ? 'rgba(59,130,246,0.45)' : 'rgba(16,185,129,0.48)')
+        : isDestructive ? 'rgba(239,68,68,0.45)'
+        : isDark ? 'rgba(56,189,248,0.36)' : 'rgba(2,132,199,0.24)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 3;
       rr(x, y, w, h, radius);
       ctx.fillStyle = topCol;
       ctx.fill();
@@ -5279,22 +5433,25 @@ function drawButtons() {
 
     drawGlassSurface(x, y, w, h, radius, topCol, botCol, borderCol, rimAlpha);
 
-    const onColour = (sel || isToggle) && !hov && !pressed;
-    const fgCol = off ? T.dim : (hov ? T.hoverText : (onColour ? '#ffffff' : T.text));
+    const onColor = (sel || isToggle || (isDestructive && (hov || pressed))) && !off;
+    const fgCol = off ? T.dim : (onColor ? '#ffffff' : (hov ? T.hoverText : (isDestructive ? (isDark ? '#fca5a5' : '#b91c1c') : T.text)));
     ctx.fillStyle = fgCol;
-    if (b.id.startsWith('fav') && sel && !hov) ctx.fillStyle = '#ffd166';
+    if (b.id.startsWith('fav') && sel) ctx.fillStyle = T.gold;
 
     if (b.tile) {
-      const iconCol = hov ? T.hoverText : (sel ? '#ffffff' : T.accent);
+      const iconCol = sel ? '#e0f2fe' : T.accent;
       drawGameIcon(b.tile.id, b.x + 24, b.y + b.h / 2, 22, iconCol);
       ctx.textAlign = 'left'; ctx.font = '700 22px system-ui, sans-serif';
       ctx.fillText(label, b.x + 44, b.y + b.h / 2 + 2);
-      if (b.tile.beta) pill(b.x + b.w - 58, b.y + b.h / 2 - 11, 48, 22, 13);
       ctx.textAlign = 'center';
       return;
     }
 
-    const fs = isToggle ? (state.plEditingStep ? 38 : 56) : (b.id.startsWith('game') || b.id.startsWith('shift') || b.id.startsWith('anim') || b.id.startsWith('tdsize') || b.id === 'kashl' || b.id === 'kashr' || b.id.startsWith('fav')) ? 34 : (b.id.startsWith('dens') || b.id.startsWith('dogdens') || b.id.startsWith('shots') || b.id.startsWith('shooter') || b.id.startsWith('stormdens') || b.id.startsWith('stormw') || b.id.startsWith('tdsp') || b.id.startsWith('area') || b.id === 'kadown' || b.id === 'kaup') ? 44
+    const fs = isToggle ? (state.plEditingStep ? 38 : 56)
+      : (b.id === 'play_val' || b.id === 'nudgeval' || b.id === 'set_theme_dark' || b.id === 'set_theme_light' || b.id === 'menuhome') ? 20
+      : (b.id === 'play_down' || b.id === 'play_up' || b.id === 'nudgel' || b.id === 'nudger') ? 28
+      : (b.id.startsWith('game') || b.id.startsWith('shift') || b.id.startsWith('anim') || b.id.startsWith('tdsize') || b.id === 'kashl' || b.id === 'kashr' || b.id.startsWith('fav')) ? 34
+      : (b.id.startsWith('dens') || b.id.startsWith('dogdens') || b.id.startsWith('shots') || b.id.startsWith('shooter') || b.id.startsWith('stormdens') || b.id.startsWith('stormw') || b.id.startsWith('tdsp') || b.id.startsWith('area') || b.id === 'kadown' || b.id === 'kaup') ? 44
       : label.length > 9 ? 25 : b.h <= 70 ? 28 : 30;
     const fontStr = (isToggle ? '800 ' : '700 ') + fs + 'px system-ui, sans-serif';
     ctx.font = fontStr;
@@ -5536,9 +5693,6 @@ const onPlAdd = () => state.page === 'playlists' && !state.plKbOpen && state.plA
 const onPlKb = () => state.page === 'playlists' && state.plKbOpen;
 
 const plButtons = [
-  { id: 'pltab_free', x: 40,  y: 62, w: 220, h: 54, label: 'FREE PLAY', sel: () => false, show: () => state.page === 'playlists' && !state.plKbOpen },
-  { id: 'pltab_list', x: 270, y: 62, w: 230, h: 54, label: 'PLAYLISTS', sel: () => true,  show: () => state.page === 'playlists' && !state.plKbOpen },
-
   { id: 'pl_prev',   x: 40,  y: 132, w: 76,  h: 58, label: '◀',       show: onPlMain },
   { id: 'pl_name',   x: 124, y: 132, w: 436, h: 58, label: () => getActivePlaylist().name + ' ✎', show: onPlMain },
   { id: 'pl_new',    x: 568, y: 132, w: 152, h: 58, label: '+ NEW',   show: onPlMain },
@@ -5558,10 +5712,9 @@ const plButtons = [
     ];
   }),
 
-  { id: 'pl_pg_prev',  x: 40,  y: 606, w: 110, h: 72, label: '▲ PG', show: () => onPlMain() && getActivePlaylist().steps.length > 5 },
-  { id: 'pl_pg_next',  x: 158, y: 606, w: 110, h: 72, label: '▼ PG', show: () => onPlMain() && getActivePlaylist().steps.length > 5 },
-  { id: 'pl_add_open', get x() { return getActivePlaylist().steps.length > 5 ? 276 : 40; },  y: 606, get w() { return getActivePlaylist().steps.length > 5 ? 360 : 462; }, h: 72, label: '+ ADD GAME', show: onPlMain },
-  { id: 'pl_back_main',get x() { return getActivePlaylist().steps.length > 5 ? 644 : 522; }, y: 606, get w() { return getActivePlaylist().steps.length > 5 ? 340 : 462; }, h: 72, label: 'BACK TO FREE PLAY', show: onPlMain },
+  { id: 'pl_pg_prev',  x: 40,  y: 622, w: 110, h: 72, label: '▲ PG', show: () => onPlMain() && getActivePlaylist().steps.length > 5 },
+  { id: 'pl_pg_next',  x: 158, y: 622, w: 110, h: 72, label: '▼ PG', show: () => onPlMain() && getActivePlaylist().steps.length > 5 },
+  { id: 'pl_add_open', get x() { return getActivePlaylist().steps.length > 5 ? 276 : 40; },  y: 622, get w() { return getActivePlaylist().steps.length > 5 ? 708 : 944; }, h: 72, label: '+ ADD GAME', show: onPlMain },
 
   { id: 'pl_add_prev', x: 40,  y: 132, w: 180, h: 56, label: '◀ PREV', show: onPlAdd },
   { id: 'pl_add_next', x: 804, y: 132, w: 180, h: 56, label: 'NEXT ▶', show: onPlAdd },
@@ -5596,39 +5749,42 @@ function drawPlaylistsPage() {
   if (state.plKbOpen) {
     ctx.textAlign = 'center';
     ctx.fillStyle = T.text; ctx.font = '800 32px system-ui, sans-serif';
-    ctx.fillText(state.plKbTarget === 'rename' ? 'RENAME PLAYLIST' : 'NEW PLAYLIST NAME', CW / 2, 102);
+    ctx.fillText(state.plKbTarget === 'rename' ? 'RENAME PLAYLIST' : 'NEW PLAYLIST NAME', 506, 102);
 
     ctx.fillStyle = T.box; rr(40, 146, 944, 96, 20); ctx.fill();
     ctx.strokeStyle = T.accent; ctx.lineWidth = 4; rr(40, 146, 944, 96, 20); ctx.stroke();
 
     ctx.fillStyle = T.gold; ctx.font = '800 44px ui-monospace, Menlo, Consolas, monospace';
     const shown = (state.plKbText || '') + '_';
-    ctx.fillText(shown, CW / 2, 196);
+    ctx.fillText(shown, 506, 196);
 
     ctx.fillStyle = T.sub; ctx.font = '600 20px system-ui, sans-serif';
-    ctx.fillText('Point & select keys on the virtual keyboard (max 22 chars)', CW / 2, 315);
+    ctx.fillText('Point & select keys on the virtual keyboard (max 22 chars)', 506, 315);
     return;
   }
 
   if (state.plAddingGame) {
     ctx.textAlign = 'center';
     ctx.fillStyle = T.text; ctx.font = '800 32px system-ui, sans-serif';
-    ctx.fillText('ADD GAME TO "' + pl.name + '"', CW / 2, 92);
+    ctx.fillText('ADD GAME TO "' + pl.name + '"', 506, 92);
     const totalPages = Math.ceil(GAMES.length / 12);
     ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif';
-    ctx.fillText('PAGE ' + (state.plAddPage + 1) + ' / ' + totalPages, CW / 2, 160);
+    ctx.fillText('PAGE ' + (state.plAddPage + 1) + ' / ' + totalPages, 506, 160);
     return;
   }
 
+  ctx.textAlign = 'center'; ctx.fillStyle = T.text; ctx.font = '800 32px system-ui, sans-serif';
+  ctx.fillText('PLAYLISTS', 506, 88);
+
   const totalSec = pl.steps.reduce((a, b) => a + b.sec, 0);
-  ctx.textAlign = 'right'; ctx.fillStyle = T.gold; ctx.font = '700 24px system-ui, sans-serif';
-  ctx.fillText(pl.steps.length + ' GAMES · ' + fmtDur(totalSec), 984, 90);
+  ctx.textAlign = 'right'; ctx.fillStyle = T.gold; ctx.font = '700 22px system-ui, sans-serif';
+  ctx.fillText(pl.steps.length + ' GAMES · ' + fmtDur(totalSec), 984, 88);
 
   if (!pl.steps.length) {
     ctx.textAlign = 'center'; ctx.fillStyle = T.sub; ctx.font = '700 28px system-ui, sans-serif';
-    ctx.fillText('PLAYLIST IS EMPTY', CW / 2, 360);
+    ctx.fillText('PLAYLIST IS EMPTY', 506, 360);
     ctx.fillStyle = T.dim; ctx.font = '600 20px system-ui, sans-serif';
-    ctx.fillText('Tap "+ ADD GAME" below to build your sequence', CW / 2, 402);
+    ctx.fillText('Tap "+ ADD GAME" below to build your sequence', 506, 402);
   } else {
     const maxOffset = Math.max(0, pl.steps.length - 5);
     if (state.plPageOffset > maxOffset) state.plPageOffset = maxOffset;
@@ -5656,10 +5812,10 @@ function drawPlaylistsPage() {
     }
     if (pl.steps.length > 5) {
       ctx.textAlign = 'center'; ctx.fillStyle = T.dim; ctx.font = '600 17px system-ui, sans-serif';
-      ctx.fillText('Showing steps ' + (state.plPageOffset + 1) + '–' + (state.plPageOffset + visibleCount) + ' of ' + pl.steps.length + ' · Tap ✎ on any row to customize speed/difficulty', CW / 2, 595);
+      ctx.fillText('Showing steps ' + (state.plPageOffset + 1) + '–' + (state.plPageOffset + visibleCount) + ' of ' + pl.steps.length + ' · Tap ✎ on any row to customize speed/difficulty', 506, 603);
     } else {
       ctx.textAlign = 'center'; ctx.fillStyle = T.dim; ctx.font = '600 17px system-ui, sans-serif';
-      ctx.fillText('Tap ✎ on any game row to customize its speed, difficulty & mode settings', CW / 2, 595);
+      ctx.fillText('Tap ✎ on any game row to customize its speed, difficulty & mode settings', 506, 603);
     }
   }
 }
@@ -5881,17 +6037,19 @@ function toggleFav(id) {
 function pagePress(id) {                                  // menu pages and header buttons; returns true when handled here
   if (id === 'open_playlists_tab' || id === 'sidetab_list') { state.page = 'playlists'; state.plKbOpen = false; state.plAddingGame = false; drawPanel(); return true; }
   if (id === 'sidetab_free') { state.page = 'main'; state.plKbOpen = false; state.plAddingGame = false; drawPanel(); return true; }
+  if (id === 'sidetab_set' || id === 'opensettings') { state.page = 'settings'; state.plKbOpen = false; state.plAddingGame = false; drawPanel(); return true; }
   if (state.page === 'playlists' || id.startsWith('pltab_') || id.startsWith('pl_') || id.startsWith('kb_')) {
     if (handlePlaylistPress(id)) return true;
   }
   let hit = true;
-  if (id === 'opensettings') state.page = 'settings';
-  else if (id === 'openpicker') { state.page = 'picker'; state.pickTab = 'all'; }
+  if (id === 'openpicker') { state.page = 'picker'; state.pickTab = 'all'; }
   else if (id === 'pageback') state.page = 'main';
   else if (id === 'favtoggle') toggleFav(state.game);
   else if (id.startsWith('tab_')) state.pickTab = id.slice(4);
   else if (id.startsWith('pick_')) { setGame(id.slice(5)); state.page = 'main'; }
   else if (id.startsWith('fav_')) toggleFav(id.slice(4));
+  else if (id === 'set_theme_dark') { state.theme = 'dark'; T = THEMES.dark; saveSettings(); }
+  else if (id === 'set_theme_light') { state.theme = 'light'; T = THEMES.light; saveSettings(); }
   else if (id === 'set_theme') { state.theme = state.theme === 'dark' ? 'light' : 'dark'; T = THEMES[state.theme]; saveSettings(); }
   else if (id === 'set_sound') { state.uiSnd = !state.uiSnd; saveSettings(); }
   else if (id === 'set_haptics') { state.haptics = !state.haptics; saveSettings(); }
@@ -6176,7 +6334,7 @@ for (let i = 0; i < 2; i++) {
     const { id } = pickButton(c);
     if (id) {
       pressButton(id); buzz(c, 0.5, 35);
-      uiSound(id === 'toggle' ? (state.mode === 'running' || state.mode === 'countdown' ? 'start' : 'stop') : id.startsWith('fav') ? 'fav' : (id.startsWith('set_') || id.startsWith('tab_')) ? 'toggle' : 'click');
+      uiSound(id === 'toggle' ? (state.mode === 'running' || state.mode === 'countdown' ? 'start' : 'stop') : id.startsWith('fav') ? 'fav' : (id.startsWith('set_') || id.startsWith('tab_') || id.startsWith('sidetab_')) ? 'toggle' : 'click');
     }
   });
   c.addEventListener('connected', (e) => { c.userData.src = e.data; c.visible = true; });
