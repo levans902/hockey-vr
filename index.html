@@ -14,7 +14,7 @@
   *, *::before, *::after { box-sizing: border-box; }
   html, body {
     margin: 0; height: 100%;
-    background: #090d16;
+    background: #0a0f1a;
     color: #f8fafc;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -22,163 +22,109 @@
   #ui {
     position: fixed; inset: 0;
     display: flex; align-items: center; justify-content: center;
-    padding: 20px; overflow-y: auto;
+    padding: 24px; overflow-y: auto;
     background:
-      radial-gradient(ellipse 80% 55% at 50% -10%, rgba(56,189,248,0.16), transparent 65%),
-      radial-gradient(ellipse 60% 45% at 50% 110%, rgba(16,185,129,0.08), transparent 60%),
-      linear-gradient(180deg, #0d1424 0%, #090d16 100%);
-  }
-  .rink-bg {
-    position: fixed; inset: 0; width: 100%; height: 100%;
-    pointer-events: none; opacity: 0.065;
+      radial-gradient(circle at 50% 0%, rgba(56,189,248,0.10), transparent 55%),
+      #0a0f1a;
   }
   .launch-card {
-    position: relative; z-index: 1;
-    width: 100%; max-width: 740px;
-    padding: 34px 36px 26px;
-    border-radius: 28px;
-    background: linear-gradient(180deg, rgba(18,27,44,0.92) 0%, rgba(10,15,26,0.96) 100%);
-    border: 1.5px solid rgba(255,255,255,0.16);
-    box-shadow:
-      inset 0 1px 0 rgba(255,255,255,0.22),
-      0 28px 70px rgba(0,0,0,0.65);
-    display: flex; flex-direction: column; align-items: center;
-    text-align: center; gap: 20px;
+    position: relative;
+    width: 100%; max-width: 560px;
+    padding: 40px 42px 34px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(18,26,42,0.94), rgba(11,17,28,0.98));
+    border: 1px solid rgba(255,255,255,0.13);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+    overflow: hidden;
+    display: flex; flex-direction: column; align-items: flex-start;
+    text-align: left; gap: 22px;
   }
-  .brand-row {
-    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  /* Subtle hockey rink dasher accent bar across the top edge */
+  .launch-card::before {
+    content: "";
+    position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, #ef4444 0%, #ef4444 22%, #38bdf8 22%, #38bdf8 100%);
   }
-  .logo-wrap {
-    width: 78px; height: 78px; border-radius: 50%;
-    display: grid; place-items: center;
-    box-shadow: 0 0 32px rgba(56,189,248,0.28);
+  .brand-lockup {
+    display: flex; align-items: center; gap: 18px;
   }
-  .eyebrow {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 6px 14px; border-radius: 999px;
-    background: rgba(56,189,248,0.12);
-    border: 1px solid rgba(56,189,248,0.32);
-    color: #38bdf8;
-    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-  .eyebrow .dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 8px rgba(16,185,129,0.9);
+  .brand-text {
+    display: flex; flex-direction: column; gap: 3px;
   }
   h1 {
     margin: 0;
-    font-size: clamp(2rem, 4.5vw, 2.65rem);
-    font-weight: 900; letter-spacing: 0.04em; line-height: 1.05;
-    background: linear-gradient(180deg, #ffffff 30%, #cbd5e1 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+    font-size: clamp(2rem, 5vw, 2.55rem);
+    font-weight: 900; letter-spacing: 0.03em; line-height: 1;
+    color: #f8fafc;
+  }
+  h1 span { color: #38bdf8; }
+  .kicker {
+    font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #64748b;
   }
   .tagline {
-    margin: 0; max-width: 560px;
-    font-size: 1rem; line-height: 1.55; color: #94a3b8;
+    margin: 0;
+    font-size: 1.08rem; line-height: 1.5; color: #cbd5e1; font-weight: 500;
   }
-  .features {
+  .specs {
     width: 100%;
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
-    margin-top: 2px;
+    padding: 14px 0;
+    border-top: 1px solid rgba(255,255,255,0.09);
+    border-bottom: 1px solid rgba(255,255,255,0.09);
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    font-size: 0.78rem; font-weight: 700; letter-spacing: 0.09em;
+    text-transform: uppercase; color: #94a3b8;
   }
-  .feat {
-    padding: 15px 14px;
-    border-radius: 16px;
-    background: linear-gradient(180deg, rgba(26,37,58,0.82), rgba(16,24,38,0.88));
-    border: 1px solid rgba(255,255,255,0.09);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
-    text-align: left;
-    display: flex; flex-direction: column; gap: 6px;
-  }
-  .feat-head {
-    display: flex; align-items: center; gap: 9px;
-  }
-  .feat-ico {
-    width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
-    display: grid; place-items: center;
-    background: rgba(56,189,248,0.13);
-    color: #38bdf8;
-  }
-  .feat h2 {
-    margin: 0; font-size: 0.88rem; font-weight: 800; color: #f8fafc; letter-spacing: 0.01em;
-  }
-  .feat p {
-    margin: 0; font-size: 0.8rem; line-height: 1.4; color: #94a3b8;
-  }
+  .specs .sep { color: #334155; }
   .cta-wrap {
-    display: flex; flex-direction: column; align-items: center; gap: 10px;
-    width: 100%; margin-top: 4px;
+    width: 100%;
+    display: flex; flex-direction: column; align-items: stretch; gap: 12px;
   }
   button#enter {
-    min-width: 290px;
-    padding: 17px 40px;
-    border-radius: 999px;
-    border: 1.5px solid #6ee7b7;
+    width: 100%;
+    padding: 18px 28px;
+    border-radius: 12px;
+    border: 1px solid rgba(110,231,183,0.55);
     background: linear-gradient(180deg, #10b981 0%, #059669 100%);
     color: #ffffff;
-    font-size: 1.12rem; font-weight: 800; letter-spacing: 0.05em;
+    font-size: 1.08rem; font-weight: 800; letter-spacing: 0.06em;
     text-transform: uppercase;
     cursor: pointer;
-    box-shadow:
-      inset 0 1px 0 rgba(255,255,255,0.35),
-      0 12px 32px rgba(16,185,129,0.38);
-    transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    box-shadow: 0 10px 24px rgba(16,185,129,0.28);
+    transition: background 0.12s ease, transform 0.12s ease, border-color 0.12s ease;
   }
   button#enter:hover:not(:disabled) {
+    background: linear-gradient(180deg, #14c98e 0%, #06a371 100%);
+    border-color: #a7f3d0;
     transform: translateY(-1px);
-    filter: brightness(1.07);
-    border-color: #ffffff;
-    box-shadow:
-      inset 0 1px 0 rgba(255,255,255,0.45),
-      0 14px 36px rgba(16,185,129,0.52);
   }
   button#enter:active:not(:disabled) {
     transform: translateY(1px);
-    filter: brightness(0.96);
   }
   button#enter:disabled {
-    border-color: rgba(255,255,255,0.12);
-    background: linear-gradient(180deg, rgba(30,41,59,0.9), rgba(20,29,46,0.95));
-    color: #94a3b8;
+    border-color: rgba(255,255,255,0.10);
+    background: #172033;
+    color: #64748b;
     box-shadow: none;
     cursor: not-allowed;
   }
-  .sub-note {
-    margin: 0; font-size: 0.82rem; color: #64748b;
-  }
   #msg {
-    padding: 8px 14px; border-radius: 10px;
-    background: rgba(251,191,36,0.12);
-    border: 1px solid rgba(251,191,36,0.32);
-    color: #fbbf24; font-size: 0.85rem; font-weight: 600;
+    padding: 10px 14px; border-radius: 10px;
+    background: rgba(251,191,36,0.10);
+    border: 1px solid rgba(251,191,36,0.28);
+    color: #fbbf24; font-size: 0.86rem; font-weight: 600;
   }
   #msg:empty { display: none; }
-  .card-foot {
+  .foot {
     width: 100%;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255,255,255,0.09);
     display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; flex-wrap: wrap;
-    font-size: 0.78rem; color: #64748b;
+    gap: 12px; font-size: 0.82rem; color: #64748b;
   }
-  .steps {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  }
-  .steps span { display: inline-flex; align-items: center; gap: 5px; }
-  .steps b { color: #94a3b8; font-weight: 700; }
-  #build {
-    padding: 3px 10px; border-radius: 999px;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.08);
-    color: #94a3b8; font-size: 0.74rem; font-weight: 700;
-  }
-  @media (max-width: 640px) {
-    .launch-card { padding: 24px 20px 20px; gap: 16px; }
-    .features { grid-template-columns: 1fr; }
-    button#enter { width: 100%; min-width: 0; }
-    .card-foot { justify-content: center; text-align: center; }
+  #build { color: #475569; font-weight: 700; font-size: 0.78rem; }
+  @media (max-width: 520px) {
+    .launch-card { padding: 30px 24px 26px; }
+    .brand-lockup { gap: 14px; }
+    .foot { flex-direction: column; align-items: flex-start; gap: 6px; }
   }
 </style>
 <script type="importmap">
@@ -193,86 +139,38 @@ window.addEventListener('error', function(e) {
 </head>
 <body>
 <div id="ui">
-  <svg class="rink-bg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <line x1="600" y1="0" x2="600" y2="720" stroke="#ef4444" stroke-width="6"/>
-    <circle cx="600" cy="360" r="180" fill="none" stroke="#38bdf8" stroke-width="5"/>
-    <circle cx="600" cy="360" r="12" fill="#38bdf8"/>
-    <line x1="280" y1="0" x2="280" y2="720" stroke="#38bdf8" stroke-width="6"/>
-    <line x1="920" y1="0" x2="920" y2="720" stroke="#38bdf8" stroke-width="6"/>
-  </svg>
-
   <main class="launch-card">
-    <div class="brand-row">
-      <div class="logo-wrap">
-        <svg width="78" height="78" viewBox="0 0 96 96" aria-label="SickMitts VR logo" role="img">
-          <circle cx="48" cy="48" r="44" fill="#0f172a" stroke="#38bdf8" stroke-width="3.5"/>
-          <path d="M30 66 L62 24" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" fill="none"/>
-          <path d="M30 66 L16 68" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" fill="none"/>
-          <rect x="38" y="62" width="34" height="14" rx="7" fill="#ef4444"/>
-        </svg>
+    <div class="brand-lockup">
+      <svg width="64" height="64" viewBox="0 0 96 96" aria-label="SickMitts VR logo" role="img" style="flex-shrink:0">
+        <circle cx="48" cy="48" r="44" fill="#0d1424" stroke="#38bdf8" stroke-width="3.5"/>
+        <path d="M30 66 L62 24" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path d="M30 66 L16 68" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <rect x="38" y="62" width="34" height="14" rx="7" fill="#ef4444"/>
+      </svg>
+      <div class="brand-text">
+        <h1>SICKMITTS <span>VR</span></h1>
+        <div class="kicker">Mixed-Reality Stickhandling</div>
       </div>
-      <div class="eyebrow"><span class="dot"></span>Meta Quest 3 · Mixed Reality Hockey Trainer</div>
-      <h1>SICKMITTS VR</h1>
-      <p class="tagline">Turn your shooting pad into a live hockey rink. Stickhandle with your real stick and real puck while virtual defenders, obstacles, and heads-up drills push your hands and vision to the next level.</p>
     </div>
 
-    <div class="features">
-      <div class="feat">
-        <div class="feat-head">
-          <div class="feat-ico" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 4 L8 18 L3 18.5"/>
-              <rect x="12" y="16" width="9" height="4" rx="2" fill="currentColor" stroke="none"/>
-            </svg>
-          </div>
-          <h2>Real Stick &amp; Puck</h2>
-        </div>
-        <p>Train on your own pad through full color passthrough with zero virtual puck lag.</p>
-      </div>
+    <p class="tagline">Real stick. Real puck. Mixed-reality obstacles, defenders, and heads-up drills right on your own floor.</p>
 
-      <div class="feat">
-        <div class="feat-head">
-          <div class="feat-ico" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-            </svg>
-          </div>
-          <h2>18 Drills &amp; Playlists</h2>
-        </div>
-        <p>Hands, dekes, heads-up vision, and custom timed training circuits.</p>
-      </div>
-
-      <div class="feat">
-        <div class="feat-head">
-          <div class="feat-ico" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 3 21 3 21 9"/>
-              <polyline points="9 21 3 21 3 15"/>
-              <line x1="21" y1="3" x2="14" y2="10"/>
-              <line x1="3" y1="21" x2="10" y2="14"/>
-            </svg>
-          </div>
-          <h2>Fits Any Space</h2>
-        </div>
-        <p>Scale and align the play area to your floor in seconds from Settings.</p>
-      </div>
+    <div class="specs">
+      <span>18 Drills</span>
+      <span class="sep">/</span>
+      <span>Custom Playlists</span>
+      <span class="sep">/</span>
+      <span>Quest 3 Passthrough</span>
     </div>
 
     <div class="cta-wrap">
       <button id="enter" disabled>Checking MR Support…</button>
       <div id="msg"></div>
-      <p class="sub-note">Point a controller or pinch with your hand to navigate the floating panel.</p>
     </div>
 
-    <div class="card-foot">
-      <div class="steps">
-        <span><b>1.</b> Clear your floor</span>
-        <span>·</span>
-        <span><b>2.</b> Put on Quest 3</span>
-        <span>·</span>
-        <span><b>3.</b> Launch &amp; skate</span>
-      </div>
-      <div id="build"></div>
+    <div class="foot">
+      <span>Clear your floor, then point or pinch the menu inside MR.</span>
+      <span id="build"></span>
     </div>
   </main>
 </div>
@@ -426,15 +324,11 @@ const CONFIG = {
   },
   storm: {                     // PUCK STORM
     spawnDist: 7.0,            // pucks appear this far in front of you
-    widthStart: PLAY_W,        // the area (m) that pucks and stars appear in: the playspace width
-    slowFactor: 0.75, slowTime: 3.0,          // grabbing a star slows the pucks to this fraction of their speed for this many seconds
+    widthStart: PLAY_W,        // the area (m) that pucks appear in: the playspace width
     maxPucks: 120,
     perMetreMin: 0.35, perMetreMax: 2.4,      // pucks per metre of travel at density 1 / 10 (so more pucks per second at higher speed)
     aimedShare: 0.35,          // share of pucks steered to arrive where you are standing
     floorShare: 1.0,           // share of pucks sliding along the floor (1 = all of them; lower values let some fly at random heights up to your head)
-    starEvery: 7, firstStar: 3,               // average seconds between stars, and the first one
-    starSize: 0.11, starBelowHeadMin: 0.1, starBelowHeadMax: 0.4,   // star size (m), and how far below your headset it floats (min..max, so near head height)
-    starGrabRadius: 0.3, starBodyRadius: 0.32,// how close a controller / your body must be to grab it
     startLevel: 2, startDensity: 4
   },
   sticks: {                    // STICK TRAFFIC
@@ -2031,9 +1925,9 @@ function clearObstacles() {
 /* Decide which lanes get an obstacle in the next row.
    EASY   : exactly one lane blocked.
    MEDIUM : about half the lanes blocked, one open lane drifts gradually.
-   HARD   : most lanes blocked (but never all), the open lane wanders unpredictably,
-            row timing and depth are jittered. The open lane only ever shifts by one lane
-            per row, so there is always a reachable stickhandling path. */
+   HARD   : every lane except one blocked (only one lane is ever open), the open lane
+            wanders unpredictably, and row timing and depth are jittered. The open lane
+            only ever shifts by one lane per row, so there is always a reachable path. */
 function planRow() {
   const n = state.lanes;
   if (state.difficulty === 'easy') return [randInt(0, n - 1)];
@@ -2045,7 +1939,7 @@ function planRow() {
 
   let lo, hi;
   if (state.difficulty === 'medium') { lo = Math.floor(n / 2); hi = Math.ceil(n / 2); }
-  else { lo = Math.ceil(n / 2); hi = n - 1; }
+  else { lo = n - 1; hi = n - 1; }
   const k = Math.min(randInt(lo, hi), n - 1);
 
   const cands = [];
@@ -3672,13 +3566,11 @@ resetDogAttack();
    DUCK!: 1-5 hockey players stand in a fan about GC.distance metres out. Each winds up (the puck
    glows on its blade), then slaps a puck at you. The aim point is picked at the moment of the shot, anywhere
    between your feet and your headset, so it can be a floor-level slider or a head-high shot.
-   PUCK STORM: pucks flow toward you like the Insanity objects, at random heights and places, mixed with
-   spinning, sparkling power-up stars. Grab a star (touch it with a controller, hand or your body) to wipe every
-   puck currently in the air.
+   PUCK STORM: pucks flow toward you across the play area in a nonstop stream.
    A puck counts as a hit when it passes within GC.bodyRadius of your vertical axis while it is below your head
    (+ a little). Hits flash the view red exactly like Heads Up!. */
 const GC = CONFIG.getOut, SC = CONFIG.storm;
-const PK = { pucks: [], stars: [], shooters: [], slowT: 0, starT: 0, nextStar: 3, spawnAcc: 0 };
+const PK = { pucks: [], shooters: [], spawnAcc: 0 };
 const goSpeed = () => (GC.speedBase + GC.speedStep * state.levelGO) * SS.goaway;
 const stSpeed = () => speedFor(state.levelST) * SS.storm;
 
@@ -3687,9 +3579,6 @@ const pkMat = {
   rim: new THREE.MeshBasicMaterial({ color: 0xff7a1a }),
   streak: new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.35, depthWrite: false }),
   ring: new THREE.MeshBasicMaterial({ color: 0xffb02e, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }),
-  star: new THREE.MeshStandardMaterial({ color: 0xffd400, emissive: 0xffa800, emissiveIntensity: 1.6, roughness: 0.3, metalness: 0.4 }),
-  halo: new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }),
-  glint: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }),
   skin: std(0xe0b090, { roughness: 0.8 }), stick: std(0xb08850, { roughness: 0.6 }), tape: std(0xf4f4f4, { roughness: 0.6 })
 };
 const puckGeo = new THREE.CylinderGeometry(GC.puckRadius, GC.puckRadius, GC.puckThick, 20);
@@ -3740,13 +3629,12 @@ function updatePucks(dt, pl, collide = true) {          // collide = false: puck
       removePuck(i); continue;
     }
     if (collide && !b.passed && p.z > pl.z + 0.3) { b.passed = true; state.dodged++; }
-    else if (!collide && p.z > pl.z + 0.3) b.passed = true;
+    else if (!collide && !b.passed && p.z > pl.z + 0.3) { b.passed = true; state.passed++; }
     if (p.z > 2.5 || b.age > 14 || Math.abs(p.x) > 14) removePuck(i);
   }
 }
 function clearPucks() {
   while (PK.pucks.length) removePuck(PK.pucks.length - 1);
-  while (PK.stars.length) removeStar(PK.stars.length - 1);
 }
 
 /* ---------- DUCK!: shooters ---------- */
@@ -3946,88 +3834,25 @@ function updateShooters(dt, pl, active) {
   });
 }
 
-/* ---------- PUCK STORM: stars + flow ---------- */
-const starShape = (() => {
-  const s = new THREE.Shape(), R = SC.starSize, r = R * 0.45;
-  for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr_ = i % 2 ? r : R; const x = Math.cos(a) * rr_, y = Math.sin(a) * rr_; i ? s.lineTo(x, y) : s.moveTo(x, y); }
-  s.closePath(); return s;
-})();
-const starGeo = (() => { const g = new THREE.ExtrudeGeometry(starShape, { depth: SC.starSize * 0.4, bevelEnabled: false }); g.translate(0, 0, -SC.starSize * 0.2); return g; })();
-const glintGeo = new THREE.OctahedronGeometry(1, 0);
-const starHaloGeo = new THREE.SphereGeometry(1, 12, 10);
-function makeStar() {
-  const g = new THREE.Group();
-  const spin = new THREE.Group(); spin.add(new THREE.Mesh(starGeo, pkMat.star)); g.add(spin);
-  const halo = new THREE.Mesh(starHaloGeo, pkMat.halo); halo.scale.setScalar(SC.starSize * 1.9); g.add(halo);
-  const glints = [];
-  for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(glintGeo, pkMat.glint); g.add(m); glints.push(m); }
-  return { g, spin, halo, glints, age: 0, v: new THREE.Vector3(), ph: Math.random() * 6.28 };
-}
-function removeStar(i) { world.remove(PK.stars[i].g); PK.stars.splice(i, 1); }
-function spawnStar(pl, speed) {
-  const s = makeStar();
-  const tx = pl.x + (Math.random() * 2 - 1) * 0.5, sx = (Math.random() * 2 - 1) * state.widthST / 2;
-  const y = Math.max(0.5, pl.y - SC.starBelowHeadMin - Math.random() * (SC.starBelowHeadMax - SC.starBelowHeadMin));
-  const T = SC.spawnDist / speed;
-  s.g.position.set(sx, y, -SC.spawnDist); s.y0 = y; s.v.set((tx - sx) / T, 0, speed);
-  world.add(s.g); PK.stars.push(s);
-}
-const _cw = new THREE.Vector3();
-function collectStar(s, pl) {
-  state.stars++;
-  const p = s.g.position;
-  for (let i = 0; i < 16; i++) {                                         // sparkle burst
-    const a = Math.random() * 6.283, e = (Math.random() - 0.3) * 1.2;
-    addPuff(p, i % 2 ? 0xffe066 : 0xffffff, 0.03, 0.09, 0.5 + Math.random() * 0.4, Math.cos(a) * 1.1, e * 1.1, Math.sin(a) * 1.1, 1);
-  }
-  addPuff(_cw.set(pl.x, 0.9, pl.z), 0xffe066, 0.3, 4.5, 0.6, 0, 0, 0, 0.35);       // shockwave
-  PK.slowT = SC.slowTime;                                                 // the power-up: pucks slow down for a few seconds
-  sfx('star', 0);
-}
-function updateStars(dt, pl, speed) {
-  const t = state.elapsed;
-  for (let i = PK.stars.length - 1; i >= 0; i--) {
-    const s = PK.stars[i], p = s.g.position;
-    s.age += dt; p.x += s.v.x * dt; p.z += s.v.z * dt; p.y = s.y0 + 0.05 * Math.sin(s.age * 3 + s.ph);
-    s.spin.rotation.y += dt * 3.2; s.spin.rotation.z = 0.25 * Math.sin(s.age * 2.1 + s.ph);
-    const pulse = 1 + 0.18 * Math.sin(s.age * 9 + s.ph);
-    s.halo.scale.setScalar(SC.starSize * 1.9 * pulse);
-    s.glints.forEach((m, k) => {                                          // twinkling sparkles orbiting the star
-      const a = s.age * (1.6 + k * 0.4) + k * 1.57 + s.ph, r = SC.starSize * (1.5 + 0.35 * Math.sin(s.age * 4 + k));
-      m.position.set(Math.cos(a) * r, Math.sin(a * 1.3) * r * 0.7, Math.sin(a) * r * 0.6);
-      const tw = Math.max(0, Math.sin(s.age * 11 + k * 2.1 + s.ph)); m.scale.setScalar(SC.starSize * 0.2 * tw * tw + 0.002);
-      m.rotation.y = s.age * 5;
-    });
-    if (Math.random() < dt * 5) addPuff(p, 0xfff2a8, 0.015, 0.05, 0.4, (Math.random() - 0.5) * 0.3, -0.1, (Math.random() - 0.5) * 0.3, 0.9);   // trailing glitter
-    // grabbed by the body, or by a controller / hand?
-    let got = Math.hypot(p.x - pl.x, p.z - pl.z) < SC.starBodyRadius && p.y > 0 && p.y < pl.y + 0.15;
-    if (!got) for (const c of controllers) { c.getWorldPosition(_cw); world.worldToLocal(_cw); if (_cw.distanceTo(p) < SC.starGrabRadius) { got = true; break; } }
-    if (got) { collectStar(s, pl); removeStar(i); continue; }
-    if (p.z > 2.5) removeStar(i);
-  }
-}
+/* ---------- PUCK STORM: flow ---------- */
 function resetStorm() {
   clearPucks(); HU.puffs.forEach(f => { world.remove(f.m); f.m.material.dispose(); }); HU.puffs.length = 0;
-  PK.spawnAcc = 0; PK.nextStar = SC.firstStar; PK.slowT = 0;
+  PK.spawnAcc = 0;
 }
 function updateStorm(dt) {
   const pl = playerLocal(), speed = stSpeed();
   // pucks per metre of travel (density), converted to pucks per second at this speed
   const perM = lerp(SC.perMetreMin, SC.perMetreMax, (state.densityST - 1) / 9);
-  const pm = PK.slowT > 0 ? SC.slowFactor : 1;                          // star power-up: pucks run at 75% for 3 s
-  PK.slowT = Math.max(0, PK.slowT - dt);
-  PK.spawnAcc += perM * speed * pm * dt;
+  PK.spawnAcc += perM * speed * dt;
   while (PK.spawnAcc >= 1) {
     PK.spawnAcc -= 1;
     const aimed = Math.random() < SC.aimedShare, sx = (Math.random() * 2 - 1) * state.widthST / 2, T = SC.spawnDist / speed;
     const tx = aimed ? pl.x + (Math.random() * 2 - 1) * 0.3 : sx + (Math.random() * 2 - 1) * 0.6;
     const y = Math.random() < SC.floorShare ? GC.puckThick / 2 + 0.005 : 0.08 + Math.random() * Math.max(0.1, pl.y - 0.05 - 0.08);
-    const z0 = -SC.spawnDist - Math.random() * speed * pm * dt;               // spread within the frame so the flow is smooth
+    const z0 = -SC.spawnDist - Math.random() * speed * dt;               // spread within the frame so the flow is smooth
     addPuck(sx, y, z0, (tx - sx) / T, 0, speed, false);
   }
-  PK.nextStar -= dt;
-  if (PK.nextStar <= 0) { spawnStar(pl, speed); PK.nextStar = SC.starEvery * (0.6 + Math.random() * 0.8); }
-  updatePucks(dt * pm, pl, false); updateStars(dt, pl, speed); updatePuffs(dt);   // pucks never hit you here; only stars are collected
+  updatePucks(dt, pl, false); updatePuffs(dt);
 }
 function updateGoAway(dt) {
   const pl = playerLocal();
@@ -4851,7 +4676,10 @@ function drawGameIcon(id, cx, cy, sz, col) {         // clean vector icon for ea
     ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.moveTo(-10, -6); ctx.lineTo(-5, -3); ctx.moveTo(10, -6); ctx.lineTo(5, -3); ctx.stroke();
   } else if (id === 'storm') {
-    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(2.5, -3); ctx.lineTo(9, -3); ctx.lineTo(4, 1); ctx.lineTo(6, 8); ctx.lineTo(0, 4); ctx.lineTo(-6, 8); ctx.lineTo(-4, 1); ctx.lineTo(-9, -3); ctx.lineTo(-2.5, -3); ctx.closePath(); ctx.stroke();
+    [[-5, -5], [5, -1], [-3, 5]].forEach(([x, y]) => {
+      ctx.beginPath(); ctx.ellipse(x, y, 4.2, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.beginPath(); ctx.moveTo(-10, -7); ctx.lineTo(-8, -6); ctx.moveTo(0, -3); ctx.lineTo(2, -2); ctx.moveTo(-9, 3); ctx.lineTo(-6, 4); ctx.stroke();
   } else if (id === 'sticks') {
     ctx.beginPath(); ctx.moveTo(-10, -5); ctx.lineTo(4, -5); ctx.lineTo(8, -1); ctx.moveTo(10, 5); ctx.lineTo(-4, 5); ctx.lineTo(-8, 1); ctx.stroke();
   } else if (id === 'toedrag') {
@@ -4892,7 +4720,7 @@ const HELP = {
   lava: ['STAY ON THE PATH', 'Keep your puck on the winding path across the lava.'],
   dogattack: ['ANIMAL ZONE', 'Stickhandle around the little animals wandering the patch of floor.'],
   goaway: ['DUCK OR DODGE', 'Players shoot pucks at you, anywhere from your feet to your head.'],
-  storm: ['PUCK STORM', 'Dodge pucks at random heights. Grab the stars to slow them down.'],
+  storm: ['PUCK STORM', 'Stickhandle around a nonstop storm of incoming pucks.'],
   sticks: ['STICK TRAFFIC', 'Hockey sticks slide toward you across one lane in a staggered pattern.'],
   toedrag: ['TOE DRAG', 'Floor Ls slide toward you one at a time. Drag the puck around each toe.'],
   bricks: ['BRICK WALLS', 'A wall covers most of the lane. Deke wide to get around the gap.'],
@@ -4905,7 +4733,7 @@ const HELP = {
   memory: ['MEMORY CALL', 'Memorize the color sequence on the board, then touch the pads in order.']
 };
 const STYLE = Object.assign({
-  treadmill: { easy: ['ONE OBJECT PER WAVE', 'in one random lane'], medium: ['HALF THE LANES FILLED', 'the open gap drifts gradually'], hard: ['MOST LANES FILLED', 'the open lane wanders and the timing is jittered'], pro: ['SCATTERED OBSTACLE FIELD', 'single objects at random times in random lanes'] },
+  treadmill: { easy: ['ONE OBJECT PER WAVE', 'in one random lane'], medium: ['HALF THE LANES FILLED', 'the open gap drifts gradually'], hard: ['ONLY ONE OPEN LANE', 'all other lanes are filled and timing is jittered'], pro: ['SCATTERED OBSTACLE FIELD', 'single objects at random times in random lanes'] },
   keepaway: { easy: ['1 DEFENDER', 'one attack at a time'], medium: ['2 DEFENDERS', 'one attack at a time'], hard: ['3 DEFENDERS', 'up to two attacks at once, with fake lunges'], pro: ['4 DEFENDERS', 'two attacks at once, more fakes, a tighter zone'] },
   lava: { easy: ['WIDE, GENTLE DRIFTS', 'the widest path'], medium: ['REGULAR BENDS AND S-BENDS', 'a narrower path'], hard: ['SHARP BENDS, MANY S-BENDS', 'a narrow path'], pro: ['TWISTY, NARROWEST PATH', 'swings straight into the opposite direction'] },
   onevone: { easy: ['EASY: SLOW REACTION', 'comes right at you, late to react when you deke'], medium: ['MEDIUM: MODERATE REACTION', 'steady push at you with moderate lateral reaction'], hard: ['HARD: FAST REACTION', 'quick to read your deke and cut across'] }
@@ -5331,7 +5159,7 @@ function drawPanel() {
     : state.game === 'reach' ? 'ZONES ' + RZ.reps
     : state.game === 'memory' ? 'ROUNDS ' + MC.rounds
     : go ? 'DODGED ' + state.dodged + ' · HIT ' + state.hits
-    : st ? 'STARS ' + state.stars + (PK.slowT > 0 ? ' · SLOW ' + Math.ceil(PK.slowT) + 's' : '')
+    : st ? 'PUCKS ' + state.passed
     : 'PASSED ' + state.passed;
 
   const spdTxt = state.game === 'colorcall' ? ('EVERY ' + ccInterval(curLevel()).toFixed(1) + 's')
@@ -5441,7 +5269,7 @@ function drawPanel() {
       infoBanner(
         215, 454, 769, 66,
         'AREA WIDTH  ' + (state.widthST * state.playScale).toFixed(1) + ' m  (' + (state.widthST * state.playScale / 0.3048).toFixed(1) + ' ft)  ·  size in Settings',
-        '★ grab a star to slow the pucks for ' + CONFIG.storm.slowTime.toFixed(0) + ' s'
+        'pucks stream across the full zone · adjust density above'
       );
     }
   } else if (hu) {
@@ -6607,7 +6435,7 @@ renderer.setAnimationLoop(() => {
     else if (isBeta()) updateBeta(dt);
     else updateInsanity(dt);
 
-    const t = fmtTime(state.elapsed) + '|' + state.passed + '|' + state.attacks + '|' + state.hits + '|' + state.dodged + '|' + state.stars + '|' + (PK.slowT > 0 ? Math.ceil(PK.slowT) : 0) + '|' + Math.floor(state.distance) + '|' + B.passed + '|' + F8.laps + '|' + CC.calls + '|' + RZ.reps + '|' + MC.rounds + '|' + (state.plRunActive ? Math.ceil(state.plStepLeft) : 0);
+    const t = fmtTime(state.elapsed) + '|' + state.passed + '|' + state.attacks + '|' + state.hits + '|' + state.dodged + '|' + Math.floor(state.distance) + '|' + B.passed + '|' + F8.laps + '|' + CC.calls + '|' + RZ.reps + '|' + MC.rounds + '|' + (state.plRunActive ? Math.ceil(state.plStepLeft) : 0);
     if (t !== lastTimerText) { lastTimerText = t; drawPanel(); }
   } else if ((state.mode === 'idle' || state.mode === 'countdown') && state.game === 'dogattack') updateDogAttack(dt, false);   // dogs stand and wag until you start
   else if ((state.mode === 'idle' || state.mode === 'countdown') && state.game === 'goaway') idleGoAway(dt);
