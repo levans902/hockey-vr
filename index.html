@@ -156,7 +156,7 @@ window.addEventListener('error', function(e) {
     <p class="tagline">Real stick. Real puck. Mixed-reality obstacles, defenders, and heads-up drills right on your own floor.</p>
 
     <div class="specs">
-      <span>18 Drills</span>
+      <span>16 Drills</span>
       <span class="sep">/</span>
       <span>Custom Playlists</span>
       <span class="sep">/</span>
@@ -197,8 +197,6 @@ const CONFIG = {
   speedScale: {                // per-mode speed multiplier on top of each mode's own speed settings (1 = the original speeds)
     keepaway: 0.7,             // -30%  (both the skating speed and the lunge speed)
     insanity: 0.5,             // -50%
-    headsup: 0.5,              // -50%  (the floor pieces; the cannonballs are unchanged)
-    lava: 0.7,                 // -30%
     dogattack: 0.75,           // -25%  (dogs, sharks and t-rexes)
     goaway: 0.5,               // -50%  (Duck!: the pucks)
     storm: 0.6                 // -40%
@@ -259,56 +257,11 @@ const CONFIG = {
       pro:    { turnMin: 0.5, turnMax: 1.6, bigTurn: 0.65, pause: 0.05 }
     }
   },
-  lava: {
-    lavaWidth: PLAY_W,         // metres of lava across (the playspace width); the path winds inside it
-    ds: 0.1,                   // spacing of the points that make up the path (m)
-    tileMetres: 1.2,           // size of one lava texture tile (m)
-    startStraight: 2.0,        // path is dead straight for this long when a run starts (m)
-    puckLine: true,            // thin line across the lane where your puck is assumed to be (see keepAway.puckOffset)
-    pathFill: 0.10,            // how solid the path is (0 = clear, 1 = solid slate); its bright edges always show
-    scaleMin: 0.5, scaleMax: 1.5,   // PLAYSPACE buttons: how wide and long the lava is (50% to 150%). The path itself narrows a little below 100% but never widens
-    shiftMax: 1.5, shiftStep: 0.1,   // SHIFT buttons: how far the lava may slide left or right, and the step (m)
-    edgeMargin: 0.05,          // the path always stays at least this far inside the lava (m)
-    startLevel: 2,
-    perDifficulty: {
-      // width: path width (m). sMax: steepest sideways slope (sideways m per forward m).
-      // turnMin/turnMax: how far the path goes before picking a new bend (m). aMax: how sharply the slope may change (per m).
-      // xMax: how far left/right the path may wander (m). latMax: most sideways speed the path may ask of you (m/s).
-      // flip: chance that the next bend goes the other way (S-bends).
-      easy:   { width: 1.10, sMax: 0.28, turnMin: 2.2, turnMax: 3.8, aMax: 0.35, xMax: 0.50, latMax: 0.8, flip: 0.15 },
-      medium: { width: 1.00, sMax: 0.50, turnMin: 1.6, turnMax: 2.8, aMax: 0.80, xMax: 0.65, latMax: 1.3, flip: 0.35 },
-      hard:   { width: 0.92, sMax: 0.85, turnMin: 1.2, turnMax: 2.2, aMax: 1.30, xMax: 0.80, latMax: 1.9, flip: 0.50 },
-      pro:    { width: 0.85, sMax: 1.15, turnMin: 0.9, turnMax: 1.7, aMax: 1.80, xMax: 0.90, latMax: 2.5, flip: 0.65 }
-    }
-  },
-  headsUp: {
-    laneWidth: PLAY_W,         // metres: floor guide for the training aid
-    aidLength: 0.7,            // each floor piece is two pods joined by a rod this far apart (m)
-    aidRowMin: 1.3, aidRowMax: 1.9,   // metres between one piece and the next along the lane (random in between). Always more than a piece's length (0.7 m + pod width), so only one piece is ever crossing your line at a time
-    aidSideX: 0.55,            // each piece sits at a random spot up to this far left or right of the middle (m)
-    aidMinZ: 0.8,              // nearest pod laid out when the mode loads (metres in front of you)
-    aidSpawnOffset: 0.7,       // pods appear this many metres in front of the dog
+  headsUp: {                   // shared training-aid geometry, hit tint, and audio defaults
+    aidLength: 0.7,
     podRadius: 0.095, podHeight: 0.13, rodRadius: 0.014, rodHeight: 0.095,
-    dogDistance: 4.6,          // metres in front of you
-    dogScale: 2.2,             // 1.0 = real Frenchie (about 0.3 m tall); bigger so it reads from 4+ m away
-    dogRangeX: 0.8,            // it wanders +/- this far sideways
-    dogRangeZ: 0.25,           // and this far toward / away from you
-    dogSpeed: 0.5,             // m/s
-    ballRadius: 0.11,
-    ballSpeedBase: 2.8,        // cannonball speed (m/s) at speed level 0
-    ballSpeedStep: 0.3,        // extra m/s per speed level
-    arcHeight: 0.45,           // how much the shot bulges above a straight line (m)
-    hitRadius: 0.27,           // ball centre this close to the headset = hit. Duck about 30 cm (or sidestep) to avoid it
-    aimNoise: 0.06,            // random sideways error on each shot (m)
-    telegraphBase: 0.8, telegraphPerLevel: 0.035, telegraphMin: 0.45,   // bark + fuse warning before a shot (s)
-    burstTelegraph: 0.3,       // warning before the 2nd / 3rd ball of a burst
-    burstGap: 0.35,            // pause between balls in a burst
-    firstShot: 2.5,            // seconds after START before the first shot
-    intervalMax: 5.0, intervalMin: 1.4,   // average seconds between shots at shot volume 1 / 10
-    burstStartShots: 4, burstChancePerShot: 0.07, burstChanceMax: 0.45,   // chance of 2-3 ball bursts above this volume
     tintPeak: 0.3, tintFade: 0.9,         // red hit tint: strength (0-1) and seconds to fade
-    sound: true, volume: 0.5,
-    startLevel: 2, startShots: 4
+    sound: true, volume: 0.5
   },
   getOut: {                    // DUCK!
     distance: 4.5,             // metres in front of you the shooters stand
@@ -438,21 +391,15 @@ const state = {
   level: CONFIG.startLevel,
   lanes: CONFIG.startLanes,
   difficulty: CONFIG.startDifficulty,
-  game: 'treadmill',           // treadmill | keepaway | insanity | headsup | lava | dogattack
+  game: 'treadmill',           // treadmill | keepaway | insanity | dogattack | ...
   levelKA: 2,                  // Keep Away speed level
   levelIN: CONFIG.insanity.startLevel,   // Insanity speed level
   density: CONFIG.insanity.startDensity, // Insanity clutter level 1-10
-  levelHU: CONFIG.headsUp.startLevel,    // Heads Up! speed level
-  shots: CONFIG.headsUp.startShots,      // Heads Up! cannon shot volume 1-10
-  levelLV: CONFIG.lava.startLevel,       // The Floor Is Lava speed level
-  distance: 0,                 // The Floor Is Lava: metres travelled along the path
   levelDA: CONFIG.dogAttack.startLevel,   // Dog Attack speed level
   scaleDA: 1,                  // Dog Attack playspace scale: fixed at 1 now (size comes from Settings > Play Size)
-  scaleLV: 1,                  // The Floor Is Lava playspace scale: fixed at 1
   kaDist: CONFIG.keepAway.circleDist,   // Keep Away: how far in front of you the attack circle is (m)
   kaShift: 0,                  // Keep Away: how far the attack circle is slid sideways (m, negative = left)
   shiftDA: 0,                  // Dog Attack: how far the play area is slid sideways (m, negative = left)
-  shiftLV: 0,                  // The Floor Is Lava: same
   densityDA: 4,                // Dog Attack: how many animals, 1 to 10
   animal: 'dog',               // Dog Attack: dog | shark | trex
   levelSS: CONFIG.sticks.startLevel,   // Stick Traffic speed level
@@ -513,14 +460,17 @@ const state = {
   needsPlace: true,
   hovered: null
 };
-/* PRO difficulty bookkeeping (times are in run-seconds, i.e. state.elapsed) */
+/* PRO & HARD difficulty bookkeeping (times are in run-seconds, i.e. state.elapsed) */
 const pro = { lastSpawn: [], lockedUntil: [], lastSwitch: -99, safeSince: 0 };
+const hardDeck = { bag: [], last: -1 };
 function resetPro() {
   pro.lastSpawn = Array(state.lanes).fill(state.elapsed);
   pro.lockedUntil = Array(state.lanes).fill(-99);
   pro.lastSwitch = -99;
   pro.safeSince = state.elapsed;
   state.safeLane = Math.floor(state.lanes / 2);
+  hardDeck.bag.length = 0;
+  hardDeck.last = -1;
 }
 const speedFor = lvl => CONFIG.baseSpeed + lvl * CONFIG.speedStep;
 const SS = CONFIG.speedScale;
@@ -538,8 +488,6 @@ const GAMES = [
   { id: 'treadmill',  name: 'ENDLESS OBJECT TREADMILL' },
   { id: 'keepaway',   name: 'KEEP AWAY' },
   { id: 'insanity',   name: 'INSANITY' },
-  { id: 'headsup',    name: 'HEADS UP!' },
-  { id: 'lava',       name: 'THE FLOOR IS LAVA' },
   { id: 'dogattack',  name: 'DOG ATTACK' },
   { id: 'goaway',     name: 'DUCK!' },
   { id: 'storm',      name: 'PUCK STORM' },
@@ -559,16 +507,15 @@ const GAME_META = {            // picker category (hands | deke | head | fun), s
   slalom: { cat: 'hands' }, gates: { cat: 'hands' }, fig8: { cat: 'hands' },
   reach: { cat: 'hands' },
   keepaway: { cat: 'deke' }, toedrag: { cat: 'deke' }, onevone: { cat: 'deke' },
-  headsup: { cat: 'head' }, colorcall: { cat: 'head' }, goaway: { cat: 'head' }, storm: { cat: 'head' },
+  colorcall: { cat: 'head' }, goaway: { cat: 'head' }, storm: { cat: 'head' },
   memory: { cat: 'head' },
-  dogattack: { cat: 'fun' }, lava: { cat: 'fun', short: 'FLOOR IS LAVA' }
+  dogattack: { cat: 'fun' }
 };
 GAMES.forEach(g => Object.assign(g, GAME_META[g.id]));
 const SKILL_IDS = ['slalom', 'gates', 'fig8', 'colorcall', 'reach', 'memory'];
 const IC = CONFIG.insanity;
 const HC = CONFIG.headsUp;
 const curLevel = () => (state.game === 'keepaway' ? state.levelKA : state.game === 'insanity' ? state.levelIN
-  : state.game === 'headsup' ? state.levelHU : state.game === 'lava' ? state.levelLV
   : state.game === 'dogattack' ? state.levelDA : state.game === 'goaway' ? state.levelGO
   : state.game === 'storm' ? state.levelST : state.game === 'sticks' ? state.levelSS : state.game === 'toedrag' ? state.levelTD : state.game === 'bricks' ? state.levelBW : state.game === 'onevone' ? state.levelOV : isBeta() ? state.levelBeta[state.game] : state.level);
 const shownSpeed = () => (state.game === 'keepaway' ? attackSpeedFor(state.levelKA)
@@ -581,8 +528,6 @@ const shownSpeed = () => (state.game === 'keepaway' ? attackSpeedFor(state.level
   : state.game === 'onevone' ? ovSpeed(state.levelOV)
   : isBeta() ? ((state.game === 'colorcall' || state.game === 'reach' || state.game === 'memory') ? 0 : bSpeed(state.game, state.levelBeta[state.game]))
   : state.game === 'insanity' ? speedFor(state.levelIN) * SS.insanity
-  : state.game === 'headsup' ? speedFor(state.levelHU) * SS.headsup
-  : state.game === 'lava' ? speedFor(state.levelLV) * SS.lava
   : speedFor(state.level));
 
 /* ---------- remember settings between sessions ---------- */
@@ -596,9 +541,6 @@ const SAVE_KEY = 'stickMR.v2';
     if (Number.isInteger(s.levelKA)) state.levelKA = clamp(s.levelKA, CONFIG.minLevel, CONFIG.maxLevel);
     if (Number.isInteger(s.levelIN)) state.levelIN = clamp(s.levelIN, CONFIG.minLevel, CONFIG.maxLevel);
     if (Number.isInteger(s.density)) state.density = clamp(s.density, 1, 10);
-    if (Number.isInteger(s.levelHU)) state.levelHU = clamp(s.levelHU, CONFIG.minLevel, CONFIG.maxLevel);
-    if (Number.isInteger(s.shots)) state.shots = clamp(s.shots, 1, 10);
-    if (Number.isInteger(s.levelLV)) state.levelLV = clamp(s.levelLV, CONFIG.minLevel, CONFIG.maxLevel);
     if (Number.isInteger(s.levelSS)) state.levelSS = clamp(s.levelSS, CONFIG.minLevel, CONFIG.maxLevel);
     if (s.levelBeta && typeof s.levelBeta === 'object') for (const k of Object.keys(state.levelBeta)) if (Number.isInteger(s.levelBeta[k])) state.levelBeta[k] = clamp(s.levelBeta[k], CONFIG.minLevel, CONFIG.maxLevel);
     if (Number.isFinite(s.nudge)) state.nudge = clamp(s.nudge, -0.5, 0.5);
@@ -626,7 +568,6 @@ const SAVE_KEY = 'stickMR.v2';
     if (Number.isFinite(s.kaDist)) state.kaDist = Math.round(clamp(s.kaDist, CONFIG.keepAway.distMin, CONFIG.keepAway.distMax) * 1e4) / 1e4;
     if (Number.isFinite(s.kaShift)) state.kaShift = Math.round(clamp(s.kaShift, -CONFIG.keepAway.shiftMax, CONFIG.keepAway.shiftMax) * 1e4) / 1e4;
     if (Number.isFinite(s.shiftDA)) state.shiftDA = sh(s.shiftDA, CONFIG.dogAttack);
-    if (Number.isFinite(s.shiftLV)) state.shiftLV = sh(s.shiftLV, CONFIG.lava);
     if (GAMES.some(g => g.id === s.game)) state.game = s.game;
     if (s.panel && [s.panel.x, s.panel.y, s.panel.z].every(Number.isFinite)) state.panelPose = { x: s.panel.x, y: s.panel.y, z: s.panel.z };
     if (Array.isArray(s.playlists) && s.playlists.length) {
@@ -657,12 +598,11 @@ function saveSettings() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(
     { lanes: state.lanes, difficulty: state.difficulty, level: state.level,
       levelKA: state.levelKA, levelIN: state.levelIN, density: state.density,
-      levelHU: state.levelHU, shots: state.shots, levelLV: state.levelLV,
-      levelDA: state.levelDA, scaleDA: state.scaleDA, scaleLV: state.scaleLV,
+      levelDA: state.levelDA, scaleDA: state.scaleDA,
       nudge: state.nudge, playScale: state.playScale,
       favs: state.favs, theme: state.theme, uiSnd: state.uiSnd, haptics: state.haptics, fade: state.fade, countdown: state.countdown,
       levelBeta: state.levelBeta, levelOV: state.levelOV, levelBW: state.levelBW, bwGap: state.bwGap, levelTD: state.levelTD, tdMode: state.tdMode, tdSize: state.tdSize, tdSpacing: state.tdSpacing, levelSS: state.levelSS, stickMode: state.stickMode, levelGO: state.levelGO, levelST: state.levelST, shooters: state.shooters, densityST: state.densityST, widthST: state.widthST,
-      kaDist: state.kaDist, kaShift: state.kaShift, shiftDA: state.shiftDA, shiftLV: state.shiftLV, densityDA: state.densityDA, animal: state.animal, game: state.game, panel: state.panelPose, playlists: state.playlists, activePlId: state.activePlId })); } catch (e) {}
+      kaDist: state.kaDist, kaShift: state.kaShift, shiftDA: state.shiftDA, densityDA: state.densityDA, animal: state.animal, game: state.game, panel: state.panelPose, playlists: state.playlists, activePlId: state.activePlId })); } catch (e) {}
 }
 
 /* ============================== THREE SETUP ============================== */
@@ -739,14 +679,6 @@ function rebuildLanes() {
     c.geometry.dispose();
   }
   const len = CONFIG.spawnDistance + CONFIG.despawnZ;
-  if (state.game === 'headsup') {                  // one lane for the training aid, out to the dog
-    const far = HC.dogDistance - 0.4;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(HC.laneWidth, far + CONFIG.despawnZ), guideMat);
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(0, 0.002, -(far - CONFIG.despawnZ) / 2);
-    laneGroup.add(m);
-    return;
-  }
   if (state.game === 'storm') {                    // a faint guide showing the width the pucks come in
     const m = new THREE.Mesh(new THREE.PlaneGeometry(state.widthST, CONFIG.storm.spawnDist + CONFIG.despawnZ), guideMat);
     m.rotation.x = -Math.PI / 2;
@@ -839,7 +771,7 @@ function applyKaCircle() {
 world.add(kaCircle);
 function applyGameVisuals() {
   rebuildLanes();                                   // N lanes, or one wide lane for Insanity
-  laneGroup.visible = !(['keepaway', 'lava', 'dogattack', 'goaway', 'onevone'].includes(state.game) || isBeta());
+  laneGroup.visible = !(['keepaway', 'dogattack', 'goaway', 'onevone'].includes(state.game) || isBeta());
   kaRing.visible = state.game === 'keepaway';
   kaCircle.visible = state.game === 'keepaway';
   applyKaCircle();
@@ -1925,21 +1857,41 @@ function clearObstacles() {
 /* Decide which lanes get an obstacle in the next row.
    EASY   : exactly one lane blocked.
    MEDIUM : about half the lanes blocked, one open lane drifts gradually.
-   HARD   : every lane except one blocked (only one lane is ever open), the open lane
-            wanders unpredictably, and row timing and depth are jittered. The open lane
-            only ever shifts by one lane per row, so there is always a reachable path. */
+   HARD   : every lane except one blocked (only one lane is ever open). A balanced
+            shuffle bag guarantees every lane is used equally and the same lane is
+            never open two waves in a row. Row timing and depth are jittered. */
+function nextHardSafeLane(n) {
+  if (!hardDeck.bag.length) {
+    for (let i = 0; i < n; i++) hardDeck.bag.push(i);
+    for (let i = hardDeck.bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [hardDeck.bag[i], hardDeck.bag[j]] = [hardDeck.bag[j], hardDeck.bag[i]];
+    }
+    const top = hardDeck.bag.length - 1;
+    if (hardDeck.bag[top] === hardDeck.last && top > 0) {
+      const sw = Math.floor(Math.random() * top);
+      [hardDeck.bag[top], hardDeck.bag[sw]] = [hardDeck.bag[sw], hardDeck.bag[top]];
+    }
+  }
+  const lane = hardDeck.bag.pop();
+  hardDeck.last = lane;
+  return lane;
+}
 function planRow() {
   const n = state.lanes;
   if (state.difficulty === 'easy') return [randInt(0, n - 1)];
 
-  const step = state.difficulty === 'hard'
-    ? randInt(-1, 1)
-    : (Math.random() < 0.5 ? 0 : (Math.random() < 0.5 ? -1 : 1));
+  if (state.difficulty === 'hard') {
+    state.safeLane = nextHardSafeLane(n);
+    const blocked = [];
+    for (let i = 0; i < n; i++) if (i !== state.safeLane) blocked.push(i);
+    return blocked;
+  }
+
+  const step = Math.random() < 0.5 ? 0 : (Math.random() < 0.5 ? -1 : 1);
   state.safeLane = clamp(state.safeLane + step, 0, n - 1);
 
-  let lo, hi;
-  if (state.difficulty === 'medium') { lo = Math.floor(n / 2); hi = Math.ceil(n / 2); }
-  else { lo = n - 1; hi = n - 1; }
+  const lo = Math.floor(n / 2), hi = Math.ceil(n / 2);
   const k = Math.min(randInt(lo, hi), n - 1);
 
   const cands = [];
@@ -2673,190 +2625,62 @@ function updateInsanity(dt) {
   moveObstacles(speed, dt);
 }
 
-/* ============================== HEADS UP! ============================== */
-/* Single stickhandling aids (two black pods joined by a rod, at random angles, one or two per row) slide down the
-   lane toward you.
-   A French bulldog with a cannon strapped to its back wanders around at the far end, barks, then fires
-   cannonballs at your head. Duck (or lean) out of the way while you keep stickhandling. A ball that gets
-   within HC.hitRadius of the headset counts as a hit and tints the view red for a moment. */
-const HU = { pods: [], balls: [], puffs: [], farZ: 0, gap: 1.2, tint: 0 };
-HU.spawnZ = HC.dogDistance - HC.aidSpawnOffset;           // pods appear this far in front of you
+/* ============================== SHARED MODELS, FX & AUDIO ============================== */
+const HU = { puffs: [], tint: 0 };
 
 const hm = {
-  rubber: std(0x1a1d23, { roughness: 0.45 }),
-  rim: std(0x2d3139, { roughness: 0.5 }),
-  hole: new THREE.MeshBasicMaterial({ color: 0x000000 }),
-  ball: std(0x1b1e26, { metalness: 0.7, roughness: 0.35 }),
   fur: std(0xc99d68, { roughness: 0.9 }), furLight: std(0xf0e6d6, { roughness: 0.9 }),
   mask: std(0x2a2522, { roughness: 0.8 }), nose: std(0x0b0b0c, { roughness: 0.25 }),
   eyeW: std(0xffffff, { roughness: 0.3 }), pink: std(0xe9a3a6, { roughness: 0.8 }),
-  collar: std(0xd62828, { roughness: 0.6 }), gold: std(0xf2c14e, { metalness: 0.7, roughness: 0.3 }),
-  wood: std(0x7b4a24, { roughness: 0.7 }), barrel: std(0x2b2f36, { metalness: 0.6, roughness: 0.4 })
+  collar: std(0xd62828, { roughness: 0.6 }), gold: std(0xf2c14e, { metalness: 0.7, roughness: 0.3 })
 };
 
-/* ---------- the training aid ---------- */
-function makePodTemplate() {
-  const g = new THREE.Group(), h = HC.podHeight, r = HC.podRadius;
-  g.add(cyl(r, r, h, hm.rubber, 0, h / 2, 0, 28));
-  const lip = mesh(new THREE.RingGeometry(0.03, 0.04, 20), hm.rim, 0, h + 0.001, 0);
-  lip.rotation.x = -Math.PI / 2; g.add(lip);
-  const hole = mesh(new THREE.CircleGeometry(0.03, 20), hm.hole, 0, h + 0.0015, 0);
-  hole.rotation.x = -Math.PI / 2; g.add(hole);                                   // hole in the top
-  const sLip = mesh(new THREE.RingGeometry(0.02, 0.028, 16), hm.rim, r + 0.001, h * 0.45, 0);
-  sLip.rotation.y = Math.PI / 2; g.add(sLip);
-  const sHole = mesh(new THREE.CircleGeometry(0.02, 16), hm.hole, r + 0.0015, h * 0.45, 0);
-  sHole.rotation.y = Math.PI / 2; g.add(sHole);                                  // hole in the side
-  const s = new THREE.Mesh(shadowGeo, mat.shadow);
-  s.rotation.x = -Math.PI / 2; s.position.y = 0.004; s.scale.setScalar(r * 1.5); g.add(s);
-  return g;
-}
-const podTemplate = makePodTemplate();
-const rodGeo = new THREE.CylinderGeometry(HC.rodRadius, HC.rodRadius, 1, 8);
-
-/* A floor piece: two pods joined by a rod, like one link of the old zig-zag aid but on its own. Pieces come toward
-   you one at a time, at random angles and spots, so you dangle around each one in turn. They are spaced so only one
-   is ever crossing your line at once. */
-function makeAidPiece() {
-  return makeStickhandlingAid();
-}
-const aidPiece = makeAidPiece();
-const aidGap = () => HC.aidRowMin + Math.random() * (HC.aidRowMax - HC.aidRowMin);
-function spawnAidPiece(z, instant) {
-  const p = aidPiece.clone();
-  p.userData.age = instant ? 1 : 0;
-  p.rotation.y = Math.random() * Math.PI;                                        // any angle
-  p.position.set((Math.random() * 2 - 1) * HC.aidSideX, 0, z);
-  p.scale.setScalar(instant ? 1 : 0.01);
-  world.add(p); HU.pods.push(p);
-  HU.farZ = z; HU.gap = aidGap();
-}
-function layoutAid() { HU.pods.forEach(p => p.scale.setScalar(Math.min(1, 0.01 + p.userData.age / 0.35))); }
-function clearAid() { HU.pods.forEach(p => world.remove(p)); HU.pods.length = 0; HU.farZ = 0; HU.gap = aidGap(); }
-function resetAid() {                          // start with pieces already laid out in front of you
-  clearAid();
-  let z = -HC.aidMinZ - 0.4;
-  while (z >= -HU.spawnZ) { spawnAidPiece(z, true); z -= HU.gap; }
-  layoutAid();
-}
-function updateAid(dt, speed) {
-  HU.pods.forEach(p => { p.position.z += speed * dt; p.userData.age += dt; });
-  HU.farZ += speed * dt;
-  for (let i = HU.pods.length - 1; i >= 0; i--) if (HU.pods[i].position.z > CONFIG.despawnZ) { world.remove(HU.pods[i]); HU.pods.splice(i, 1); }
-  while (HU.farZ - HU.gap >= -HU.spawnZ) spawnAidPiece(HU.farZ - HU.gap, false);
-  layoutAid();
-}
-
-/* ---------- the French bulldog (faces +Z, feet on Y = 0, about 0.3 m tall before dogScale) ---------- */
+/* ---------- French bulldog model (used by Dog Attack) ---------- */
 function ell(m, sx, sy, sz, x, y, z) {
   const o = mesh(new THREE.SphereGeometry(1, 20, 14), m, x, y, z); o.scale.set(sx, sy, sz); return o;
 }
 function makeDogModel(opts = {}) {
-  const fur = opts.fur || hm.fur, furL = opts.furLight || hm.furLight, cannon = opts.cannon !== false;
+  const fur = opts.fur || hm.fur, furL = opts.furLight || hm.furLight;
   const legs = [];
   const root = new THREE.Group();
-  const inner = new THREE.Group(); root.add(inner);          // breathes, crouches and gets pushed back by the recoil
+  const inner = new THREE.Group(); root.add(inner);
 
   inner.add(ell(fur, 0.15, 0.14, 0.22, 0, 0.21, 0));                  // body
-  inner.add(ell(furL, 0.1, 0.1, 0.09, 0, 0.19, 0.15));            // white chest
+  inner.add(ell(furL, 0.1, 0.1, 0.09, 0, 0.19, 0.15));                // white chest
   [[-0.075, 0.12], [0.075, 0.12], [-0.085, -0.12], [0.085, -0.12]].forEach(([x, z]) => {
-    const lg = new THREE.Group(); lg.position.set(x, 0.15, z);          // pivots at the hip so the legs can swing
-    lg.add(cyl(0.032, 0.036, 0.15, fur, 0, -0.075, 0, 12));            // stubby legs
-    lg.add(ell(furL, 0.04, 0.025, 0.055, 0, -0.13, 0.015));            // paws
+    const lg = new THREE.Group(); lg.position.set(x, 0.15, z);
+    lg.add(cyl(0.032, 0.036, 0.15, fur, 0, -0.075, 0, 12));
+    lg.add(ell(furL, 0.04, 0.025, 0.055, 0, -0.13, 0.015));
     inner.add(lg); legs.push(lg);
   });
 
   const head = new THREE.Group(); head.position.set(0, 0.3, 0.17); inner.add(head);
-  head.add(ell(fur, 0.115, 0.1, 0.1, 0, 0.04, 0.03));                 // skull
-  head.add(ell(hm.mask, 0.075, 0.055, 0.05, 0, -0.012, 0.108));          // flat black muzzle
-  head.add(ell(hm.mask, 0.04, 0.035, 0.04, -0.05, -0.03, 0.085));        // jowls
+  head.add(ell(fur, 0.115, 0.1, 0.1, 0, 0.04, 0.03));
+  head.add(ell(hm.mask, 0.075, 0.055, 0.05, 0, -0.012, 0.108));
+  head.add(ell(hm.mask, 0.04, 0.035, 0.04, -0.05, -0.03, 0.085));
   head.add(ell(hm.mask, 0.04, 0.035, 0.04, 0.05, -0.03, 0.085));
-  head.add(ell(hm.nose, 0.02, 0.014, 0.012, 0, 0.012, 0.152));           // nose
+  head.add(ell(hm.nose, 0.02, 0.014, 0.012, 0, 0.012, 0.152));
   const ears = [];
   [-1, 1].forEach(s => {
-    head.add(ell(hm.eyeW, 0.024, 0.026, 0.02, s * 0.05, 0.07, 0.1));     // eyes
+    head.add(ell(hm.eyeW, 0.024, 0.026, 0.02, s * 0.05, 0.07, 0.1));
     head.add(ell(hm.nose, 0.014, 0.016, 0.012, s * 0.05, 0.07, 0.118));
     const brow = ell(hm.mask, 0.03, 0.009, 0.014, s * 0.05, 0.103, 0.104); brow.rotation.z = s * 0.25; head.add(brow);
-    const ear = new THREE.Group(); ear.position.set(s * 0.07, 0.11, -0.005);   // big bat ears
+    const ear = new THREE.Group(); ear.position.set(s * 0.07, 0.11, -0.005);
     const outer = mesh(new THREE.ConeGeometry(0.05, 0.13, 14), fur, 0, 0.065, 0); outer.scale.z = 0.45;
     const innr = mesh(new THREE.ConeGeometry(0.035, 0.1, 14), hm.pink, 0, 0.055, 0.012); innr.scale.z = 0.4;
     ear.add(outer, innr); ear.rotation.z = -s * 0.28; head.add(ear); ears.push(ear);
   });
   const collar = mesh(new THREE.TorusGeometry(0.075, 0.013, 8, 24), hm.collar, 0, 0.25, 0.135);
   collar.rotation.x = -0.96; inner.add(collar);
-  inner.add(ell(hm.gold, 0.02, 0.02, 0.01, 0, 0.2, 0.2));                // collar tag
+  inner.add(ell(hm.gold, 0.02, 0.02, 0.01, 0, 0.2, 0.2));
 
   const tail = new THREE.Group(); tail.position.set(0, 0.27, -0.2); inner.add(tail);
   tail.add(ell(fur, 0.022, 0.022, 0.045, 0, 0, -0.03));
 
-  let barrel = null, muzzle = null, spark = null;
-  if (cannon) {
-  // cannon strapped to its back
-  const strap = mesh(new THREE.TorusGeometry(0.15, 0.012, 8, 28), hm.collar, 0, 0.21, -0.03);
-  strap.scale.y = 0.95; inner.add(strap);
-  inner.add(box(0.1, 0.04, 0.12, hm.wood, 0, 0.35, -0.03));              // saddle
-  inner.add(cyl(0.026, 0.026, 0.16, hm.barrel, 0, 0.43, -0.03, 12));     // mount post
-  barrel = new THREE.Group(); barrel.position.set(0, 0.53, -0.05); inner.add(barrel);
-  const tubeM = cyl(0.046, 0.06, 0.3, hm.barrel, 0, 0, 0.12, 20); tubeM.rotation.x = Math.PI / 2; barrel.add(tubeM);
-  const ringM = mesh(new THREE.TorusGeometry(0.05, 0.011, 8, 20), hm.barrel, 0, 0, 0.27); barrel.add(ringM);
-  barrel.add(mesh(new THREE.SphereGeometry(0.048, 14, 10), hm.barrel, 0, 0, -0.04));      // breech knob
-  barrel.add(tube([0, 0.06, -0.02], [0.02, 0.105, -0.045], 0.006, mat.fuse));
-  spark = mesh(new THREE.SphereGeometry(0.02, 10, 8), mat.spark, 0.02, 0.11, -0.045);
-  barrel.add(spark);
-  muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, 0.3); barrel.add(muzzle);
-  barrel.rotation.order = 'YXZ';
-  }
-
   const sh = new THREE.Mesh(shadowGeo, mat.shadow);
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sh.scale.setScalar(0.28); root.add(sh);
-  return { root, inner, head, ears, tail, legs, barrel, muzzle, spark };
+  return { root, inner, head, ears, tail, legs };
 }
-
-const DOG = Object.assign(makeDogModel(), {
-  x: 0, z: -HC.dogDistance, vx: 0, vz: 0, tx: 0, tz: -HC.dogDistance, yaw: 0,
-  mode: 'wander', t: 0, retarget: 1, hopT: -1, phase: 0, nextShot: 0, queue: 0, tel: 0.6,
-  kick: 0, earK: 0, restPitch: 0.4
-});
-DOG.root.scale.setScalar(HC.dogScale);
-DOG.root.visible = false;
-world.add(DOG.root);
-
-function resetDog() {
-  const D = DOG;
-  D.x = 0; D.z = -HC.dogDistance; D.vx = D.vz = 0; D.tx = D.x; D.tz = D.z; D.yaw = 0;
-  D.mode = 'wander'; D.t = 0; D.retarget = 0.8; D.hopT = -1; D.queue = 0; D.kick = 0;
-  D.nextShot = HC.firstShot;
-  D.barrel.rotation.set(-D.restPitch, 0, 0);
-  D.root.position.set(D.x, 0, D.z); D.root.rotation.y = 0;
-}
-
-/* ---------- cannonballs ---------- */
-const ballTemplate = (() => {
-  const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.SphereGeometry(HC.ballRadius, 18, 14), hm.ball));
-  g.add(cyl(0.012, 0.012, 0.04, mat.fuse, 0, HC.ballRadius + 0.012, 0, 8));
-  g.add(mesh(new THREE.SphereGeometry(0.02, 8, 6), mat.spark, 0, HC.ballRadius + 0.04, 0));   // lit fuse: easy to see
-  return g;
-})();
-const ballSpeed = () => HC.ballSpeedBase + HC.ballSpeedStep * state.levelHU;
-const telegraphFor = lvl => Math.max(HC.telegraphMin, HC.telegraphBase - HC.telegraphPerLevel * lvl);
-const shotInterval = () => lerp(HC.intervalMax, HC.intervalMin, (state.shots - 1) / 9) * (0.7 + Math.random() * 0.6);
-
-/* lobbed shot: reaches the target after T seconds, bulging HC.arcHeight above the straight line */
-function computeShot(s, t, speed) {
-  const dx = t.x - s.x, dy = t.y - s.y, dz = t.z - s.z;
-  const T = Math.max(0.35, Math.hypot(dx, dy, dz) / speed);
-  const g = 8 * HC.arcHeight / (T * T);
-  return { T, g, v: new THREE.Vector3(dx / T, dy / T + 4 * HC.arcHeight / T, dz / T) };
-}
-function aimBarrel(shot, snap, dt) {
-  const D = DOG, v = shot.v;
-  const yaw = Math.atan2(v.x, v.z) - D.yaw, pitch = Math.atan2(v.y, Math.hypot(v.x, v.z));
-  const k = snap ? 1 : 1 - Math.exp(-10 * dt);
-  D.barrel.rotation.y += (yaw - D.barrel.rotation.y) * k;
-  D.barrel.rotation.x += (-pitch - D.barrel.rotation.x) * k;
-}
-const _st = new THREE.Vector3(), _tg = new THREE.Vector3(), _hd = new THREE.Vector3();
-function muzzleLocal(out) { DOG.muzzle.getWorldPosition(out); world.worldToLocal(out); return out; }
 
 const puffGeo = new THREE.SphereGeometry(1, 10, 8);
 function addPuff(p, color, s0, s1, life, vx, vy, vz, op) {
@@ -2873,65 +2697,6 @@ function updatePuffs(dt) {
     f.m.scale.setScalar(lerp(f.s0, f.s1, Math.sqrt(u)));
     f.m.material.opacity = f.op * (1 - u);
   }
-}
-
-function fireCannon(pl) {
-  const D = DOG, sp = ballSpeed();
-  _tg.set(pl.x + (Math.random() * 2 - 1) * HC.aimNoise, state.eyeHeight - 0.02, pl.z);
-  let shot;
-  for (let i = 0; i < 3; i++) {                           // settle the barrel so the ball leaves along its axis
-    shot = computeShot(muzzleLocal(_st), _tg, sp);
-    aimBarrel(shot, true, 0);
-  }
-  shot = computeShot(muzzleLocal(_st), _tg, sp);
-  const obj = ballTemplate.clone(); obj.position.copy(_st); world.add(obj);
-  const shadow = new THREE.Mesh(shadowGeo, mat.shadow);
-  shadow.rotation.x = -Math.PI / 2; shadow.position.set(_st.x, 0.004, _st.z); shadow.scale.setScalar(HC.ballRadius * 1.4);
-  world.add(shadow);
-  HU.balls.push({ obj, shadow, v: shot.v, g: shot.g, prev: _st.clone(), passed: false, bounces: 0, age: 0 });
-  const dir = shot.v.clone().normalize();
-  addPuff(_st, 0xffd27a, 0.08, 0.4, 0.13, 0, 0, 0, 1);                                   // muzzle flash
-  for (let i = 0; i < 6; i++) {                                                          // smoke
-    addPuff(_st, 0xc9ced6, 0.07, 0.28 + Math.random() * 0.2, 0.8 + Math.random() * 0.6,
-      dir.x * 0.9 + (Math.random() - 0.5) * 0.5, dir.y * 0.9 + 0.2 + Math.random() * 0.3,
-      dir.z * 0.9 + (Math.random() - 0.5) * 0.5, 0.55);
-  }
-  D.kick = 1;
-  sfx('boom', D.x / 1.5);
-}
-function segDist(a, b, c) {                               // distance from point c to the segment a-b
-  const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
-  const l2 = abx * abx + aby * aby + abz * abz;
-  const t = l2 > 1e-9 ? clamp(((c.x - a.x) * abx + (c.y - a.y) * aby + (c.z - a.z) * abz) / l2, 0, 1) : 0;
-  return Math.hypot(a.x + abx * t - c.x, a.y + aby * t - c.y, a.z + abz * t - c.z);
-}
-function removeBall(i) {
-  const b = HU.balls[i];
-  world.remove(b.obj); world.remove(b.shadow); HU.balls.splice(i, 1);
-}
-function updateBalls(dt, pl) {
-  _hd.set(pl.x, pl.y, pl.z);
-  for (let i = HU.balls.length - 1; i >= 0; i--) {
-    const b = HU.balls[i], p = b.obj.position;
-    b.prev.copy(p); b.age += dt;
-    p.x += b.v.x * dt; p.z += b.v.z * dt;
-    p.y += b.v.y * dt - 0.5 * b.g * dt * dt; b.v.y -= b.g * dt;
-    b.obj.rotation.x += dt * 5; b.obj.rotation.z += dt * 2;
-    if (p.y < HC.ballRadius && b.v.y < 0) {               // bounce on the floor
-      p.y = HC.ballRadius; b.v.y *= -0.35; b.v.x *= 0.7; b.v.z *= 0.7; b.bounces++;
-    }
-    b.shadow.position.set(p.x, 0.004, p.z);
-    if (!b.passed && segDist(b.prev, p, _hd) < HC.hitRadius) {      // it got you
-      state.hits++; HU.tint = 1; sfx('hit', 0);
-      removeBall(i); continue;
-    }
-    if (!b.passed && p.z > pl.z + 0.25) { b.passed = true; state.dodged++; }   // ducked it
-    if (p.z > 2.5 || b.bounces > 2 || b.age > 6) removeBall(i);
-  }
-}
-function clearShots() {
-  while (HU.balls.length) removeBall(HU.balls.length - 1);
-  HU.puffs.forEach(f => { world.remove(f.m); f.m.material.dispose(); }); HU.puffs.length = 0;
 }
 
 /* ---------- red hit tint: a flat plane glued to the headset, in front of both eyes ---------- */
@@ -2978,7 +2743,7 @@ function buzz(c, strength, ms) {
   } catch (e) { /* haptics are optional */ }
 }
 
-/* ---------- little bit of synthesized sound: bark, cannon boom, thud ---------- */
+/* ---------- synthesized game sound effects ---------- */
 let AC = null;
 function initAudio() {
   if (!HC.sound || AC) return;
@@ -3009,311 +2774,11 @@ function sfx(kind, pan) {
       const g = AC.createGain(); g.gain.value = vol;
       s.connect(f); f.connect(g); g.connect(bus); s.start(t0);
     };
-    if (kind === 'bark') { tone('sawtooth', 460, 250, 0.11, 0.3); tone('sawtooth', 430, 220, 0.13, 0.3, 0.15); }
-    else if (kind === 'boom') { tone('sine', 140, 38, 0.45, 0.9); noise(0.45, 0.8, 900); }
-    else if (kind === 'ping') { tone('sine', 700, 1000, 0.09, 0.25); }
+    if (kind === 'ping') { tone('sine', 700, 1000, 0.09, 0.25); }
     else if (kind === 'shot') { tone('square', 260, 90, 0.12, 0.35); noise(0.12, 0.6, 3000); }
-    else if (kind === 'star') { [660, 880, 1320, 1760].forEach((f, k) => tone('triangle', f, f * 1.01, 0.16, 0.25, k * 0.06)); }
     else if (kind === 'hit') { tone('sine', 110, 45, 0.25, 0.8); noise(0.2, 0.5, 1500); }
   } catch (e) {}
 }
-
-/* ---------- dog behaviour ---------- */
-function beginAim(burst) {
-  const D = DOG;
-  D.mode = 'aim'; D.t = 0;
-  D.tel = burst ? HC.burstTelegraph : telegraphFor(state.levelHU);
-  sfx('bark', D.x / 1.5);
-}
-function updateDog(dt, pl, active) {
-  const D = DOG;
-  D.phase += dt;
-  let spd = HC.dogSpeed;
-  const rate = 2.2;
-
-  if (active) {
-    D.t += dt;
-    switch (D.mode) {
-      case 'wander':                                       // small, lively moves so your eyes keep finding it
-        if (D.t > D.retarget || Math.hypot(D.tx - D.x, D.tz - D.z) < 0.08) {
-          D.tx = (Math.random() * 2 - 1) * HC.dogRangeX;
-          D.tz = -HC.dogDistance + (Math.random() - 0.3) * HC.dogRangeZ;
-          D.t = 0; D.retarget = 1.2 + Math.random() * 2.0;
-          if (D.hopT < 0 && Math.random() < 0.35) D.hopT = 0;
-        }
-        if (state.elapsed >= D.nextShot) {
-          let n = 1;
-          const burstChance = clamp((state.shots - HC.burstStartShots) * HC.burstChancePerShot, 0, HC.burstChanceMax);
-          if (Math.random() < burstChance) { n = 2; if (state.shots >= 8 && Math.random() < 0.3) n = 3; }
-          D.queue = n; beginAim(false);
-        }
-        break;
-      case 'aim': {                                        // plant its feet, track your head, charge the fuse
-        D.tx = D.x; D.tz = D.z; spd = 0;
-        _tg.set(pl.x, state.eyeHeight - 0.02, pl.z);
-        aimBarrel(computeShot(muzzleLocal(_st), _tg, ballSpeed()), false, dt);
-        if (D.t >= D.tel) {
-          fireCannon(pl);
-          D.queue--; D.mode = 'recoil'; D.t = 0;
-        }
-        break;
-      }
-      case 'recoil':
-        D.tx = D.x; D.tz = D.z; spd = 0;
-        if (D.t >= (D.queue > 0 ? HC.burstGap : 0.45)) {
-          if (D.queue > 0) beginAim(true);
-          else { D.mode = 'wander'; D.t = 0; D.retarget = 0.6; D.nextShot = state.elapsed + shotInterval(); }
-        }
-        break;
-    }
-  } else { D.tx = D.x; D.tz = D.z; spd = 0; }
-
-  // steer with a little inertia
-  const dx = D.tx - D.x, dz = D.tz - D.z, dist = Math.hypot(dx, dz) || 1e-6;
-  const sp = Math.min(spd, dist * 2), k = 1 - Math.exp(-rate * dt);
-  D.vx += (dx / dist * sp - D.vx) * k; D.vz += (dz / dist * sp - D.vz) * k;
-  D.x += D.vx * dt; D.z += D.vz * dt;
-
-  // always face you
-  const want = Math.atan2(pl.x - D.x, pl.z - D.z);
-  let diff = want - D.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-  D.yaw += clamp(diff, -3 * dt, 3 * dt);
-
-  // hops
-  let hopY = 0;
-  if (D.hopT >= 0) {
-    D.hopT += dt;
-    const u = D.hopT / 0.45;
-    if (u >= 1) D.hopT = -1; else hopY = Math.sin(Math.PI * u) * 0.12;
-  }
-  D.root.position.set(D.x, hopY, D.z);
-  D.root.rotation.y = D.yaw;
-
-  // animation
-  const aiming = D.mode === 'aim', p = aiming ? clamp(D.t / D.tel, 0, 1) : 0;
-  const speedNow = Math.hypot(D.vx, D.vz);
-  D.kick = Math.max(0, D.kick - dt * 3.5);
-  D.inner.position.y = Math.abs(Math.sin(D.phase * 7)) * 0.012 * Math.min(speedNow / 0.35, 1);
-  D.inner.position.z = -0.06 * D.kick;
-  D.inner.scale.y = 1 + 0.015 * Math.sin(D.phase * 2.5) - 0.08 * p - 0.05 * D.kick;
-  D.head.rotation.z = Math.sin(D.phase * 0.8) * 0.08 * (1 - p);              // curious head tilt
-  D.head.rotation.x = 0.14 * p;
-  D.tail.rotation.y = Math.sin(D.phase * (aiming ? 20 : 9)) * 0.6;
-  if (Math.random() < dt * 0.35) D.earK = 1;
-  D.earK = Math.max(0, D.earK - dt * 4);
-  D.ears.forEach((e, i) => { e.rotation.x = Math.sin(D.phase * 32 + i) * 0.25 * D.earK; });
-  D.spark.scale.setScalar(aiming ? 1 + p * 0.8 + 0.5 * Math.sin(D.phase * 36) : 0.8);
-  D.barrel.position.z = -0.05 - 0.07 * D.kick;
-  if (!aiming && active) {                                 // relax the barrel between shots
-    const kk = 1 - Math.exp(-3 * dt);
-    D.barrel.rotation.y += (0 - D.barrel.rotation.y) * kk;
-    D.barrel.rotation.x += (-D.restPitch - D.barrel.rotation.x) * kk;
-  }
-}
-
-function updateHeadsUp(dt) {
-  const pl = playerLocal();
-  updateAid(dt, speedFor(state.levelHU) * SS.headsup);
-  updateDog(dt, pl, true);
-  updateBalls(dt, pl);
-  updatePuffs(dt);
-}
-function idleHeadsUp(dt) { updateDog(dt, playerLocal(), false); }
-
-function resetHeadsUp() {
-  clearShots();
-  const on = state.game === 'headsup';
-  DOG.root.visible = on;
-  if (on) { resetAid(); resetDog(); } else clearAid();
-}
-resetHeadsUp();
-
-/* ============================== THE FLOOR IS LAVA ============================== */
-/* One long lane of glowing lava with a winding safe path across it. The path slides toward you at the chosen
-   speed and you keep your real puck on it (the game can't see your puck, so you judge it yourself, like the
-   other modes). A thin line across the lane marks where your puck is assumed to be (KC.puckOffset).
-   Difficulty controls how far, how fast and how often the path bends and how wide it is. Bends are limited so
-   the path never kinks tighter than its own width, and the sideways speed it asks of your hands is capped,
-   so it stays playable even at high speed levels. */
-const LC = CONFIG.lava;
-const LV = { pts: [], u: 0, genX: 0, genS: 0, target: 0, nextTurn: 0, t: 0 };
-const lavaLen = CONFIG.spawnDistance * CONFIG.lava.scaleMax + CONFIG.despawnZ;
-const LW = () => LC.lavaWidth * state.scaleLV;              // lava width at the current playspace scale
-const LF = () => CONFIG.spawnDistance * state.scaleLV;      // how far ahead the lava reaches
-const _lp = { key: '', P: null };
-function lavaParams() {                                     // the difficulty's numbers, fitted to the playspace
-  const key = state.difficulty + '|' + state.scaleLV;
-  if (_lp.key !== key) {
-    const B = LC.perDifficulty[state.difficulty] || LC.perDifficulty.easy, k = state.scaleLV;
-    const width = B.width * clamp(0.6 + 0.4 * k, 0.8, 1);    // a little narrower in a small playspace, never wider
-    const xMax = Math.max(0, Math.min(B.xMax * k, LW() / 2 - width / 2 - LC.edgeMargin - 0.1));   // (0.1 spare: the path can overshoot a little on sharp swings)   // the path always stays inside the lava
-    _lp.key = key; _lp.P = Object.assign({}, B, { width, xMax });
-  }
-  return _lp.P;
-}
-const lavaSEff = (P, speed) => Math.min(P.sMax, P.latMax / Math.max(speed, 0.5));   // slope limit: sideways speed <= latMax
-
-function makeLavaTexture() {
-  const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d');
-  g.fillStyle = '#4a0b04'; g.fillRect(0, 0, S, S);
-  const blob = (x, y, r, c0, c1) => {                       // drawn 9 times so the tile wraps seamlessly
-    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
-      const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
-      gr.addColorStop(0, c0); gr.addColorStop(1, c1);
-      g.fillStyle = gr; g.beginPath(); g.arc(x + ox, y + oy, r, 0, Math.PI * 2); g.fill();
-    }
-  };
-  for (let i = 0; i < 44; i++) blob(Math.random() * S, Math.random() * S, 18 + Math.random() * 40, 'rgba(255,110,10,0.6)', 'rgba(255,110,10,0)');
-  for (let i = 0; i < 24; i++) blob(Math.random() * S, Math.random() * S, 8 + Math.random() * 20, 'rgba(255,220,90,0.75)', 'rgba(255,220,90,0)');
-  for (let i = 0; i < 22; i++) blob(Math.random() * S, Math.random() * S, 14 + Math.random() * 30, 'rgba(28,6,3,0.85)', 'rgba(28,6,3,0)');   // dark crust
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-function makePathTexture() {                                  // slate path: bright edges + a dashed centre line that shows the motion
-  const c = document.createElement('canvas'); c.width = 64; c.height = 128;
-  const g = c.getContext('2d');
-  g.fillStyle = 'rgba(26,40,68,' + LC.pathFill + ')'; g.fillRect(0, 0, 64, 128);
-  g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(5, 0, 54, 2);
-  g.fillStyle = 'rgba(235,248,255,0.85)'; g.fillRect(0, 0, 5, 128); g.fillRect(59, 0, 5, 128);
-  g.fillStyle = 'rgba(235,248,255,0.4)'; g.fillRect(30, 10, 4, 50);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-const lavaGroup = new THREE.Group(); lavaGroup.visible = false; world.add(lavaGroup);
-const lavaTex = makeLavaTexture();
-lavaTex.repeat.set(1, 1);                                    // uv comes from world position (see writeRibbon)
-const LV_ROWS = Math.ceil(lavaLen / LC.ds) + 6;
-// lava is drawn as two strips, one each side of the path, so the floor (and your puck) shows clearly on the path itself
-const lavaPos = new Float32Array(LV_ROWS * 12), lavaUv = new Float32Array(LV_ROWS * 8), lavaCol = new Float32Array(LV_ROWS * 16);
-const lavaGeo = new THREE.BufferGeometry();
-lavaGeo.setAttribute('position', new THREE.BufferAttribute(lavaPos, 3));
-lavaGeo.setAttribute('uv', new THREE.BufferAttribute(lavaUv, 2));
-lavaGeo.setAttribute('color', new THREE.BufferAttribute(lavaCol, 4));
-{ const idx = [];   // row i has 4 vertices: 0 outer(+x side), 1 inner(+x side), 2 inner(-x side), 3 outer(-x side)
-  for (let i = 0; i < LV_ROWS - 1; i++) { const a = 4 * i, n = a + 4;
-    idx.push(a, a + 1, n, a + 1, n + 1, n);                  // +x strip
-    idx.push(a + 2, a + 3, n + 2, a + 3, n + 3, n + 2);      // -x strip
-  }
-  lavaGeo.setIndex(idx); }
-const lavaMat = new THREE.MeshBasicMaterial({ map: lavaTex, vertexColors: true, transparent: true, opacity: 0.7,
-  depthWrite: false, side: THREE.DoubleSide });
-const lavaMesh = new THREE.Mesh(lavaGeo, lavaMat);
-lavaMesh.frustumCulled = false; lavaMesh.renderOrder = 1; lavaGroup.add(lavaMesh);
-
-// the path: a ribbon whose rows are rewritten every frame
-const ribPos = new Float32Array(LV_ROWS * 6), ribUv = new Float32Array(LV_ROWS * 4), ribCol = new Float32Array(LV_ROWS * 8);
-const ribGeo = new THREE.BufferGeometry();
-ribGeo.setAttribute('position', new THREE.BufferAttribute(ribPos, 3));
-ribGeo.setAttribute('uv', new THREE.BufferAttribute(ribUv, 2));
-ribGeo.setAttribute('color', new THREE.BufferAttribute(ribCol, 4));
-{ const idx = []; for (let i = 0; i < LV_ROWS - 1; i++) { const a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } ribGeo.setIndex(idx); }
-const pathMat = new THREE.MeshBasicMaterial({ map: makePathTexture(), vertexColors: true, transparent: true,
-  depthWrite: false, side: THREE.DoubleSide });
-const ribbon = new THREE.Mesh(ribGeo, pathMat);
-ribbon.frustumCulled = false; ribbon.renderOrder = 2; lavaGroup.add(ribbon);
-
-// thin line across the lane where your puck is assumed to be
-const puckLine = new THREE.Mesh(new THREE.PlaneGeometry(LC.lavaWidth, 0.03),
-  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }));
-puckLine.rotation.x = -Math.PI / 2; puckLine.position.set(0, 0.006, -KC.puckOffset);
-puckLine.renderOrder = 3; puckLine.visible = LC.puckLine; puckLine.scale.x = state.scaleLV; lavaGroup.add(puckLine);
-
-/* ---- path generator: a random walk on the slope, so the path always bends smoothly ---- */
-function pickLavaTarget(P, speed) {
-  const sEff = lavaSEff(P, speed);
-  const mag = sEff * (0.4 + 0.6 * Math.random());
-  let sign = Math.random() < 0.5 ? -1 : 1;
-  if (Math.abs(LV.genS) > 0.03 && Math.random() < P.flip) sign = -Math.sign(LV.genS);   // flip direction: S-bends
-  LV.target = sign * mag;
-  LV.nextTurn = LV.u + P.turnMin + Math.random() * (P.turnMax - P.turnMin);
-}
-function genLavaPoint(P, speed) {
-  const ds = LC.ds, sEff = lavaSEff(P, speed);
-  if (LV.u >= LV.nextTurn) pickLavaTarget(P, speed);
-  LV.target = clamp(LV.target, -sEff, sEff);
-  const brake = LV.genS * LV.genS / (2 * P.aMax) + 0.05;       // start turning back before running out of room
-  if (LV.genX * LV.genS > 0 && Math.abs(LV.genX) + brake > P.xMax) LV.target = -Math.sign(LV.genX) * Math.max(Math.abs(LV.target), 0.4 * sEff);
-  const da = P.aMax * ds;
-  LV.genS += clamp(LV.target - LV.genS, -da, da);
-  LV.genX += LV.genS * ds;
-  if (Math.abs(LV.genX) > P.xMax + 0.15) { LV.genX = Math.sign(LV.genX) * (P.xMax + 0.15); LV.genS = 0; }   // safety net
-  LV.u += ds;
-  return { x: LV.genX, s: LV.genS, d: LV.u, w: P.width };
-}
-function addLavaPoint(z) {
-  const p = genLavaPoint(lavaParams(), speedFor(state.levelLV) * SS.lava);
-  p.z = z; LV.pts.push(p);
-}
-function writeRibbon() {
-  const n = Math.min(LV.pts.length, LV_ROWS), W2 = LW() / 2, tile = LC.tileMetres, far = LF();
-  const fade = z => clamp((z + far) / 1.0, 0, 1) * clamp((CONFIG.despawnZ - z) / 0.5, 0, 1);
-  for (let i = 0; i < n; i++) {
-    const p = LV.pts[i], k = 1 / Math.hypot(1, p.s), hw = p.w / 2;
-    const nx = k * hw, nz = p.s * k * hw;                      // half-width step, perpendicular to the path
-    const a = clamp((p.z + far) / 1.0, 0, 1) * clamp((CONFIG.despawnZ - p.z) / 0.6, 0, 1);
-    const v = p.d / tile;
-    for (let side = 0; side < 2; side++) {
-      const sg = side === 0 ? 1 : -1, r = 2 * i + side;
-      const ix = p.x + sg * nx, iz = p.z + sg * nz;           // path edge on this side
-      ribPos[r * 3] = ix; ribPos[r * 3 + 1] = 0.004; ribPos[r * 3 + 2] = iz;
-      ribUv[r * 2] = side; ribUv[r * 2 + 1] = v;
-      ribCol[r * 4] = ribCol[r * 4 + 1] = ribCol[r * 4 + 2] = 1; ribCol[r * 4 + 3] = a;
-      // lava: from the path edge out to the edge of the lava, at the same distance along the lane
-      const ox = sg * W2, la = fade(iz), q = 4 * i + (side === 0 ? 0 : 3), w = 4 * i + (side === 0 ? 1 : 2);
-      for (const [vi, vx] of [[q, ox], [w, ix]]) {
-        lavaPos[vi * 3] = vx; lavaPos[vi * 3 + 1] = 0.002; lavaPos[vi * 3 + 2] = iz;
-        lavaUv[vi * 2] = vx / tile; lavaUv[vi * 2 + 1] = -iz / tile;
-        lavaCol[vi * 4] = lavaCol[vi * 4 + 1] = lavaCol[vi * 4 + 2] = 1; lavaCol[vi * 4 + 3] = la;
-      }
-    }
-  }
-  const dr = Math.max(0, n - 1) * 6;
-  ribGeo.setDrawRange(0, dr); lavaGeo.setDrawRange(0, dr * 2);
-  ribGeo.attributes.position.needsUpdate = ribGeo.attributes.uv.needsUpdate = ribGeo.attributes.color.needsUpdate = true;
-  lavaGeo.attributes.position.needsUpdate = lavaGeo.attributes.uv.needsUpdate = lavaGeo.attributes.color.needsUpdate = true;
-}
-function updateLava(dt) {
-  const speed = speedFor(state.levelLV) * SS.lava, step = speed * dt;
-  LV.t += dt;
-  state.distance += step;
-  LV.pts.forEach(p => { p.z += step; });
-  while (LV.pts.length > 2 && LV.pts[1].z > CONFIG.despawnZ + LC.ds) LV.pts.shift();    // keep one point past the end
-  while (true) {
-    const far = LV.pts[LV.pts.length - 1], z = far.z - LC.ds;
-    if (z < -LF()) break;
-    addLavaPoint(z);
-  }
-  lavaTex.offset.y = (lavaTex.offset.y + step / LC.tileMetres) % 1;                     // lava drifts along with the path
-  lavaMat.opacity = 0.68 + 0.07 * Math.sin(LV.t * 2.3);
-  writeRibbon();
-}
-function applyLavaShift() { lavaGroup.position.x = state.shiftLV; }
-function applyLavaScale() {                                 // PLAYSPACE changed: refit the lava and lay the path out again
-  puckLine.scale.x = state.scaleLV;
-  resetLava();
-}
-function idleLava(dt) { LV.t += dt; lavaMat.opacity = 0.68 + 0.07 * Math.sin(LV.t * 2.3); }
-
-function resetLava() {
-  const on = state.game === 'lava';
-  lavaGroup.visible = on; lavaGroup.position.x = state.shiftLV;
-  LV.pts.length = 0; LV.u = 0; LV.genX = 0; LV.genS = 0; LV.target = 0; LV.nextTurn = LC.startStraight;
-  lavaTex.offset.set(0, 0);
-  if (!on) return;
-  const P = lavaParams();
-  LV.pts.push({ x: 0, s: 0, d: 0, w: P.width, z: CONFIG.despawnZ });          // start at your back and lay the path out ahead
-  while (true) {
-    const z = LV.pts[LV.pts.length - 1].z - LC.ds;
-    if (z < -LF()) break;
-    addLavaPoint(z);
-  }
-  writeRibbon();
-}
-resetLava();
 
 /* ============================== DOG ATTACK (also sharks and T-rexes) ============================== */
 /* A static level: nothing slides toward you. Little animals (dogs, sharks or T-rexes, each about the size of an
@@ -4523,8 +3988,6 @@ panel.add(panelBezel);
 
 const treadmillOnly = () => state.game === 'treadmill';
 const insanityOnly = () => state.game === 'insanity';
-const headsupOnly = () => state.game === 'headsup';
-const areaGame = () => state.game === 'lava' || state.game === 'dogattack';
 const keepOnly = () => state.game === 'keepaway';
 const dogOnly = () => state.game === 'dogattack';
 const goOnly = () => state.game === 'goaway';
@@ -4534,7 +3997,7 @@ const sticksOnly = () => state.game === 'sticks';
 const stormOnly = () => state.game === 'storm';
 const diffY = () => 536;                                          // same rows in every mode, so buttons never jump between games
 const botY = () => 636;
-const hasDifficulty = () => state.game === 'treadmill' || state.game === 'keepaway' || state.game === 'lava' || state.game === 'onevone' || isBeta();
+const hasDifficulty = () => state.game === 'treadmill' || state.game === 'keepaway' || state.game === 'onevone' || isBeta();
 const buttons = [
   { id: 'openpicker', x: 172, y: 62, w: 604, h: 62, label: '', tile: 'title', show: () => !state.plEditingStep },
   { id: 'favtoggle', x: 780, y: 62, w: 72, h: 62, label: () => state.favs.includes(state.game) ? '★' : '☆', sel: () => state.favs.includes(state.game), show: () => !state.plEditingStep },
@@ -4548,8 +4011,8 @@ const buttons = [
       label: n + ' LANES', sel: () => state.lanes === n, show: treadmillOnly })),
   { id: 'densdown', x: 215, y: 372, w: 120, h: 66, label: '−', show: insanityOnly },
   { id: 'densup',   x: 864, y: 372, w: 120, h: 66, label: '+', show: insanityOnly },
-  { id: 'shiftl',   x: 524, y: 372, w: 80, h: 66, label: '◀', show: areaGame },
-  { id: 'shiftr',   x: 904, y: 372, w: 80, h: 66, label: '▶', show: areaGame },
+  { id: 'shiftl',   x: 524, y: 372, w: 80, h: 66, label: '◀', show: dogOnly },
+  { id: 'shiftr',   x: 904, y: 372, w: 80, h: 66, label: '▶', show: dogOnly },
   { id: 'kadown',  x: 40,  y: 372, w: 80, h: 66, label: '−', show: keepOnly },
   { id: 'kaup',    x: 420, y: 372, w: 80, h: 66, label: '+', show: keepOnly },
   { id: 'kashl',   x: 524, y: 372, w: 80, h: 66, label: '◀', show: keepOnly },
@@ -4572,8 +4035,6 @@ const buttons = [
   { id: 'shooterup',   x: 864, y: 372, w: 120, h: 66, label: '+', show: goOnly },
   { id: 'stormdensdown', x: 215, y: 372, w: 120, h: 66, label: '−', show: stormOnly },
   { id: 'stormdensup',   x: 864, y: 372, w: 120, h: 66, label: '+', show: stormOnly },
-  { id: 'shotsdown', x: 215, y: 372, w: 120, h: 66, label: '−', show: headsupOnly },
-  { id: 'shotsup',   x: 864, y: 372, w: 120, h: 66, label: '+', show: headsupOnly },
   ...CONFIG.difficulties.map((d, i) => ({ id: 'diff' + d, x: 215 + i * 194, get y() { return diffY(); }, w: 184, h: 66,
       label: () => state.game === 'keepaway' ? d.toUpperCase() + ' (' + KC.perDifficulty[d].count + ')' : d.toUpperCase(),
       sel: () => state.difficulty === d || (d === 'hard' && state.difficulty === 'pro' && (state.game === 'onevone' || isBeta())),
@@ -4664,11 +4125,6 @@ function drawGameIcon(id, cx, cy, sz, col) {         // clean vector icon for ea
     ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
   } else if (id === 'insanity') {
     [[-6, -6], [6, -4], [-4, 5], [7, 6], [0, -1]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.3, 0, Math.PI * 2); ctx.fill(); });
-  } else if (id === 'headsup') {
-    ctx.beginPath(); ctx.arc(0, -3, 7, Math.PI, 0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, 1); ctx.moveTo(-4, 5); ctx.lineTo(0, 1); ctx.lineTo(4, 5); ctx.stroke();
-  } else if (id === 'lava') {
-    ctx.beginPath(); ctx.moveTo(-4, -10); ctx.bezierCurveTo(6, -4, -6, 4, 4, 10); ctx.stroke();
   } else if (id === 'dogattack') {
     ctx.beginPath(); ctx.arc(0, 3, 4.5, 0, Math.PI * 2); ctx.fill();
     [[-7, -2], [-3, -7], [3, -7], [7, -2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.1, 0, Math.PI * 2); ctx.fill(); });
@@ -4716,8 +4172,6 @@ const HELP = {
   treadmill: ['OBJECT TREADMILL', 'Objects slide down the lanes toward you. Stickhandle around them.'],
   keepaway: ['PROTECT THE PUCK', 'Defensemen attack the red circle. Dodge, drag, and deke around their sticks.'],
   insanity: ['DENSE CLUTTER', 'One wide lane full of objects. Find a path with tight, fancy hands.'],
-  headsup: ['HEADS UP', 'Stickhandle around the floor pieces and duck the cannonballs from the dog.'],
-  lava: ['STAY ON THE PATH', 'Keep your puck on the winding path across the lava.'],
   dogattack: ['ANIMAL ZONE', 'Stickhandle around the little animals wandering the patch of floor.'],
   goaway: ['DUCK OR DODGE', 'Players shoot pucks at you, anywhere from your feet to your head.'],
   storm: ['PUCK STORM', 'Stickhandle around a nonstop storm of incoming pucks.'],
@@ -4733,9 +4187,8 @@ const HELP = {
   memory: ['MEMORY CALL', 'Memorize the color sequence on the board, then touch the pads in order.']
 };
 const STYLE = Object.assign({
-  treadmill: { easy: ['ONE OBJECT PER WAVE', 'in one random lane'], medium: ['HALF THE LANES FILLED', 'the open gap drifts gradually'], hard: ['ONLY ONE OPEN LANE', 'all other lanes are filled and timing is jittered'], pro: ['SCATTERED OBSTACLE FIELD', 'single objects at random times in random lanes'] },
+  treadmill: { easy: ['ONE OBJECT PER WAVE', 'in one random lane'], medium: ['HALF THE LANES FILLED', 'the open gap drifts gradually'], hard: ['ONLY ONE OPEN LANE', 'never repeats back-to-back · all lanes balanced'], pro: ['SCATTERED OBSTACLE FIELD', 'single objects at random times in random lanes'] },
   keepaway: { easy: ['1 DEFENDER', 'one attack at a time'], medium: ['2 DEFENDERS', 'one attack at a time'], hard: ['3 DEFENDERS', 'up to two attacks at once, with fake lunges'], pro: ['4 DEFENDERS', 'two attacks at once, more fakes, a tighter zone'] },
-  lava: { easy: ['WIDE, GENTLE DRIFTS', 'the widest path'], medium: ['REGULAR BENDS AND S-BENDS', 'a narrower path'], hard: ['SHARP BENDS, MANY S-BENDS', 'a narrow path'], pro: ['TWISTY, NARROWEST PATH', 'swings straight into the opposite direction'] },
   onevone: { easy: ['EASY: SLOW REACTION', 'comes right at you, late to react when you deke'], medium: ['MEDIUM: MODERATE REACTION', 'steady push at you with moderate lateral reaction'], hard: ['HARD: FAST REACTION', 'quick to read your deke and cut across'] }
 }, BETA_INFO);
 function drawUiIcon(kind, cx, cy, sz, col) {
@@ -4998,7 +4451,7 @@ function drawPage() {
 function drawPanel() {
   ctx.setTransform(UI_SCALE, 0, 0, UI_SCALE, 0, 0);
   const isDark = state.theme === 'dark';
-  const sk = state.game === 'sticks', go = state.game === 'goaway', st = state.game === 'storm', ka = state.game === 'keepaway', td = state.game === 'toedrag', bw = state.game === 'bricks', ov = state.game === 'onevone', ins = state.game === 'insanity', hu = state.game === 'headsup', lv = state.game === 'lava', da = state.game === 'dogattack';
+  const sk = state.game === 'sticks', go = state.game === 'goaway', st = state.game === 'storm', ka = state.game === 'keepaway', td = state.game === 'toedrag', bw = state.game === 'bricks', ov = state.game === 'onevone', ins = state.game === 'insanity', da = state.game === 'dogattack';
 
   // Glass card for interactive controls / stepper readouts
   const card = (x, y, w, h, r = 20, hi = false) => {
@@ -5040,7 +4493,7 @@ function drawPanel() {
   };
 
   const areaRows = (sub) => {                                  // PLAYSPACE and SHIFT, side by side
-    const v = lv ? state.shiftLV : state.shiftDA;
+    const v = state.shiftDA;
     card(40, 372, 460, 66, 20, false);
     ctx.textAlign = 'center'; ctx.fillStyle = T.text; ctx.font = '700 25px system-ui, sans-serif'; ctx.fillText('PLAYSPACE  ' + Math.round(state.playScale * 100) + '%', 270, 396);
     ctx.fillStyle = T.sub; ctx.font = '600 17px system-ui, sans-serif'; ctx.fillText(sub, 270, 420);
@@ -5145,8 +4598,6 @@ function drawPanel() {
     ? ('STEP ' + (state.plStepIdx + 1) + '/' + plActiveNow.steps.length + ' · ' + Math.max(0, Math.ceil(state.plStepLeft)) + 's')
     : ka ? 'ATTACKS ' + state.attacks
     : ins ? 'DENSITY ' + state.density + ' · PASSED ' + state.passed
-    : hu ? 'DODGED ' + state.dodged + ' · HIT ' + state.hits
-    : lv ? 'DISTANCE ' + Math.floor(state.distance) + ' m'
     : da ? ANIMALS[state.animal].plural.toUpperCase() + ' ' + daDogCount()
     : sk ? 'STICKS ' + SK.rows
     : td ? 'Ls ' + TD.passed
@@ -5218,8 +4669,6 @@ function drawPanel() {
     ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('LANE', 40, 487);
     infoBanner(215, 454, 769, 66, 'ONE WIDE LANE  ·  CLUTTERED  ·  USE YOUR HANDS');
-  } else if (lv) {
-    areaRows('path ' + lavaParams().width.toFixed(2) + ' m wide  ·  size in Settings');
   } else if (da) {
     const k = state.scaleDA, ft = m => (m / 0.3048).toFixed(1);
     areaRows(ft(2 * DA.halfWidth * k * state.playScale) + ' × ' + ft(DA.depth * k * state.playScale) + ' ft  ·  size in Settings');
@@ -5272,20 +4721,6 @@ function drawPanel() {
         'pucks stream across the full zone · adjust density above'
       );
     }
-  } else if (hu) {
-    ctx.font = '700 24px system-ui, sans-serif';
-    ctx.fillText('SHOTS', 40, 405);
-    card(347, 372, 505, 66, 20, false);
-    ctx.fillStyle = T.text; ctx.textAlign = 'center'; ctx.font = '700 27px system-ui, sans-serif';
-    ctx.fillText('CANNON SHOTS  ' + state.shots + ' / 10', 347 + 505 / 2, 394);
-    for (let i = 0; i < 10; i++) {
-      ctx.fillStyle = i < state.shots ? '#e63946' : T.barOff;
-      rr(372 + i * 46, 417, 40, 9, 4);
-      ctx.fill();
-    }
-    ctx.textAlign = 'left'; ctx.fillStyle = T.sub; ctx.font = '700 24px system-ui, sans-serif';
-    ctx.fillText('GOAL', 40, 487);
-    infoBanner(215, 454, 769, 66, 'STICKHANDLE THE AID  ·  DUCK THE CANNONBALLS');
   } else {
     ctx.font = '700 26px system-ui, sans-serif';
     ctx.fillText('LANES', 40, 405);
@@ -5314,7 +4749,7 @@ function drawButtons() {
   const dis = {
     slower: curLevel() <= CONFIG.minLevel, faster: curLevel() >= CONFIG.maxLevel, densdown: state.density <= 1, densup: state.density >= 10,
     dogdensdown: state.densityDA <= 1, dogdensup: state.densityDA >= 10, shooterdown: state.shooters <= 1, shooterup: state.shooters >= 5,
-    stormdensdown: state.densityST <= 1, stormdensup: state.densityST >= 10, shotsdown: state.shots <= 1, shotsup: state.shots >= 10,
+    stormdensdown: state.densityST <= 1, stormdensup: state.densityST >= 10,
     play_down: state.playScale <= 0.601, play_up: state.playScale >= 1.399, nudgel: state.nudge <= -0.499, nudger: state.nudge >= 0.499
   };
   const btnIcons = { reset: 'reset', menuhome: 'home', recenter: 'recenter' };
@@ -5484,8 +4919,8 @@ drawPanel();
 /* ============================== PLAYLISTS & VIRTUAL KEYBOARD ============================== */
 const PL_CFG_KEYS = [
   'lanes', 'difficulty', 'level', 'levelKA', 'levelIN', 'density',
-  'levelHU', 'shots', 'levelLV', 'levelDA', 'kaDist', 'kaShift',
-  'shiftDA', 'shiftLV', 'densityDA', 'animal', 'levelSS', 'stickMode',
+  'levelDA', 'kaDist', 'kaShift',
+  'shiftDA', 'densityDA', 'animal', 'levelSS', 'stickMode',
   'levelOV', 'levelBW', 'bwGap', 'levelTD', 'tdMode', 'tdSize', 'tdSpacing',
   'levelGO', 'shooters', 'levelST', 'densityST'
 ];
@@ -5505,7 +4940,6 @@ function applyGameCfg(cfg, gameId = state.game) {
   if (Number.isInteger(cfg.levelBetaVal) && SKILL_IDS.includes(gameId)) {
     state.levelBeta[gameId] = clamp(cfg.levelBetaVal, CONFIG.minLevel, CONFIG.maxLevel);
   }
-  if (gameId === 'lava') applyLavaShift();
   if (gameId === 'dogattack') { daGroup.position.x = state.shiftDA; }
   if (gameId === 'keepaway') applyKaCircle();
 }
@@ -5515,8 +4949,6 @@ function describeStepCfg(step) {
   const g = step.game;
   const lvl = g === 'keepaway' ? c.levelKA
     : g === 'insanity' ? c.levelIN
-    : g === 'headsup' ? c.levelHU
-    : g === 'lava' ? c.levelLV
     : g === 'dogattack' ? c.levelDA
     : g === 'goaway' ? c.levelGO
     : g === 'storm' ? c.levelST
@@ -5527,11 +4959,10 @@ function describeStepCfg(step) {
     : SKILL_IDS.includes(g) ? (c.levelBetaVal || CONFIG.beta.startLevel)
     : c.level;
   const parts = ['LVL ' + (lvl || 2)];
-  const hasDiff = g === 'treadmill' || g === 'keepaway' || g === 'lava' || g === 'onevone' || SKILL_IDS.includes(g);
+  const hasDiff = g === 'treadmill' || g === 'keepaway' || g === 'onevone' || SKILL_IDS.includes(g);
   if (hasDiff && c.difficulty) parts.push(c.difficulty.toUpperCase());
   if (g === 'treadmill' && c.lanes) parts.push(c.lanes + ' LANES');
   else if (g === 'insanity' && c.density) parts.push('DENS ' + c.density);
-  else if (g === 'headsup' && c.shots) parts.push('SHOTS ' + c.shots);
   else if (g === 'dogattack') parts.push((c.animal || 'DOG').toUpperCase() + ' · D' + (c.densityDA || 4));
   else if (g === 'goaway' && c.shooters) parts.push(c.shooters + ' SHOOTERS');
   else if (g === 'storm' && c.densityST) parts.push('DENS ' + c.densityST);
@@ -6009,14 +5440,12 @@ function handlePlaylistPress(id) {
 
 function resetRun() {
   cdMesh.visible = false; state.cdT = 0;
-  state.mode = 'idle'; state.elapsed = 0; state.passed = 0; state.attacks = 0; state.hits = 0; state.dodged = 0; state.distance = 0; state.stars = 0;
+  state.mode = 'idle'; state.elapsed = 0; state.passed = 0; state.attacks = 0; state.hits = 0; state.dodged = 0;
   state.spawnTimer = 0; state.nextInterval = 0.5;
   resetPro();
   clearObstacles();
   clearDefenders();
   resetInsanity();
-  resetHeadsUp();
-  resetLava();
   resetDogAttack();
   resetPuckModes();
   resetSticks();
@@ -6129,8 +5558,6 @@ function pressButton(id) {
         const delta = id === 'faster' ? 1 : -1;
         if (state.game === 'keepaway') state.levelKA = clamp(state.levelKA + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'insanity') state.levelIN = clamp(state.levelIN + delta, CONFIG.minLevel, CONFIG.maxLevel);
-        else if (state.game === 'headsup') state.levelHU = clamp(state.levelHU + delta, CONFIG.minLevel, CONFIG.maxLevel);
-        else if (state.game === 'lava') state.levelLV = clamp(state.levelLV + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'dogattack') state.levelDA = clamp(state.levelDA + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'sticks') state.levelSS = clamp(state.levelSS + delta, CONFIG.minLevel, CONFIG.maxLevel);
         else if (state.game === 'toedrag') state.levelTD = clamp(state.levelTD + delta, CONFIG.minLevel, CONFIG.maxLevel);
@@ -6151,10 +5578,7 @@ function pressButton(id) {
       case 'shiftl':
       case 'shiftr': {                                  // slide the play area sideways
         const dir = id === 'shiftr' ? 1 : -1;
-        if (state.game === 'lava') {
-          state.shiftLV = Math.round(clamp(state.shiftLV + dir * LC.shiftStep, -LC.shiftMax, LC.shiftMax) * 10) / 10;
-          applyLavaShift();
-        } else if (state.game === 'dogattack') {
+        if (state.game === 'dogattack') {
           const old = state.shiftDA;
           state.shiftDA = Math.round(clamp(old + dir * DA.shiftStep, -DA.shiftMax, DA.shiftMax) * 10) / 10;
           applyDogShift(state.shiftDA - old);
@@ -6225,11 +5649,6 @@ function pressButton(id) {
       case 'stormdensdown':
       case 'stormdensup':
         state.densityST = clamp(state.densityST + (id === 'stormdensup' ? 1 : -1), 1, 10);
-        saveSettings();
-        break;
-      case 'shotsdown':
-      case 'shotsup':
-        state.shots = clamp(state.shots + (id === 'shotsup' ? 1 : -1), 1, 10);
         saveSettings();
         break;
       case 'reset': endSession(); break;
@@ -6423,8 +5842,6 @@ renderer.setAnimationLoop(() => {
     }
     if (state.game === 'treadmill') updateTreadmill(dt);
     else if (state.game === 'keepaway') updateKeepAway(dt);
-    else if (state.game === 'headsup') updateHeadsUp(dt);
-    else if (state.game === 'lava') updateLava(dt);
     else if (state.game === 'dogattack') updateDogAttack(dt, true);
     else if (state.game === 'goaway') updateGoAway(dt);
     else if (state.game === 'storm') updateStorm(dt);
@@ -6435,12 +5852,10 @@ renderer.setAnimationLoop(() => {
     else if (isBeta()) updateBeta(dt);
     else updateInsanity(dt);
 
-    const t = fmtTime(state.elapsed) + '|' + state.passed + '|' + state.attacks + '|' + state.hits + '|' + state.dodged + '|' + Math.floor(state.distance) + '|' + B.passed + '|' + F8.laps + '|' + CC.calls + '|' + RZ.reps + '|' + MC.rounds + '|' + (state.plRunActive ? Math.ceil(state.plStepLeft) : 0);
+    const t = fmtTime(state.elapsed) + '|' + state.passed + '|' + state.attacks + '|' + state.hits + '|' + state.dodged + '|' + B.passed + '|' + F8.laps + '|' + CC.calls + '|' + RZ.reps + '|' + MC.rounds + '|' + (state.plRunActive ? Math.ceil(state.plStepLeft) : 0);
     if (t !== lastTimerText) { lastTimerText = t; drawPanel(); }
   } else if ((state.mode === 'idle' || state.mode === 'countdown') && state.game === 'dogattack') updateDogAttack(dt, false);   // dogs stand and wag until you start
   else if ((state.mode === 'idle' || state.mode === 'countdown') && state.game === 'goaway') idleGoAway(dt);
-  else if ((state.mode === 'idle' || state.mode === 'countdown') && state.game === 'headsup') idleHeadsUp(dt);   // dog wags its tail while you pick settings
-  else if (state.game === 'lava') idleLava(dt);   // lava shimmers
   updateTint(dt);
 
   renderer.render(scene, camera);
